@@ -136,7 +136,7 @@ export function MessagesClient({
   });
 
   return (
-    <div className="space-y-5 max-w-4xl">
+    <div className="space-y-5 w-full">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="inline-flex rounded-md border border-border bg-muted/50 p-1 text-xs">
           {(
@@ -182,7 +182,7 @@ export function MessagesClient({
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-3.5 lg:grid-cols-2">
           {visible.map((n) => {
             const acked = ackIds.includes(n.id);
             return (

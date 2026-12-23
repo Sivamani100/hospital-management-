@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { NAV_ITEMS, NAV_SECTIONS, type NavItemConfig } from "@/config/navigation";
 import { usePrefs } from "@/components/theme-provider";
+import { t } from "@/lib/i18n/dictionaries";
 import { cn, getInitials, ROLE_LABELS } from "@/lib/utils";
 import type { StaffProfile } from "@/types/hospital";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -32,6 +33,88 @@ export interface NoticeBannerItem {
   title: string;
   body: string;
   priority: string;
+}
+
+function useStoredBoolean(key: string, fallback = false): [boolean, (next: boolean) => void] {
+  const subscribe = React.useCallback(
+    (cb: () => void) => {
+      const h = () => cb();
+      window.addEventListener("storage", h);
+      window.addEventListener(`swetha-bool-${key}`, h);
+      return () => {
+        window.removeEventListener("storage", h);
+        window.removeEventListener(`swetha-bool-${key}`, h);
+      };
+    },
+    [key]
+  );
+  const getSnapshot = React.useCallback(() => {
+    try {
+      const val = window.localStorage.getItem(key);
+      return val === null ? String(fallback) : val;
+    } catch {
+      return String(fallback);
+    }
+  }, [key, fallback]);
+  const raw = React.useSyncExternalStore(subscribe, getSnapshot, () => String(fallback));
+  const setVal = React.useCallback(
+    (next: boolean) => {
+      try {
+        window.localStorage.setItem(key, String(next));
+        window.dispatchEvent(new Event(`swetha-bool-${key}`));
+      } catch {
+        // Ignore restricted storage
+      }
+    },
+    [key]
+  );
+  return [raw === "true", setVal];
+}
+
+function useStoredStringList(key: string): [string[], (id: string) => void] {
+  const subscribe = React.useCallback(
+    (cb: () => void) => {
+      const h = () => cb();
+      window.addEventListener("storage", h);
+      window.addEventListener(`swetha-list-${key}`, h);
+      return () => {
+        window.removeEventListener("storage", h);
+        window.removeEventListener(`swetha-list-${key}`, h);
+      };
+    },
+    [key]
+  );
+  const getSnapshot = React.useCallback(() => {
+    try {
+      return window.localStorage.getItem(key) ?? "[]";
+    } catch {
+      return "[]";
+    }
+  }, [key]);
+  const raw = React.useSyncExternalStore(subscribe, getSnapshot, () => "[]");
+  const list = React.useMemo(() => {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  }, [raw]);
+
+  const add = React.useCallback(
+    (id: string) => {
+      if (list.includes(id)) return;
+      const next = [...list, id].slice(-100);
+      try {
+        window.localStorage.setItem(key, JSON.stringify(next));
+        window.dispatchEvent(new Event(`swetha-list-${key}`));
+      } catch {
+        // Ignore restricted storage
+      }
+    },
+    [key, list]
+  );
+  return [list, add];
 }
 
 export function AppShell({
@@ -53,9 +136,9 @@ export function AppShell({
   const router = useRouter();
   const { theme, setTheme, lang, setLang } = usePrefs();
   const [mobileOpen, setMobileOpen] = React.useState(false);
-  const [collapsed, setCollapsed] = React.useState(false);
+  const [collapsed, setCollapsed] = useStoredBoolean("sh_sidebar_collapsed", false);
   const [searchOpen, setSearchOpen] = React.useState(false);
-  const [dismissedNoticeIds, setDismissedNoticeIds] = React.useState<string[]>([]);
+  const [dismissedNoticeIds, dismissNotice] = useStoredStringList(`sh_dismissed_notices_${staff.id}`);
 
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(staff.role));
   const sections = Array.from(new Set(visibleItems.map((i) => i.section)));
@@ -109,18 +192,21 @@ export function AppShell({
 
   const renderSidebar = (isMobile = false) => (
     <div className="flex h-full flex-col bg-card">
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-3.5">
-        <Link
-          href={homeHref}
-          onClick={() => isMobile && setMobileOpen(false)}
-          className="flex items-center overflow-hidden"
-        >
-          {!isMobile && collapsed ? (
-            <img src="/brand/logo-mark.png" alt="Swetha Hospitals" className="h-6 w-auto mx-auto object-contain" />
-          ) : (
+      <div
+        className={cn(
+          "flex h-14 shrink-0 items-center border-b border-border px-3",
+          !isMobile && collapsed ? "justify-center gap-1" : "justify-between"
+        )}
+      >
+        {(!collapsed || isMobile) && (
+          <Link
+            href={homeHref}
+            onClick={() => isMobile && setMobileOpen(false)}
+            className="flex items-center overflow-hidden"
+          >
             <img src="/brand/logo-horizontal.png" alt="Swetha Hospitals" className="h-7 w-auto object-contain" />
-          )}
-        </Link>
+          </Link>
+        )}
 
         {isMobile ? (
           <button
@@ -134,10 +220,10 @@ export function AppShell({
         ) : (
           <button
             type="button"
-            className="hidden lg:inline-flex rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-            onClick={() => setCollapsed((v) => !v)}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-label="Toggle sidebar"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+            onClick={() => setCollapsed(!collapsed)}
+            title={collapsed ? t(lang, "expand_sidebar") : t(lang, "collapse_sidebar")}
+            aria-label={collapsed ? t(lang, "expand_sidebar") : t(lang, "collapse_sidebar")}
           >
             {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
@@ -151,18 +237,19 @@ export function AppShell({
             <div key={section}>
               {(!collapsed || isMobile) && (
                 <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">
-                  {NAV_SECTIONS[section]}
+                  {t(lang, `section.${section}`, NAV_SECTIONS[section])}
                 </p>
               )}
               <div className="space-y-0.5">
                 {items.map((item) => {
                   const active = isActive(item);
                   const Icon = item.icon;
+                  const labelText = t(lang, `nav.${item.href}`, item.label);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
-                      title={!isMobile && collapsed ? item.label : undefined}
+                      title={!isMobile && collapsed ? labelText : undefined}
                       onClick={() => isMobile && setMobileOpen(false)}
                       className={cn(
                         "group flex items-center gap-2.5 rounded-md px-2.5 py-2.5 lg:py-1.5 text-[13px] font-medium transition-colors duration-150",
@@ -183,7 +270,7 @@ export function AppShell({
                       />
                       {(isMobile || !collapsed) && (
                         <>
-                          <span className="truncate">{item.label}</span>
+                          <span className="truncate">{labelText}</span>
                           {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-orange shrink-0" />}
                         </>
                       )}
@@ -196,6 +283,23 @@ export function AppShell({
         })}
       </nav>
 
+      {/* Mobile language switch inside drawer */}
+      {isMobile && (
+        <div className="border-t border-border px-3 py-2.5">
+          <button
+            type="button"
+            onClick={() => setLang(lang === "en" ? "te" : "en")}
+            className="flex w-full items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2 text-xs font-medium text-foreground cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <Languages className="h-3.5 w-3.5 text-brand-teal" />
+              {lang === "en" ? "Language: English" : "భాష: తెలుగు"}
+            </span>
+            <span className="font-semibold text-brand-teal">{lang === "en" ? "తెలుగు" : "EN"}</span>
+          </button>
+        </div>
+      )}
+
       <div className="shrink-0 border-t border-border p-2.5">
         <div
           className={cn(
@@ -207,7 +311,7 @@ export function AppShell({
             href="/account"
             onClick={() => isMobile && setMobileOpen(false)}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-brand-teal/20 bg-brand-teal-soft text-xs font-semibold text-brand-teal dark:text-[#7ad1d0]"
-            title="Account & Settings"
+            title={t(lang, "my_account")}
           >
             {getInitials(staff.full_name)}
           </Link>
@@ -220,8 +324,8 @@ export function AppShell({
           <form action="/auth/signout" method="post">
             <button
               type="submit"
-              title="Sign out"
-              aria-label="Sign out"
+              title={t(lang, "sign_out")}
+              aria-label={t(lang, "sign_out")}
               className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-brand-orange transition-colors cursor-pointer"
             >
               <LogOut className="h-4 w-4" strokeWidth={1.75} />
@@ -258,7 +362,6 @@ export function AppShell({
           collapsed ? "lg:pl-[68px]" : "lg:pl-[240px]"
         )}
       >
-        {/* Top App Bar: title, back, search, notifications, theme, lang, profile */}
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/95 backdrop-blur-xs px-3 sm:px-4 lg:px-6 no-print">
           <div className="flex min-w-0 items-center gap-2">
             <button
@@ -290,10 +393,10 @@ export function AppShell({
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-                aria-label="Quick search"
+                aria-label={t(lang, "quick_find")}
               >
                 <Search className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Find...</span>
+                <span className="hidden md:inline">{t(lang, "find")}</span>
                 <kbd className="hidden xl:inline-flex rounded border border-border bg-card px-1 font-mono text-[10px]">
                   Ctrl K
                 </kbd>
@@ -303,9 +406,9 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setLang(lang === "en" ? "te" : "en")}
-              className="hidden sm:inline-flex h-9 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-              title="Switch language (EN / Telugu)"
-              aria-label="Switch language"
+              className="inline-flex h-9 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+              title={t(lang, "switch_lang")}
+              aria-label={t(lang, "switch_lang")}
             >
               <Languages className="h-3.5 w-3.5" />
               <span>{lang === "en" ? "EN" : "తె"}</span>
@@ -315,8 +418,8 @@ export function AppShell({
               type="button"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-              title="Toggle light/dark mode"
-              aria-label="Toggle theme"
+              title={t(lang, "toggle_theme")}
+              aria-label={t(lang, "toggle_theme")}
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -324,7 +427,8 @@ export function AppShell({
             <Link
               href="/notifications"
               className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label="Notifications"
+              title={t(lang, "notifications")}
+              aria-label={t(lang, "notifications")}
             >
               <Bell className="h-4 w-4" />
               {activeNotices.length > 0 && (
@@ -335,7 +439,8 @@ export function AppShell({
             <Link
               href="/account"
               className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label="My account"
+              title={t(lang, "my_account")}
+              aria-label={t(lang, "my_account")}
             >
               <User className="h-4 w-4" />
             </Link>
@@ -350,7 +455,7 @@ export function AppShell({
               <div
                 key={n.id}
                 className={cn(
-                  "mx-auto flex max-w-[1320px] items-start justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs",
+                  "mx-auto flex w-full max-w-[1440px] items-start justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs",
                   n.priority === "urgent"
                     ? "border-brand-orange/35 bg-brand-orange-soft text-[#9a3207] dark:text-[#ffb496]"
                     : "border-brand-teal/20 bg-brand-teal-soft text-brand-teal dark:text-[#8fd8d7]"
@@ -365,9 +470,10 @@ export function AppShell({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setDismissedNoticeIds((prev) => [...prev, n.id])}
+                  onClick={() => dismissNotice(n.id)}
                   className="rounded p-1 opacity-70 hover:opacity-100 cursor-pointer shrink-0"
-                  aria-label="Dismiss notice"
+                  aria-label={t(lang, "dismiss")}
+                  title={t(lang, "dismiss")}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -377,14 +483,13 @@ export function AppShell({
         )}
 
         <main className="flex-1 px-3 py-4 pb-24 sm:px-4 sm:py-5 lg:px-8 lg:py-6 lg:pb-8">
-          <div className="mx-auto w-full max-w-[1320px]">
+          <div className="mx-auto w-full max-w-[1440px]">
             {actions && <div className="mb-4 flex flex-wrap items-center gap-2 md:hidden no-print">{actions}</div>}
             {children}
           </div>
         </main>
       </div>
 
-      {/* Mobile Bottom Nav (4–5 most used destinations, >=48px touch height) */}
       <nav
         aria-label="Mobile navigation"
         className="fixed bottom-0 inset-x-0 z-30 border-t border-border bg-card/95 backdrop-blur-sm lg:hidden no-print pb-[env(safe-area-inset-bottom)]"
@@ -423,7 +528,7 @@ export function AppShell({
               <span className="flex h-7 w-11 items-center justify-center rounded-full">
                 <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} />
               </span>
-              <span className="leading-none">More</span>
+              <span className="leading-none">{t(lang, "more")}</span>
             </button>
           )}
         </div>
@@ -432,12 +537,12 @@ export function AppShell({
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
         <DialogContent className="max-w-lg p-5" onClose={() => setSearchOpen(false)}>
           <DialogHeader className="mb-3">
-            <DialogTitle>Quick Patient Search</DialogTitle>
+            <DialogTitle>{t(lang, "quick_find")}</DialogTitle>
           </DialogHeader>
           <RefSearchBox
             autoFocus
             targetBasePath="/op/patient"
-            placeholder="Type 6-digit Ref No (000101), name, or phone..."
+            placeholder={t(lang, "search_ref")}
             onSelect={(p) => {
               setSearchOpen(false);
               if (staff.role === "pharmacist") {
@@ -450,9 +555,9 @@ export function AppShell({
             }}
           />
           <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>Arrow keys + Enter to open profile.</span>
+            <span>{t(lang, "search_hint")}</span>
             <Link href="/search" onClick={() => setSearchOpen(false)} className="text-brand-teal hover:underline font-medium">
-              Full search page
+              {t(lang, "full_search")}
             </Link>
           </div>
         </DialogContent>

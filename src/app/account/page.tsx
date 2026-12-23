@@ -27,7 +27,7 @@ export default async function AccountPage() {
   return (
     <AppShell staff={staff} notices={notices} title="My Profile, Account & Security">
       <div className="space-y-5">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 max-w-4xl">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 w-full">
           <KpiCard label="Bills Created" value={billsRes.count ?? 0} icon={ReceiptText} tone="teal" />
           <KpiCard
             label="Counter Shift"

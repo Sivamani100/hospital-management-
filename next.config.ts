@@ -36,12 +36,17 @@ const securityHeaders = [
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
-      ...(isDev ? [] : ["upgrade-insecure-requests"]),
+      ...(process.env.VERCEL === "1" ? ["upgrade-insecure-requests"] : []),
     ].join("; "),
   },
 ];
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: [
+    "192.168.56.1",
+    "10.192.40.224",
+    "127.0.0.1",
+  ],
   poweredByHeader: false,
   images: {
     unoptimized: true,

@@ -151,7 +151,7 @@ export function AccountClient({ staff }: { staff: StaffProfile }) {
       </TabsList>
 
       <TabsContent value="profile">
-        <Card className="max-w-xl">
+        <Card className="w-full max-w-3xl">
           <CardHeader className="pb-3 border-b border-border">
             <CardTitle>Staff Profile</CardTitle>
           </CardHeader>
@@ -182,8 +182,8 @@ export function AccountClient({ staff }: { staff: StaffProfile }) {
         </Card>
       </TabsContent>
 
-      <TabsContent value="security" className="space-y-5">
-        <Card className="max-w-xl">
+      <TabsContent value="security" className="grid gap-5 lg:grid-cols-2">
+        <Card className="w-full">
           <CardHeader className="pb-3 border-b border-border">
             <CardTitle>Change Password (12+ characters)</CardTitle>
           </CardHeader>
@@ -206,7 +206,7 @@ export function AccountClient({ staff }: { staff: StaffProfile }) {
           </CardContent>
         </Card>
 
-        <Card className="max-w-xl">
+        <Card className="w-full">
           <CardHeader className="pb-3 border-b border-border">
             <CardTitle className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-brand-teal" />
@@ -261,7 +261,7 @@ export function AccountClient({ staff }: { staff: StaffProfile }) {
       </TabsContent>
 
       <TabsContent value="preferences">
-        <Card className="max-w-xl">
+        <Card className="w-full max-w-3xl">
           <CardHeader className="pb-3 border-b border-border">
             <CardTitle>Appearance &amp; Language</CardTitle>
           </CardHeader>
@@ -312,7 +312,7 @@ export function AccountClient({ staff }: { staff: StaffProfile }) {
       </TabsContent>
 
       <TabsContent value="privacy">
-        <Card className="max-w-xl">
+        <Card className="w-full max-w-3xl">
           <CardHeader className="pb-3 border-b border-border">
             <CardTitle>Data Export &amp; Account Privacy</CardTitle>
           </CardHeader>

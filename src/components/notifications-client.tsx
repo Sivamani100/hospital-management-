@@ -105,7 +105,7 @@ export function NotificationsClient({
   };
 
   return (
-    <div className="space-y-5 max-w-4xl">
+    <div className="space-y-5 w-full">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Unread Alerts" value={unreadCount} tone={unreadCount > 0 ? "orange" : "teal"} icon={Bell} />
         <KpiCard label="Critical Priority" value={criticalCount} tone={criticalCount > 0 ? "destructive" : "default"} icon={AlertTriangle} />
@@ -144,7 +144,7 @@ export function NotificationsClient({
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-2.5">
+        <div className="grid gap-3 xl:grid-cols-2">
           {visible.map((a) => {
             const Icon = iconFor(a.category);
             const isRead = readIds.includes(a.id);
