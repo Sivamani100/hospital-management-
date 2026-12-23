@@ -16,13 +16,19 @@ export default async function PrintOpSheetPage({
   const { settings } = await requireStaff(["op_staff", "admin"]);
   const supabase = await createClient();
 
-  const { data } = await supabase
-    .from("visits")
-    .select("*, patients(*), doctors(*)")
-    .eq("id", visitId)
-    .maybeSingle();
+  const [{ data }, { data: vitalsData }, { data: algData }] = await Promise.all([
+    supabase.from("visits").select("*, patients(*), doctors(*)").eq("id", visitId).maybeSingle(),
+    supabase.from("patient_vitals").select("*").eq("visit_id", visitId).order("recorded_at", { ascending: false }).limit(1),
+    supabase.from("visits").select("patient_id").eq("id", visitId).maybeSingle().then(async ({ data: v }) => {
+      if (!v) return { data: [] };
+      return supabase.from("patient_allergies").select("allergen, severity").eq("patient_id", v.patient_id).eq("is_active", true);
+    }),
+  ]);
 
   if (!data) notFound();
+
+  const latestVitals = vitalsData?.[0] ?? null;
+  const activeAllergies = (algData ?? []) as { allergen: string; severity: string }[];
 
   const visit = data as unknown as Visit & {
     patients: Patient;
@@ -116,13 +122,20 @@ export default async function PrintOpSheetPage({
               </div>
               <div className="text-right">
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
-                  Date
+                  Date{visit.token_no != null ? " · Token" : ""}
                 </p>
                 <p className="mt-0.5 font-medium text-brand-ink tabular-nums">
                   {formatDate(visit.visit_date)}
+                  {visit.token_no != null ? ` · T-${visit.token_no}` : ""}
                 </p>
               </div>
             </section>
+
+            {activeAllergies.length > 0 && (
+              <div className="mt-2 rounded border border-destructive/40 bg-[#fdf0eb] px-3 py-1.5 text-[11px] font-semibold text-[#9a2e06]">
+                Allergies: {activeAllergies.map((a) => `${a.allergen} (${a.severity})`).join(", ")}
+              </div>
+            )}
 
             {/* Optional Chief Complaint */}
             {visit.chief_complaint && (
@@ -141,11 +154,11 @@ export default async function PrintOpSheetPage({
                     Vitals
                   </p>
                   <div className="space-y-3 text-[11px]">
-                    <p>BP: __________ mmHg</p>
-                    <p>Pulse: ________ /min</p>
-                    <p>Temp: ________ °F</p>
-                    <p>SpO2: ________ %</p>
-                    <p>Weight: ______ kg</p>
+                    <p>BP: {latestVitals?.bp_systolic ? `${latestVitals.bp_systolic}/${latestVitals.bp_diastolic ?? ""}` : "__________"} mmHg</p>
+                    <p>Pulse: {latestVitals?.pulse ?? "________"} /min</p>
+                    <p>Temp: {latestVitals?.temperature ?? "________"} °F</p>
+                    <p>SpO2: {latestVitals?.spo2 ?? "________"} %</p>
+                    <p>Weight: {latestVitals?.weight_kg ?? "______"} kg</p>
                   </div>
                 </div>
                 <div className="pt-4 border-t border-border">

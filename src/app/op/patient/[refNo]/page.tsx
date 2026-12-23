@@ -7,13 +7,21 @@ import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import {
   PatientProfileClient,
+  type LabPackageWithTests,
   type PatientBillRow,
   type PatientLabOrderRow,
   type PatientPharmacySaleRow,
   type PatientReportWithUrl,
   type PatientVisitRow,
 } from "@/components/op/patient-profile-client";
-import type { Doctor, IpAdmission, LabReport, Patient } from "@/types/hospital";
+import type {
+  Doctor,
+  IpAdmission,
+  LabReport,
+  Patient,
+  PatientAllergy,
+  PatientVitals,
+} from "@/types/hospital";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +32,7 @@ export default async function PatientProfilePage({
 }) {
   const { refNo } = await params;
   const cleanRef = decodeURIComponent(refNo).trim();
-  const { staff, settings } = await requireStaff(["op_staff", "admin"]);
+  const { staff, settings, notices } = await requireStaff(["op_staff", "admin"]);
   const supabase = await createClient();
 
   const { data: patient } = await supabase
@@ -33,66 +41,44 @@ export default async function PatientProfilePage({
     .eq("ref_no", cleanRef)
     .maybeSingle();
 
-  if (!patient) {
-    notFound();
-  }
+  if (!patient) notFound();
 
-  const [doctorsRes, visitsRes, billsRes, labOrdersRes, reportsRes, salesRes, ipRes] =
-    await Promise.all([
-      supabase
-        .from("doctors")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true }),
-      supabase
-        .from("visits")
-        .select("*, doctors(*)")
-        .eq("patient_id", patient.id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("bills")
-        .select("*, bill_items(*)")
-        .eq("patient_id", patient.id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("lab_orders")
-        .select("id, order_number, bill_id, status, payment_status, clinical_notes, sent_at, created_at, lab_order_items(*)")
-        .eq("patient_id", patient.id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("lab_reports")
-        .select("*")
-        .eq("patient_id", patient.id)
-        .order("report_date", { ascending: false }),
-      supabase
-        .from("pharmacy_sales")
-        .select("id, sale_number, bill_id, prescribing_doctor, created_at, pharmacy_sale_items(id, medicine_name_snapshot, form_snapshot, strength_snapshot, quantity, unit_price_snapshot, line_total)")
-        .eq("patient_id", patient.id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("ip_admissions")
-        .select("*, doctors(name)")
-        .eq("patient_id", patient.id)
-        .order("admitted_at", { ascending: false }),
-    ]);
+  const [
+    doctorsRes,
+    visitsRes,
+    billsRes,
+    labOrdersRes,
+    labPackagesRes,
+    reportsRes,
+    salesRes,
+    ipRes,
+    vitalsRes,
+    allergiesRes,
+  ] = await Promise.all([
+    supabase.from("doctors").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
+    supabase.from("visits").select("*, doctors(*)").eq("patient_id", patient.id).order("created_at", { ascending: false }),
+    supabase.from("bills").select("*, bill_items(*)").eq("patient_id", patient.id).order("created_at", { ascending: false }),
+    supabase.from("lab_orders").select("id, order_number, bill_id, status, payment_status, clinical_notes, sent_at, created_at, lab_order_items(*)").eq("patient_id", patient.id).order("created_at", { ascending: false }),
+    supabase.from("lab_packages").select("*, lab_package_items(lab_tests(*))").eq("is_active", true).order("code", { ascending: true }),
+    supabase.from("lab_reports").select("*").eq("patient_id", patient.id).order("report_date", { ascending: false }),
+    supabase.from("pharmacy_sales").select("id, sale_number, bill_id, prescribing_doctor, created_at, pharmacy_sale_items(id, medicine_name_snapshot, form_snapshot, strength_snapshot, quantity, unit_price_snapshot, line_total)").eq("patient_id", patient.id).order("created_at", { ascending: false }),
+    supabase.from("ip_admissions").select("*, doctors(name)").eq("patient_id", patient.id).order("admitted_at", { ascending: false }),
+    supabase.from("patient_vitals").select("*").eq("patient_id", patient.id).order("recorded_at", { ascending: false }).limit(20),
+    supabase.from("patient_allergies").select("*").eq("patient_id", patient.id).order("created_at", { ascending: false }),
+  ]);
 
-  // Sign private lab report URLs on the server (1-hour validity)
   const rawReports = (reportsRes.data ?? []) as LabReport[];
   const reportsWithUrls: PatientReportWithUrl[] = await Promise.all(
     rawReports.map(async (r) => {
-      const { data: signed } = await supabase.storage
-        .from("lab-reports")
-        .createSignedUrl(r.file_path, 3600);
-      return {
-        ...r,
-        signed_url: signed?.signedUrl ?? null,
-      };
+      const { data: signed } = await supabase.storage.from("lab-reports").createSignedUrl(r.file_path, 3600);
+      return { ...r, signed_url: signed?.signedUrl ?? null };
     })
   );
 
   return (
     <AppShell
       staff={staff}
+      notices={notices}
       title={`Patient #${patient.ref_no}`}
       actions={
         <Button asChild variant="outline" size="sm">
@@ -110,13 +96,12 @@ export default async function PatientProfilePage({
         visits={(visitsRes.data ?? []) as unknown as PatientVisitRow[]}
         bills={(billsRes.data ?? []) as unknown as PatientBillRow[]}
         labOrders={(labOrdersRes.data ?? []) as unknown as PatientLabOrderRow[]}
+        labPackages={(labPackagesRes.data ?? []) as unknown as LabPackageWithTests[]}
         reports={reportsWithUrls}
         pharmacySales={(salesRes.data ?? []) as unknown as PatientPharmacySaleRow[]}
-        ipAdmissions={
-          (ipRes.data ?? []) as unknown as (IpAdmission & {
-            doctors: Pick<Doctor, "name"> | null;
-          })[]
-        }
+        ipAdmissions={(ipRes.data ?? []) as unknown as (IpAdmission & { doctors: Pick<Doctor, "name"> | null })[]}
+        vitals={(vitalsRes.data ?? []) as PatientVitals[]}
+        allergies={(allergiesRes.data ?? []) as PatientAllergy[]}
       />
     </AppShell>
   );

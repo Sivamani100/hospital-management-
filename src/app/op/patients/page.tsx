@@ -10,7 +10,7 @@ import type { Patient } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function OldPatientsPage() {
-  const { staff } = await requireStaff(["op_staff", "admin"]);
+  const { staff, notices } = await requireStaff(["op_staff", "admin"]);
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -22,6 +22,7 @@ export default async function OldPatientsPage() {
   return (
     <AppShell
       staff={staff}
+      notices={notices}
       title="Old Patients"
       actions={
         <Button asChild size="sm">

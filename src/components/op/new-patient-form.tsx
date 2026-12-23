@@ -153,6 +153,11 @@ export function NewPatientForm({
                 <p className="mt-1 font-mono text-base font-semibold text-brand-ink tabular-nums">
                   {result.patient.ref_no}
                 </p>
+                {result.visit.token_no != null && (
+                  <p className="text-[11px] font-semibold text-brand-orange tabular-nums">
+                    Token #T-{result.visit.token_no}
+                  </p>
+                )}
               </div>
               <div>
                 <p className="text-[11px] text-muted-foreground">Patient</p>

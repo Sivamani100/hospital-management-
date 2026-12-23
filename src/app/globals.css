@@ -24,12 +24,12 @@
   /* Strict Swetha Hospitals Logo Tokens */
   --color-brand-teal: #17504f;
   --color-brand-teal-mid: #236969;
-  --color-brand-teal-soft: #eef4f4;
+  --color-brand-teal-soft: var(--brand-teal-soft);
   --color-brand-orange: #e24b0e;
   --color-brand-orange-mid: #e55e2d;
-  --color-brand-orange-soft: #fdf2ed;
-  --color-brand-graphite: #515151;
-  --color-brand-ink: #060606;
+  --color-brand-orange-soft: var(--brand-orange-soft);
+  --color-brand-graphite: var(--brand-graphite);
+  --color-brand-ink: var(--brand-ink);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -61,6 +61,36 @@
   --border: #e4e7e7;
   --input: #d9dddd;
   --ring: #236969;
+  --brand-teal-soft: #eef4f4;
+  --brand-orange-soft: #fdf2ed;
+  --brand-graphite: #515151;
+  --brand-ink: #060606;
+}
+
+.dark {
+  --background: #0d1212;
+  --foreground: #eff3f3;
+  --card: #141b1b;
+  --card-foreground: #eff3f3;
+  --popover: #141b1b;
+  --popover-foreground: #eff3f3;
+  --primary: #236969;
+  --primary-foreground: #ffffff;
+  --secondary: #1b2626;
+  --secondary-foreground: #cbe2e2;
+  --muted: #1b2424;
+  --muted-foreground: #a7b4b4;
+  --accent: #182b2b;
+  --accent-foreground: #d8ecec;
+  --destructive: #e55e2d;
+  --destructive-foreground: #ffffff;
+  --border: #253131;
+  --input: #2c3a3a;
+  --ring: #388887;
+  --brand-teal-soft: #172e2e;
+  --brand-orange-soft: #311a12;
+  --brand-graphite: #b7c2c2;
+  --brand-ink: #f7fafa;
 }
 
 * {
@@ -81,7 +111,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle clean scrollbar */
+/* Dark mode clean form controls */
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: #101717;
+  color: #eff3f3;
+}
+
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -90,14 +127,13 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d4d8d8;
+  background: #c8cece;
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #b5bcbc;
+.dark ::-webkit-scrollbar-thumb {
+  background: #2f3e3e;
 }
 
-/* Print utilities for OP Sheet (A4), Bills (80mm / A5 / A4), and Single Lab Report (A4) */
 @media print {
   html,
   body {
@@ -106,15 +142,22 @@ body {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-
+  .dark {
+    --background: #ffffff;
+    --foreground: #060606;
+    --card: #ffffff;
+    --border: #d9dddd;
+    --brand-ink: #060606;
+    --brand-graphite: #515151;
+    --brand-teal-soft: #eef4f4;
+    --brand-orange-soft: #fdf2ed;
+  }
   .no-print {
     display: none !important;
   }
-
   .print-only {
     display: block !important;
   }
-
   .print-surface {
     box-shadow: none !important;
     border: none !important;
@@ -123,7 +166,6 @@ body {
     max-width: none !important;
     width: 100% !important;
   }
-
   .print-thermal {
     width: 76mm !important;
     margin: 0 auto !important;
@@ -136,7 +178,6 @@ body {
   display: none;
 }
 
-/* Clean print focus styling */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,

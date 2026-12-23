@@ -10,7 +10,7 @@ import type { Doctor } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function NewPatientPage() {
-  const { staff, settings } = await requireStaff(["op_staff", "admin"]);
+  const { staff, settings, notices } = await requireStaff(["op_staff", "admin"]);
   const supabase = await createClient();
 
   const [doctorsRes, previewRes] = await Promise.all([
@@ -29,6 +29,7 @@ export default async function NewPatientPage() {
   return (
     <AppShell
       staff={staff}
+      notices={notices}
       title="New Patient Registration"
       actions={
         <Button asChild variant="outline" size="sm">

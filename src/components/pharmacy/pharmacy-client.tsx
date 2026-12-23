@@ -43,7 +43,7 @@ import {
   formatINRStrict,
   GENDER_LABELS,
 } from "@/lib/utils";
-import type { Medicine, Patient } from "@/types/hospital";
+import type { Medicine, Patient, PatientAllergy } from "@/types/hospital";
 
 interface CartItem {
   medicine: Medicine;
@@ -64,13 +64,16 @@ export function PharmacyClient({
   recentBills,
   lowStockCount,
   todayRevenue,
+  initialRefNo,
 }: {
   recentBills: RecentPharmacyBill[];
   lowStockCount: number;
   todayRevenue: number;
+  initialRefNo?: string;
 }) {
   const router = useRouter();
   const [patient, setPatient] = React.useState<Patient | null>(null);
+  const [allergies, setAllergies] = React.useState<PatientAllergy[]>([]);
   const [latestDoctor, setLatestDoctor] = React.useState<string>("");
   const [latestVisitId, setLatestVisitId] = React.useState<string | null>(null);
 
@@ -109,23 +112,44 @@ export function PharmacyClient({
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
 
-  // Load latest visit & doctor when patient is selected
-  const handleSelectPatient = async (p: Patient) => {
+  // Load latest visit, doctor, and ACTIVE ALLERGIES when patient is selected
+  const handleSelectPatient = React.useCallback(async (p: Patient) => {
     setPatient(p);
     setLastBill(null);
     const supabase = createClient();
-    const { data } = await supabase
-      .from("visits")
-      .select("id, doctors(name)")
-      .eq("patient_id", p.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const [{ data }, { data: alg }] = await Promise.all([
+      supabase
+        .from("visits")
+        .select("id, doctors(name)")
+        .eq("patient_id", p.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("patient_allergies")
+        .select("*")
+        .eq("patient_id", p.id)
+        .eq("is_active", true),
+    ]);
     const visit = data as unknown as { id: string; doctors: { name: string } | null } | null;
     setLatestVisitId(visit?.id ?? null);
     setLatestDoctor(visit?.doctors?.name ?? "");
+    setAllergies((alg ?? []) as PatientAllergy[]);
     setTimeout(() => medInputRef.current?.focus(), 60);
-  };
+  }, []);
+
+  React.useEffect(() => {
+    if (!initialRefNo) return;
+    const supabase = createClient();
+    supabase
+      .from("patients")
+      .select("*")
+      .eq("ref_no", initialRefNo.trim())
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) handleSelectPatient(data as Patient);
+      });
+  }, [initialRefNo, handleSelectPatient]);
 
   // Alphabetical prefix medicine search via Postgres RPC
   React.useEffect(() => {
@@ -346,12 +370,24 @@ export function PharmacyClient({
                     size="sm"
                     onClick={() => {
                       setPatient(null);
+                      setAllergies([]);
                       setLatestDoctor("");
                       setLatestVisitId(null);
                     }}
                   >
                     Change
                   </Button>
+                </div>
+              )}
+              {patient && allergies.length > 0 && (
+                <div className="mt-3 flex items-start gap-2.5 rounded-md border border-destructive/35 bg-[#fdf0eb] px-3.5 py-2.5 text-xs text-[#9a2e06]">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-destructive" />
+                  <div>
+                    <p className="font-semibold">Patient Allergy Alert — Verify Before Dispensing</p>
+                    <p className="mt-0.5">
+                      {allergies.map((a) => `${a.allergen} (${a.severity})`).join(" · ")}
+                    </p>
+                  </div>
                 </div>
               )}
             </CardContent>

@@ -16,7 +16,7 @@ export default async function LabOrderDetailPage({
   params: Promise<{ orderId: string }>;
 }) {
   const { orderId } = await params;
-  const { staff } = await requireStaff(["lab_tech", "admin"]);
+  const { staff, notices } = await requireStaff(["lab_tech", "admin"]);
   const supabase = await createClient();
 
   const { data: order } = await supabase
@@ -46,6 +46,7 @@ export default async function LabOrderDetailPage({
   return (
     <AppShell
       staff={staff}
+      notices={notices}
       title={`Lab Order ${typedOrder.order_number}`}
       actions={
         <Button asChild variant="outline" size="sm">

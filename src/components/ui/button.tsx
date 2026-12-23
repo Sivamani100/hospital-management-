@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 cursor-pointer select-none",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 cursor-pointer select-none touch-manipulation",
   {
     variants: {
       variant: {
@@ -14,20 +14,20 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-[#a93207]",
         outline:
-          "border border-border bg-white text-foreground hover:bg-muted hover:text-foreground",
+          "border border-border bg-card text-foreground hover:bg-muted hover:text-foreground",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[#e5ecec]",
+          "bg-secondary text-secondary-foreground hover:bg-[#e5ecec] dark:hover:bg-[#1f2e2e]",
         ghost:
           "text-foreground hover:bg-muted hover:text-foreground",
         link: "text-brand-teal underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-10 rounded-md px-5 text-sm font-medium",
-        xl: "h-11 rounded-md px-6 text-sm font-medium",
-        icon: "h-9 w-9",
-        "icon-sm": "h-8 w-8",
+        default: "min-h-[44px] sm:min-h-0 sm:h-9 px-4 py-2",
+        sm: "min-h-[40px] sm:min-h-0 sm:h-8 rounded-md px-3 text-xs",
+        lg: "h-11 sm:h-10 rounded-md px-5 text-sm font-medium",
+        xl: "h-12 sm:h-11 rounded-md px-6 text-sm font-medium",
+        icon: "h-11 w-11 sm:h-9 sm:w-9",
+        "icon-sm": "h-10 w-10 sm:h-8 sm:w-8",
       },
     },
     defaultVariants: {

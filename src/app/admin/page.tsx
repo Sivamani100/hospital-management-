@@ -14,7 +14,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const { staff } = await requireStaff(["admin"]);
+  const { staff, notices } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const today = new Date();
@@ -105,6 +105,7 @@ export default async function AdminPage() {
   return (
     <AppShell
       staff={staff}
+      notices={notices}
       title="Administration Overview"
       actions={
         <Button asChild variant="outline" size="sm">

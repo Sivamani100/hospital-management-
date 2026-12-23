@@ -13,7 +13,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function OpPage() {
-  const { staff } = await requireStaff(["op_staff", "admin"]);
+  const { staff, notices } = await requireStaff(["op_staff", "admin"]);
   const supabase = await createClient();
 
   const todayStart = new Date();
@@ -61,6 +61,7 @@ export default async function OpPage() {
   return (
     <AppShell
       staff={staff}
+      notices={notices}
       title="OP Reception"
       actions={
         <Button asChild size="sm">

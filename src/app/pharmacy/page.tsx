@@ -8,8 +8,13 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function PharmacyPage() {
-  const { staff } = await requireStaff(["pharmacist", "admin"]);
+export default async function PharmacyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ref?: string }>;
+}) {
+  const { ref } = await searchParams;
+  const { staff, notices } = await requireStaff(["pharmacist", "admin"]);
   const supabase = await createClient();
 
   const todayStart = new Date();
@@ -40,11 +45,12 @@ export default async function PharmacyPage() {
     .reduce((s, b) => s + Number(b.grand_total ?? 0), 0);
 
   return (
-    <AppShell staff={staff} title="Pharmacy Counter">
+    <AppShell staff={staff} notices={notices} title="Pharmacy Counter">
       <PharmacyClient
         recentBills={recentBills}
         lowStockCount={lowStockCount}
         todayRevenue={todayRevenue}
+        initialRefNo={ref}
       />
     </AppShell>
   );

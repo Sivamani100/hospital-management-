@@ -69,7 +69,7 @@ export function PatientsDirectoryClient({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by Ref No (000101), name, or phone..."
-            className="h-10 pl-9 pr-9 bg-white"
+            className="h-10 pl-9 pr-9 bg-card"
             autoFocus
           />
           {loading && (
@@ -105,47 +105,66 @@ export function PatientsDirectoryClient({
             />
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Ref No</TableHead>
-                <TableHead>Patient Name</TableHead>
-                <TableHead>Gender / Age</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead className="hidden md:table-cell">Registered</TableHead>
-                <TableHead className="text-right">Profile</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          <>
+            {/* Mobile Cards (<640px) — zero horizontal scroll */}
+            <ul className="divide-y divide-border sm:hidden">
               {patients.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell>
-                    <RefNoPill refNo={p.ref_no} />
-                  </TableCell>
-                  <TableCell className="font-medium text-foreground">
-                    {p.name}
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground tabular-nums">
-                    {GENDER_LABELS[p.gender] ?? p.gender} · {p.age} yrs
-                  </TableCell>
-                  <TableCell className="text-xs text-foreground tabular-nums">
-                    {p.phone}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell text-xs text-muted-foreground tabular-nums">
-                    {formatDate(p.created_at)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button asChild variant="outline" size="sm">
-                      <Link href={`/op/patient/${p.ref_no}`}>
-                        Open
-                        <ArrowUpRight className="h-3 w-3" />
-                      </Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
+                <li key={p.id} className="p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <RefNoPill refNo={p.ref_no} />
+                      <span className="truncate text-sm font-semibold text-foreground">{p.name}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {GENDER_LABELS[p.gender] ?? p.gender} · {p.age} yrs · {p.phone}
+                    </p>
+                  </div>
+                  <Button asChild variant="outline" size="sm" className="shrink-0">
+                    <Link href={`/op/patient/${p.ref_no}`}>Open</Link>
+                  </Button>
+                </li>
               ))}
-            </TableBody>
-          </Table>
+            </ul>
+
+            {/* Desktop Table (>=640px) */}
+            <div className="hidden sm:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Ref No</TableHead>
+                    <TableHead>Patient Name</TableHead>
+                    <TableHead>Gender / Age</TableHead>
+                    <TableHead>Phone</TableHead>
+                    <TableHead className="hidden md:table-cell">Registered</TableHead>
+                    <TableHead className="text-right">Profile</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {patients.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell><RefNoPill refNo={p.ref_no} /></TableCell>
+                      <TableCell className="font-medium text-foreground">{p.name}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground tabular-nums">
+                        {GENDER_LABELS[p.gender] ?? p.gender} · {p.age} yrs
+                      </TableCell>
+                      <TableCell className="text-xs text-foreground tabular-nums">{p.phone}</TableCell>
+                      <TableCell className="hidden md:table-cell text-xs text-muted-foreground tabular-nums">
+                        {formatDate(p.created_at)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button asChild variant="outline" size="sm">
+                          <Link href={`/op/patient/${p.ref_no}`}>
+                            Open
+                            <ArrowUpRight className="h-3 w-3" />
+                          </Link>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
       </Card>
     </div>

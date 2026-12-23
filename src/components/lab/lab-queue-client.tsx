@@ -99,25 +99,25 @@ export function LabQueueClient({
     <div className="space-y-5">
       {/* Compact Stats */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Pending Queue</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-orange tabular-nums">
             {stats.pendingCount}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">In Progress</p>
           <p className="mt-1.5 text-2xl font-semibold text-foreground tabular-nums">
             {stats.inProgressCount}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Completed Orders</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-teal tabular-nums">
             {stats.completedCount}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Reports Uploaded</p>
           <p className="mt-1.5 text-2xl font-semibold text-foreground tabular-nums">
             {stats.reportsUploaded}
@@ -133,7 +133,7 @@ export function LabQueueClient({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Enter Ref No (000101), patient name, or test code..."
-            className="h-10 pl-9 bg-white"
+            className="h-10 pl-9 bg-card"
             autoFocus
           />
         </div>
@@ -177,82 +177,98 @@ export function LabQueueClient({
             />
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Ref No</TableHead>
-                <TableHead>Patient</TableHead>
-                <TableHead>Ordered Tests</TableHead>
-                <TableHead>Payment</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden md:table-cell">Reports</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          <>
+            {/* Mobile Cards (<640px) — zero horizontal scroll */}
+            <ul className="divide-y divide-border sm:hidden">
               {filtered.map((o) => (
-                <TableRow key={o.id}>
-                  <TableCell>
-                    {o.patients && <RefNoPill refNo={o.patients.ref_no} />}
-                    <p className="mt-1 font-mono text-[10px] text-muted-foreground">
-                      {o.order_number}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <p className="font-medium text-foreground">
-                      {o.patients?.name ?? "—"}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground tabular-nums">
-                      {o.patients?.gender}/{o.patients?.age} · {formatDateTime(o.sent_at ?? o.created_at)}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1 max-w-xs">
-                      {o.lab_order_items.map((it) => (
-                        <Badge
-                          key={it.id}
-                          variant={it.status === "completed" ? "default" : "outline"}
-                          className="font-mono"
-                        >
-                          {it.test_code_snapshot}
-                        </Badge>
-                      ))}
+                <li key={o.id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        {o.patients && <RefNoPill refNo={o.patients.ref_no} />}
+                        <span className="truncate text-sm font-semibold text-foreground">
+                          {o.patients?.name ?? "—"}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                        {o.order_number} · {formatDateTime(o.sent_at ?? o.created_at)}
+                      </p>
                     </div>
-                  </TableCell>
-                  <TableCell>
-                    <PaymentStatusBadge status={o.payment_status} />
-                  </TableCell>
-                  <TableCell>
                     <LabStatusBadge status={o.status} />
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell text-xs text-muted-foreground tabular-nums">
-                    {o.lab_reports.length} uploaded
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      asChild
-                      size="sm"
-                      variant={o.status === "completed" ? "outline" : "default"}
-                    >
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {o.lab_order_items.map((it) => (
+                      <Badge key={it.id} variant={it.status === "completed" ? "default" : "outline"} className="font-mono">
+                        {it.test_code_snapshot}
+                      </Badge>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <PaymentStatusBadge status={o.payment_status} />
+                    <Button asChild size="sm" variant={o.status === "completed" ? "outline" : "default"}>
                       <Link href={`/lab/orders/${o.id}`}>
-                        {o.status === "completed" ? (
-                          <>
-                            View / Upload
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          </>
-                        ) : (
-                          <>
-                            <Upload className="h-3.5 w-3.5" />
-                            Process
-                          </>
-                        )}
+                        {o.status === "completed" ? "View / Upload" : "Process"}
                       </Link>
                     </Button>
-                  </TableCell>
-                </TableRow>
+                  </div>
+                </li>
               ))}
-            </TableBody>
-          </Table>
+            </ul>
+
+            {/* Desktop Table (>=640px) */}
+            <div className="hidden sm:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Ref No</TableHead>
+                    <TableHead>Patient</TableHead>
+                    <TableHead>Ordered Tests</TableHead>
+                    <TableHead>Payment</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="hidden md:table-cell">Reports</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((o) => (
+                    <TableRow key={o.id}>
+                      <TableCell>
+                        {o.patients && <RefNoPill refNo={o.patients.ref_no} />}
+                        <p className="mt-1 font-mono text-[10px] text-muted-foreground">{o.order_number}</p>
+                      </TableCell>
+                      <TableCell>
+                        <p className="font-medium text-foreground">{o.patients?.name ?? "—"}</p>
+                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                          {o.patients?.gender}/{o.patients?.age} · {formatDateTime(o.sent_at ?? o.created_at)}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1 max-w-xs">
+                          {o.lab_order_items.map((it) => (
+                            <Badge key={it.id} variant={it.status === "completed" ? "default" : "outline"} className="font-mono">
+                              {it.test_code_snapshot}
+                            </Badge>
+                          ))}
+                        </div>
+                      </TableCell>
+                      <TableCell><PaymentStatusBadge status={o.payment_status} /></TableCell>
+                      <TableCell><LabStatusBadge status={o.status} /></TableCell>
+                      <TableCell className="hidden md:table-cell text-xs text-muted-foreground tabular-nums">
+                        {o.lab_reports.length} uploaded
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button asChild size="sm" variant={o.status === "completed" ? "outline" : "default"}>
+                          <Link href={`/lab/orders/${o.id}`}>
+                            {o.status === "completed" ? (<>View / Upload<ArrowUpRight className="h-3.5 w-3.5" /></>) : (<><Upload className="h-3.5 w-3.5" />Process</>)}
+                          </Link>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
       </Card>
     </div>
