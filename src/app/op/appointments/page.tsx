@@ -1,0 +1,34 @@
+import { requireStaff } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+import {
+  AppointmentsClient,
+  type AppointmentRow,
+} from "@/components/op/appointments-client";
+import type { Doctor } from "@/types/hospital";
+
+export const dynamic = "force-dynamic";
+
+export default async function AppointmentsPage() {
+  const { staff, notices } = await requireStaff(["op_staff", "admin"]);
+  const supabase = await createClient();
+
+  const [apptsRes, docsRes] = await Promise.all([
+    supabase
+      .from("appointments")
+      .select("*, patients(id, ref_no, name, phone), doctors(id, name, consultation_fee)")
+      .order("scheduled_date", { ascending: true })
+      .order("scheduled_time", { ascending: true })
+      .limit(100),
+    supabase.from("doctors").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
+  ]);
+
+  return (
+    <AppShell staff={staff} notices={notices} title="Appointments & Follow-ups">
+      <AppointmentsClient
+        appointments={(apptsRes.data ?? []) as unknown as AppointmentRow[]}
+        doctors={(docsRes.data ?? []) as Doctor[]}
+      />
+    </AppShell>
+  );
+}

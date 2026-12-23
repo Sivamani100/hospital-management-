@@ -1,26 +1,147 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Strict Swetha Hospitals Logo Tokens */
+  --color-brand-teal: #17504f;
+  --color-brand-teal-mid: #236969;
+  --color-brand-teal-soft: #eef4f4;
+  --color-brand-orange: #e24b0e;
+  --color-brand-orange-mid: #e55e2d;
+  --color-brand-orange-soft: #fdf2ed;
+  --color-brand-graphite: #515151;
+  --color-brand-ink: #060606;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-sans: "Google Sans Flex Variable", "Google Sans Variable", "Google Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --radius: 0.5rem;
+  --background: #fafafa;
+  --foreground: #0c1212;
+  --card: #ffffff;
+  --card-foreground: #0c1212;
+  --popover: #ffffff;
+  --popover-foreground: #0c1212;
+  --primary: #17504f;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f4f4;
+  --secondary-foreground: #17504f;
+  --muted: #f3f4f4;
+  --muted-foreground: #515151;
+  --accent: #eef4f4;
+  --accent-foreground: #17504f;
+  --destructive: #c43a08;
+  --destructive-foreground: #ffffff;
+  --border: #e4e7e7;
+  --input: #d9dddd;
+  --ring: #236969;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html,
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: "Google Sans Flex Variable", "Google Sans Variable", "Google Sans", system-ui, -apple-system, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle clean scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #d4d8d8;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b5bcbc;
+}
+
+/* Print utilities for OP Sheet (A4), Bills (80mm / A5 / A4), and Single Lab Report (A4) */
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #060606 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-surface {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  .print-thermal {
+    width: 76mm !important;
+    margin: 0 auto !important;
+    padding: 2mm !important;
+    font-size: 11px !important;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.print-only {
+  display: none;
+}
+
+/* Clean print focus styling */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #236969;
+  outline-offset: 1px;
 }

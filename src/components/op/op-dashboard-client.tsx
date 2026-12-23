@@ -1,0 +1,312 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowUpRight,
+  Clock,
+  FileCheck2,
+  FlaskConical,
+  Printer,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { RefSearchBox } from "@/components/ref-search-box";
+import { EmptyState } from "@/components/empty-state";
+import { RefNoPill, VisitStatusBadge } from "@/components/status-badge";
+import { formatDateTime, formatINR, formatTime } from "@/lib/utils";
+
+export interface OpVisitRow {
+  id: string;
+  visit_number: string;
+  status: string;
+  created_at: string;
+  patients: {
+    ref_no: string;
+    name: string;
+    gender: string;
+    age: number;
+    phone: string;
+  } | null;
+  doctors: {
+    name: string;
+    consultation_fee: number;
+  } | null;
+}
+
+export interface ReadyReportRow {
+  id: string;
+  title: string;
+  report_date: string;
+  file_name: string;
+  patients: {
+    ref_no: string;
+    name: string;
+    phone: string;
+  } | null;
+}
+
+export function OpDashboardClient({
+  initialStats,
+  recentVisits,
+  initialReadyReports,
+}: {
+  initialStats: {
+    todayVisits: number;
+    pendingBills: number;
+    reportsReady: number;
+    todayRevenue: number;
+  };
+  recentVisits: OpVisitRow[];
+  initialReadyReports: ReadyReportRow[];
+}) {
+  const router = useRouter();
+  const [reports, setReports] = React.useState<ReadyReportRow[]>(initialReadyReports);
+
+  // Realtime listener so reports uploaded by Lab immediately appear in OP!
+  React.useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase
+      .channel("op-live-updates")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "lab_reports" },
+        async () => {
+          const { data } = await supabase
+            .from("lab_reports")
+            .select("id, title, report_date, file_name, patients(ref_no, name, phone)")
+            .order("report_date", { ascending: false })
+            .limit(8);
+          if (data) setReports(data as unknown as ReadyReportRow[]);
+          router.refresh();
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "lab_orders" },
+        () => {
+          router.refresh();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [router]);
+
+  return (
+    <div className="space-y-6">
+      {/* Primary Action Strip: [New Patient] [Old Patient] + Instant Ref No Search */}
+      <div className="rounded-lg border border-border bg-white p-5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              Patient Counter
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Register a new patient, add lab tests, or print uploaded reports.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button asChild size="lg">
+              <Link href="/op/new">
+                <UserPlus className="h-4 w-4" />
+                New Patient
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="lg">
+              <Link href="/op/patients">
+                <Users className="h-4 w-4" />
+                Old Patient
+              </Link>
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-4 pt-4 border-t border-border">
+          <RefSearchBox
+            autoFocus
+            placeholder="Enter 6-digit Ref No (e.g. 000101), patient name, or phone number..."
+          />
+        </div>
+      </div>
+
+      {/* Compact 4-stat KPI strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">Today&apos;s Visits</p>
+          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+            {initialStats.todayVisits}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">Reports Uploaded</p>
+          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-brand-teal tabular-nums">
+            {initialStats.reportsReady}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">Pending Payments</p>
+          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-brand-orange tabular-nums">
+            {initialStats.pendingBills}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">Today OP &amp; Lab</p>
+          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+            {formatINR(initialStats.todayRevenue)}
+          </p>
+        </div>
+      </div>
+
+      {/* Main Grid: Recent OP Visits + Live Lab Reports Ready */}
+      <div className="grid gap-5 lg:grid-cols-[1.55fr_1fr]">
+        {/* Recent Visits Table */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              Recent Patients
+            </CardTitle>
+            <Link
+              href="/op/patients"
+              className="text-xs font-medium text-brand-teal hover:underline"
+            >
+              View all
+            </Link>
+          </CardHeader>
+          <CardContent className="p-0">
+            {recentVisits.length === 0 ? (
+              <div className="p-5 pt-1">
+                <EmptyState
+                  icon={Users}
+                  title="No patients registered yet"
+                  description="Click New Patient to generate the first 6-digit Ref No (000101)."
+                  action={
+                    <Button asChild size="sm">
+                      <Link href="/op/new">
+                        <UserPlus className="h-3.5 w-3.5" />
+                        New Patient
+                      </Link>
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Ref No</TableHead>
+                    <TableHead>Patient</TableHead>
+                    <TableHead className="hidden sm:table-cell">Doctor</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {recentVisits.map((v) => (
+                    <TableRow key={v.id}>
+                      <TableCell>
+                        {v.patients && <RefNoPill refNo={v.patients.ref_no} />}
+                      </TableCell>
+                      <TableCell>
+                        <p className="font-medium text-foreground leading-tight">
+                          {v.patients?.name ?? "—"}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                          {v.patients?.gender}/{v.patients?.age} · {formatTime(v.created_at)}
+                        </p>
+                      </TableCell>
+                      <TableCell className="hidden sm:table-cell text-xs text-muted-foreground">
+                        {v.doctors?.name ?? "—"}
+                      </TableCell>
+                      <TableCell>
+                        <VisitStatusBadge status={v.status} />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {v.patients && (
+                          <Button asChild variant="outline" size="sm">
+                            <Link href={`/op/patient/${v.patients.ref_no}`}>
+                              Open
+                              <ArrowUpRight className="h-3 w-3" />
+                            </Link>
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Live Lab Reports Ready to Print */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="flex items-center gap-2">
+              <FileCheck2 className="h-4 w-4 text-brand-teal" />
+              Latest Lab Reports
+            </CardTitle>
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-brand-teal font-medium">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-teal" />
+              Live
+            </span>
+          </CardHeader>
+          <CardContent className="pt-0">
+            {reports.length === 0 ? (
+              <EmptyState
+                icon={FlaskConical}
+                title="No lab reports uploaded yet"
+                description="Uploaded report photos from Lab appear here automatically for printing."
+              />
+            ) : (
+              <ul className="divide-y divide-border/80">
+                {reports.map((r) => (
+                  <li
+                    key={r.id}
+                    className="flex items-start justify-between gap-3 py-3 first:pt-1 last:pb-1"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        {r.patients && <RefNoPill refNo={r.patients.ref_no} />}
+                        <span className="truncate text-xs font-medium text-foreground">
+                          {r.patients?.name ?? "—"}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-xs text-muted-foreground">
+                        {r.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground/80 tabular-nums">
+                        {formatDateTime(r.report_date)}
+                      </p>
+                    </div>
+                    <Button asChild variant="outline" size="sm" className="shrink-0">
+                      <Link href={`/print/report/${r.id}`}>
+                        <Printer className="h-3.5 w-3.5" />
+                        Print
+                      </Link>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

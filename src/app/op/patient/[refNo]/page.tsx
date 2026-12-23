@@ -1,0 +1,123 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { requireStaff } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+import { Button } from "@/components/ui/button";
+import {
+  PatientProfileClient,
+  type PatientBillRow,
+  type PatientLabOrderRow,
+  type PatientPharmacySaleRow,
+  type PatientReportWithUrl,
+  type PatientVisitRow,
+} from "@/components/op/patient-profile-client";
+import type { Doctor, IpAdmission, LabReport, Patient } from "@/types/hospital";
+
+export const dynamic = "force-dynamic";
+
+export default async function PatientProfilePage({
+  params,
+}: {
+  params: Promise<{ refNo: string }>;
+}) {
+  const { refNo } = await params;
+  const cleanRef = decodeURIComponent(refNo).trim();
+  const { staff, settings } = await requireStaff(["op_staff", "admin"]);
+  const supabase = await createClient();
+
+  const { data: patient } = await supabase
+    .from("patients")
+    .select("*")
+    .eq("ref_no", cleanRef)
+    .maybeSingle();
+
+  if (!patient) {
+    notFound();
+  }
+
+  const [doctorsRes, visitsRes, billsRes, labOrdersRes, reportsRes, salesRes, ipRes] =
+    await Promise.all([
+      supabase
+        .from("doctors")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("visits")
+        .select("*, doctors(*)")
+        .eq("patient_id", patient.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("bills")
+        .select("*, bill_items(*)")
+        .eq("patient_id", patient.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("lab_orders")
+        .select("id, order_number, bill_id, status, payment_status, clinical_notes, sent_at, created_at, lab_order_items(*)")
+        .eq("patient_id", patient.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("lab_reports")
+        .select("*")
+        .eq("patient_id", patient.id)
+        .order("report_date", { ascending: false }),
+      supabase
+        .from("pharmacy_sales")
+        .select("id, sale_number, bill_id, prescribing_doctor, created_at, pharmacy_sale_items(id, medicine_name_snapshot, form_snapshot, strength_snapshot, quantity, unit_price_snapshot, line_total)")
+        .eq("patient_id", patient.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("ip_admissions")
+        .select("*, doctors(name)")
+        .eq("patient_id", patient.id)
+        .order("admitted_at", { ascending: false }),
+    ]);
+
+  // Sign private lab report URLs on the server (1-hour validity)
+  const rawReports = (reportsRes.data ?? []) as LabReport[];
+  const reportsWithUrls: PatientReportWithUrl[] = await Promise.all(
+    rawReports.map(async (r) => {
+      const { data: signed } = await supabase.storage
+        .from("lab-reports")
+        .createSignedUrl(r.file_path, 3600);
+      return {
+        ...r,
+        signed_url: signed?.signedUrl ?? null,
+      };
+    })
+  );
+
+  return (
+    <AppShell
+      staff={staff}
+      title={`Patient #${patient.ref_no}`}
+      actions={
+        <Button asChild variant="outline" size="sm">
+          <Link href="/op">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            OP Desk
+          </Link>
+        </Button>
+      }
+    >
+      <PatientProfileClient
+        patient={patient as Patient}
+        settings={settings}
+        doctors={(doctorsRes.data ?? []) as Doctor[]}
+        visits={(visitsRes.data ?? []) as unknown as PatientVisitRow[]}
+        bills={(billsRes.data ?? []) as unknown as PatientBillRow[]}
+        labOrders={(labOrdersRes.data ?? []) as unknown as PatientLabOrderRow[]}
+        reports={reportsWithUrls}
+        pharmacySales={(salesRes.data ?? []) as unknown as PatientPharmacySaleRow[]}
+        ipAdmissions={
+          (ipRes.data ?? []) as unknown as (IpAdmission & {
+            doctors: Pick<Doctor, "name"> | null;
+          })[]
+        }
+      />
+    </AppShell>
+  );
+}
