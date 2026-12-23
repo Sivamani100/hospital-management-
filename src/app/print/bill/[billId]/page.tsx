@@ -25,13 +25,15 @@ export default async function PrintBillPage({
 
   const bill = data as unknown as BillWithItems;
   const backHref =
-    staff.role === "pharmacist"
-      ? "/pharmacy"
-      : staff.role === "lab_tech"
-        ? "/lab"
-        : bill.patients
-          ? `/op/patient/${bill.patients.ref_no}`
-          : "/op";
+    staff.role === "admin"
+      ? "/admin/patients"
+      : staff.role === "pharmacist"
+        ? "/pharmacy"
+        : staff.role === "lab_tech"
+          ? "/lab"
+          : bill.patients
+            ? `/op/patient/${bill.patients.ref_no}`
+            : "/op";
 
   return <PrintBillClient bill={bill} settings={settings} backHref={backHref} />;
 }

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { StaffProfile, HospitalSettings, Notice } from "@/types/hospital";
-import { ROLE_HOME, type StaffRole } from "@/lib/utils";
+import type { StaffRole } from "@/lib/utils";
 
 export async function getCurrentStaff(): Promise<StaffProfile | null> {
   const supabase = await createClient();
@@ -29,7 +29,7 @@ export async function requireStaff(
   }
 
   if (allowedRoles && !allowedRoles.includes(staff.role)) {
-    redirect(ROLE_HOME[staff.role] ?? "/login");
+    redirect("/errors/403");
   }
 
   const supabase = await createClient();

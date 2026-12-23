@@ -13,9 +13,9 @@ export default async function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen w-full lg:grid-cols-[1.08fr_1fr] bg-white">
+    <div className="grid min-h-screen w-full lg:grid-cols-[1.08fr_1fr] bg-background">
       {/* Left Brand Panel — quiet, crisp, zero slop */}
-      <div className="hidden lg:flex flex-col justify-between border-r border-border bg-[#f6f8f8] px-14 py-12">
+      <div className="hidden lg:flex flex-col justify-between border-r border-border bg-card/60 px-14 py-12">
         <img
           src="/brand/logo-horizontal.png"
           alt="Swetha Hospitals"
@@ -37,7 +37,7 @@ export default async function LoginPage() {
 
           <div className="mt-8 space-y-3 border-t border-border pt-6">
             <div className="flex items-center gap-3 text-sm text-foreground">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-white text-brand-teal">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-card text-brand-teal">
                 <ClipboardList className="h-4 w-4" strokeWidth={1.75} />
               </div>
               <div>
@@ -47,7 +47,7 @@ export default async function LoginPage() {
             </div>
 
             <div className="flex items-center gap-3 text-sm text-foreground">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-white text-brand-teal">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-card text-brand-teal">
                 <FlaskConical className="h-4 w-4" strokeWidth={1.75} />
               </div>
               <div>
@@ -57,7 +57,7 @@ export default async function LoginPage() {
             </div>
 
             <div className="flex items-center gap-3 text-sm text-foreground">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-white text-brand-orange">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-card text-brand-orange">
                 <Pill className="h-4 w-4" strokeWidth={1.75} />
               </div>
               <div>
@@ -93,7 +93,7 @@ export default async function LoginPage() {
             </p>
           </div>
 
-          <div className="rounded-lg border border-border bg-white p-6">
+          <div className="rounded-lg border border-border bg-card p-6">
             <LoginForm />
           </div>
 

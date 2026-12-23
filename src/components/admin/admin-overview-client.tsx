@@ -6,12 +6,12 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Ban,
-  ClipboardList,
-  FlaskConical,
+  BedDouble,
+  Calculator,
+  ClipboardCheck,
   Loader2,
-  Pill,
   Printer,
-  Settings,
+  ReceiptText,
 } from "lucide-react";
 import {
   Bar,
@@ -121,22 +121,22 @@ export function AdminOverviewClient({
 
   return (
     <div className="space-y-6">
-      {/* Portal Quick Jump Strip */}
+      {/* Admin-Only Quick Jump Strip */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { href: "/op", label: "OP Reception", sub: "Register & report prints", icon: ClipboardList },
-          { href: "/lab", label: "Laboratory", sub: `${kpis.pendingLabOrders} pending orders`, icon: FlaskConical },
-          { href: "/pharmacy", label: "Pharmacy", sub: `${kpis.lowStockCount} low stock`, icon: Pill },
-          { href: "/admin/manage", label: "Master Data & IP", sub: "Doctors, tests, meds, settings", icon: Settings },
+          { href: "/admin/approvals", label: "Approvals Queue", sub: "Pending bills & cash variances", icon: ClipboardCheck },
+          { href: "/admin/patients", label: "Bills & Patients", sub: "Split pay, refunds & voids", icon: ReceiptText },
+          { href: "/admin/ip", label: "IP Wards & Beds", sub: `${kpis.activeIpCount} currently admitted`, icon: BedDouble },
+          { href: "/admin/finance", label: "GST & Payouts", sub: "Tax slabs & doctor payouts", icon: Calculator },
         ].map((item) => {
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className="group flex items-center gap-3.5 rounded-lg border border-border bg-white p-4 transition-colors hover:border-brand-teal/40 hover:bg-brand-teal-soft/25"
+              className="group flex items-center gap-3.5 rounded-lg border border-border bg-card p-4 transition-colors hover:border-brand-teal/40 hover:bg-brand-teal-soft/25"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted/50 text-brand-teal group-hover:bg-white">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted/50 text-brand-teal group-hover:bg-card">
                 <Icon className="h-4 w-4" strokeWidth={1.8} />
               </div>
               <div className="min-w-0">
@@ -154,7 +154,7 @@ export function AdminOverviewClient({
 
       {/* Today's Revenue KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-white px-4 py-4">
+        <div className="rounded-lg border border-border bg-card px-4 py-4">
           <p className="text-[11px] font-medium text-muted-foreground">Today&apos;s Total Collection</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-ink tabular-nums">
             {formatINR(kpis.todayTotal)}
@@ -163,19 +163,19 @@ export function AdminOverviewClient({
             {kpis.totalPatients} total patients · {kpis.activeIpCount} IP admitted
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-4">
+        <div className="rounded-lg border border-border bg-card px-4 py-4">
           <p className="text-[11px] font-medium text-muted-foreground">OP Consultation</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-teal tabular-nums">
             {formatINR(kpis.opTotal)}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-4">
+        <div className="rounded-lg border border-border bg-card px-4 py-4">
           <p className="text-[11px] font-medium text-muted-foreground">Laboratory</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-teal-mid tabular-nums">
             {formatINR(kpis.labTotal)}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-4">
+        <div className="rounded-lg border border-border bg-card px-4 py-4">
           <p className="text-[11px] font-medium text-muted-foreground">Pharmacy</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-orange tabular-nums">
             {formatINR(kpis.pharmacyTotal)}

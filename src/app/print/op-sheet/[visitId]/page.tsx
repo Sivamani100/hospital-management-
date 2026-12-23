@@ -13,7 +13,7 @@ export default async function PrintOpSheetPage({
   params: Promise<{ visitId: string }>;
 }) {
   const { visitId } = await params;
-  const { settings } = await requireStaff(["op_staff", "admin"]);
+  const { staff, settings } = await requireStaff(["op_staff", "admin"]);
   const supabase = await createClient();
 
   const [{ data }, { data: vitalsData }, { data: algData }] = await Promise.all([
@@ -39,7 +39,7 @@ export default async function PrintOpSheetPage({
     <div className="min-h-screen bg-[#f2f4f4] print:bg-white">
       <PrintToolbar
         title={`OP Sheet — #${visit.patients.ref_no} ${visit.patients.name}`}
-        backHref={`/op/patient/${visit.patients.ref_no}`}
+        backHref={staff.role === "admin" ? `/admin/patients/${visit.patients.ref_no}` : `/op/patient/${visit.patients.ref_no}`}
       />
 
       <div className="mx-auto my-6 max-w-[210mm] px-4 print:my-0 print:px-0">

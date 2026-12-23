@@ -1,9 +1,11 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Building2,
+  CalendarClock,
   FlaskConical,
   Layers,
   Loader2,
@@ -460,9 +462,17 @@ export function AdminManageClient({
                   <TableCell className="text-right hidden sm:table-cell text-xs tabular-nums">{d.max_daily_tokens}</TableCell>
                   <TableCell><Badge variant={d.is_active ? "default" : "outline"}>{d.is_active ? "Active" : "Off"}</Badge></TableCell>
                   <TableCell className="text-right">
-                    <Button variant="outline" size="icon-sm" onClick={() => setDocModal(d)}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button asChild variant="outline" size="sm" title="Manage doctor timetable">
+                        <Link href={`/admin/schedules?doctorId=${d.id}`}>
+                          <CalendarClock className="h-3.5 w-3.5" />
+                          <span className="hidden sm:inline">Timetable</span>
+                        </Link>
+                      </Button>
+                      <Button variant="outline" size="icon-sm" onClick={() => setDocModal(d)} title="Edit doctor">
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -837,7 +847,7 @@ export function AdminManageClient({
                           })
                         }
                         className={`rounded border px-2 py-1 text-left text-[11px] font-mono cursor-pointer ${
-                          checked ? "border-brand-teal bg-brand-teal-soft text-brand-teal font-semibold" : "border-border bg-white text-muted-foreground"
+                          checked ? "border-brand-teal bg-brand-teal-soft text-brand-teal font-semibold" : "border-border bg-card text-muted-foreground"
                         }`}
                       >
                         {t.short_code}

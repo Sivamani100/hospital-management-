@@ -7,7 +7,7 @@ import type { CashShift } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function ShiftPage() {
-  const { staff, notices } = await requireStaff();
+  const { staff, notices } = await requireStaff(["op_staff", "lab_tech", "pharmacist"]);
   const supabase = await createClient();
 
   const { data: shiftsRaw } = await supabase

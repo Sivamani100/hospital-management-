@@ -13,7 +13,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function OpPage() {
-  const { staff, notices } = await requireStaff(["op_staff", "admin"]);
+  const { staff, notices } = await requireStaff(["op_staff"]);
   const supabase = await createClient();
 
   const todayStart = new Date();

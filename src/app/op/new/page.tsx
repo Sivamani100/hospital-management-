@@ -9,11 +9,13 @@ import type { Doctor } from "@/types/hospital";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewPatientPage() {
-  const { staff, settings, notices } = await requireStaff(["op_staff", "admin"]);
+async function loadNewPatientContext() {
   const supabase = await createClient();
+  const now = new Date();
+  const todayDow = now.getDay();
+  const todayStr = now.toISOString().slice(0, 10);
 
-  const [doctorsRes, previewRes] = await Promise.all([
+  const [doctorsRes, previewRes, schedRes, visitsRes] = await Promise.all([
     supabase
       .from("doctors")
       .select("*")
@@ -21,10 +23,45 @@ export default async function NewPatientPage() {
       .order("sort_order", { ascending: true })
       .order("name", { ascending: true }),
     supabase.rpc("get_next_ref_preview"),
+    supabase
+      .from("doctor_schedules")
+      .select("doctor_id, start_time, end_time, max_patients")
+      .eq("day_of_week", todayDow)
+      .eq("is_active", true),
+    supabase.from("visits").select("doctor_id").eq("visit_date", todayStr),
   ]);
 
-  const doctors = (doctorsRes.data ?? []) as Doctor[];
-  const nextRefPreview = (previewRes.data as string | null) ?? "000101";
+  const doctorAvailability: Record<string, { hours: string; booked: number; cap: number }> = {};
+  const visitsMap: Record<string, number> = {};
+  for (const v of visitsRes.data ?? []) {
+    visitsMap[v.doctor_id] = (visitsMap[v.doctor_id] ?? 0) + 1;
+  }
+  for (const d of (doctorsRes.data ?? []) as Doctor[]) {
+    const slot = (schedRes.data ?? []).find((s) => s.doctor_id === d.id);
+    if (slot) {
+      doctorAvailability[d.id] = {
+        hours: `${slot.start_time.slice(0, 5)}–${slot.end_time.slice(0, 5)}`,
+        booked: visitsMap[d.id] ?? 0,
+        cap: slot.max_patients,
+      };
+    }
+  }
+
+  return {
+    doctors: (doctorsRes.data ?? []) as Doctor[],
+    nextRefPreview: (previewRes.data as string | null) ?? "000101",
+    doctorAvailability,
+  };
+}
+
+export default async function NewPatientPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ doctorId?: string }>;
+}) {
+  const { doctorId } = await searchParams;
+  const { staff, settings, notices } = await requireStaff(["op_staff"]);
+  const { doctors, nextRefPreview, doctorAvailability } = await loadNewPatientContext();
 
   return (
     <AppShell
@@ -44,6 +81,8 @@ export default async function NewPatientPage() {
         doctors={doctors}
         nextRefPreview={nextRefPreview}
         settings={settings}
+        initialDoctorId={doctorId}
+        doctorAvailability={doctorAvailability}
       />
     </AppShell>
   );

@@ -88,17 +88,21 @@ export function AppShell({
   }, [staff.role]);
 
   const bottomNavItems = React.useMemo(() => {
-    if (staff.role === "admin") {
-      return ["/admin", "/op", "/lab", "/pharmacy"]
+    const pick = (hrefs: string[]) =>
+      hrefs
         .map((href) => visibleItems.find((i) => i.href === href))
         .filter((x): x is NavItemConfig => Boolean(x));
+
+    if (staff.role === "admin") {
+      return pick(["/admin", "/admin/analytics", "/admin/patients", "/admin/ip"]);
     }
     if (staff.role === "op_staff") {
-      return ["/op", "/op/new", "/op/patients", "/op/appointments", "/shift"]
-        .map((href) => visibleItems.find((i) => i.href === href))
-        .filter((x): x is NavItemConfig => Boolean(x));
+      return pick(["/op", "/op/new", "/op/patients", "/op/queue", "/shift"]);
     }
-    return visibleItems.slice(0, 4);
+    if (staff.role === "lab_tech") {
+      return pick(["/lab", "/lab/samples", "/lab/reports", "/lab/catalog"]);
+    }
+    return pick(["/pharmacy", "/pharmacy/sales", "/pharmacy/inventory", "/pharmacy/alerts", "/shift"]);
   }, [staff.role, visibleItems]);
 
   const activeNotices = notices.filter((n) => !dismissedNoticeIds.includes(n.id));
@@ -436,11 +440,13 @@ export function AppShell({
             placeholder="Type 6-digit Ref No (000101), name, or phone..."
             onSelect={(p) => {
               setSearchOpen(false);
-              router.push(
-                staff.role === "pharmacist"
-                  ? `/pharmacy?ref=${p.ref_no}`
-                  : `/op/patient/${p.ref_no}`
-              );
+              if (staff.role === "pharmacist") {
+                router.push(`/pharmacy?ref=${p.ref_no}`);
+              } else if (staff.role === "admin") {
+                router.push(`/admin/patients/${p.ref_no}`);
+              } else {
+                router.push(`/op/patient/${p.ref_no}`);
+              }
             }}
           />
           <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">

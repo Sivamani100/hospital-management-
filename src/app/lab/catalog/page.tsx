@@ -17,7 +17,7 @@ import type { LabPackage, LabTest } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function LabCatalogPage() {
-  const { staff, notices } = await requireStaff(["lab_tech", "admin"]);
+  const { staff, notices } = await requireStaff(["lab_tech"]);
   const supabase = await createClient();
 
   const [testsRes, pkgsRes] = await Promise.all([

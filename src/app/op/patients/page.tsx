@@ -9,15 +9,35 @@ import type { Patient } from "@/types/hospital";
 
 export const dynamic = "force-dynamic";
 
-export default async function OldPatientsPage() {
-  const { staff, notices } = await requireStaff(["op_staff", "admin"]);
+const PAGE_SIZE = 25;
+
+export default async function OldPatientsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; q?: string }>;
+}) {
+  const { page = "1", q = "" } = await searchParams;
+  const currentPage = Math.max(1, Number.parseInt(page, 10) || 1);
+  const safeQuery = q.trim().replace(/^#/, "").replace(/[,()%_]/g, "");
+  const from = (currentPage - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  const { staff, notices } = await requireStaff(["op_staff"]);
   const supabase = await createClient();
 
-  const { data } = await supabase
+  let queryBuilder = supabase
     .from("patients")
-    .select("*")
+    .select("*", { count: "exact" })
     .order("created_at", { ascending: false })
-    .limit(50);
+    .range(from, to);
+
+  if (safeQuery) {
+    queryBuilder = queryBuilder.or(
+      `ref_no.ilike.%${safeQuery}%,phone.ilike.%${safeQuery}%,name.ilike.%${safeQuery}%`
+    );
+  }
+
+  const { data, count } = await queryBuilder;
 
   return (
     <AppShell
@@ -33,7 +53,13 @@ export default async function OldPatientsPage() {
         </Button>
       }
     >
-      <PatientsDirectoryClient initialPatients={(data ?? []) as Patient[]} />
+      <PatientsDirectoryClient
+        initialPatients={(data ?? []) as Patient[]}
+        totalCount={count ?? 0}
+        page={currentPage}
+        pageSize={PAGE_SIZE}
+        initialQuery={q}
+      />
     </AppShell>
   );
 }

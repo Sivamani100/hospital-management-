@@ -8,7 +8,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function TokenDisplayPage() {
-  const { settings } = await requireStaff(["op_staff", "admin"]);
+  const { settings } = await requireStaff(["op_staff"]);
   const supabase = await createClient();
   const todayStr = new Date().toISOString().slice(0, 10);
 

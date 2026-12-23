@@ -9,7 +9,12 @@ import type { Patient } from "@/types/hospital";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPatientsPage() {
+export default async function AdminPatientsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q = "" } = await searchParams;
   const { staff, notices } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
@@ -31,6 +36,7 @@ export default async function AdminPatientsPage() {
       <AdminPatientsBillsClient
         bills={(billsRes.data ?? []) as unknown as LedgerBillRow[]}
         patients={(patientsRes.data ?? []) as Patient[]}
+        initialQuery={q}
       />
     </AppShell>
   );

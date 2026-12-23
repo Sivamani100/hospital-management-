@@ -264,19 +264,19 @@ export function AdminIpClient({
     <div className="space-y-6">
       {/* Occupancy KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-white p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-[11px] font-medium text-muted-foreground">Total Beds</p>
           <p className="mt-1.5 text-2xl font-semibold tabular-nums">{allBeds.length}</p>
         </div>
-        <div className="rounded-lg border border-border bg-white p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-[11px] font-medium text-muted-foreground">Available</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-teal tabular-nums">{availableCount}</p>
         </div>
-        <div className="rounded-lg border border-border bg-white p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-[11px] font-medium text-muted-foreground">Occupied</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-orange tabular-nums">{occupiedCount}</p>
         </div>
-        <div className="rounded-lg border border-border bg-white p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-[11px] font-medium text-muted-foreground">Cleaning / Turnaround</p>
           <p className="mt-1.5 text-2xl font-semibold text-foreground tabular-nums">{cleaningCount}</p>
         </div>
@@ -354,7 +354,7 @@ export function AdminIpClient({
                           {adm?.patients ? (
                             <div className="my-2">
                               <Link
-                                href={`/op/patient/${adm.patients.ref_no}`}
+                                href={`/admin/patients/${adm.patients.ref_no}`}
                                 className="font-semibold text-foreground hover:text-brand-teal hover:underline truncate block"
                               >
                                 {adm.patients.name}

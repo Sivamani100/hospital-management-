@@ -13,7 +13,7 @@ export default async function PrintDischargePage({
   params: Promise<{ admissionId: string }>;
 }) {
   const { admissionId } = await params;
-  const { settings } = await requireStaff(["admin", "op_staff"]);
+  const { staff, settings } = await requireStaff(["admin", "op_staff"]);
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -37,7 +37,7 @@ export default async function PrintDischargePage({
     <div className="min-h-screen bg-[#f2f4f4] print:bg-white">
       <PrintToolbar
         title={`Discharge Summary — #${adm.patients.ref_no}`}
-        backHref="/admin/ip"
+        backHref={staff.role === "admin" ? "/admin/ip" : `/op/patient/${adm.patients.ref_no}`}
       />
 
       <div className="mx-auto my-6 max-w-[210mm] px-4 print:my-0 print:px-0">

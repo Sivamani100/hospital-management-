@@ -33,7 +33,9 @@ export default async function PrintReportPage({
   const backHref =
     staff.role === "lab_tech"
       ? `/lab/orders/${report.lab_order_id}`
-      : `/op/patient/${report.patients.ref_no}`;
+      : staff.role === "admin"
+        ? `/admin/patients/${report.patients.ref_no}`
+        : `/op/patient/${report.patients.ref_no}`;
 
   return (
     <div className="min-h-screen bg-[#f2f4f4] print:bg-white">

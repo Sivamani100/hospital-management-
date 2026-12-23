@@ -32,7 +32,7 @@ export default async function PatientProfilePage({
 }) {
   const { refNo } = await params;
   const cleanRef = decodeURIComponent(refNo).trim();
-  const { staff, settings, notices } = await requireStaff(["op_staff", "admin"]);
+  const { staff, settings, notices } = await requireStaff(["op_staff"]);
   const supabase = await createClient();
 
   const { data: patient } = await supabase

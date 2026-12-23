@@ -24,11 +24,24 @@ export default async function GlobalSearchPage({
 
   const [patientsRes, billsRes, testsRes] = term
     ? await Promise.all([
-        supabase.from("patients").select("id, ref_no, name, phone, age, gender").or(`ref_no.ilike.%${term}%,name.ilike.%${term}%,phone.ilike.%${term}%`).limit(12),
-        supabase.from("bills").select("id, bill_number, bill_type, grand_total").ilike("bill_number", `%${term}%`).limit(12),
-        supabase.rpc("search_lab_tests", { p_query: term }),
+        staff.role === "lab_tech"
+          ? Promise.resolve({ data: [] })
+          : supabase.from("patients").select("id, ref_no, name, phone, age, gender").or(`ref_no.ilike.%${term}%,name.ilike.%${term}%,phone.ilike.%${term}%`).limit(12),
+        staff.role === "lab_tech"
+          ? Promise.resolve({ data: [] })
+          : supabase.from("bills").select("id, bill_number, bill_type, grand_total").ilike("bill_number", `%${term}%`).limit(12),
+        staff.role === "pharmacist"
+          ? Promise.resolve({ data: [] })
+          : supabase.rpc("search_lab_tests", { p_query: term }),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }];
+
+  const patientHref = (refNo: string) =>
+    staff.role === "admin"
+      ? `/admin/patients/${refNo}`
+      : staff.role === "pharmacist"
+        ? `/pharmacy?ref=${refNo}`
+        : `/op/patient/${refNo}`;
 
   return (
     <AppShell staff={staff} notices={notices} title="Global Search">
@@ -43,6 +56,7 @@ export default async function GlobalSearchPage({
 
         {term && (
           <div className="grid gap-4 md:grid-cols-2">
+            {staff.role !== "lab_tech" && (
             <Card>
               <CardHeader className="pb-2 border-b border-border">
                 <CardTitle>Patients ({(patientsRes.data ?? []).length})</CardTitle>
@@ -54,7 +68,7 @@ export default async function GlobalSearchPage({
                   <ul className="divide-y divide-border">
                     {(patientsRes.data ?? []).map((p) => (
                       <li key={p.id}>
-                        <Link href={`/op/patient/${p.ref_no}`} className="flex items-center justify-between px-4 py-3 hover:bg-muted/50">
+                        <Link href={patientHref(p.ref_no)} className="flex items-center justify-between px-4 py-3 hover:bg-muted/50">
                           <div className="flex items-center gap-2">
                             <RefNoPill refNo={p.ref_no} />
                             <span className="text-sm font-medium">{p.name}</span>
@@ -67,8 +81,10 @@ export default async function GlobalSearchPage({
                 )}
               </CardContent>
             </Card>
+            )}
 
             <div className="space-y-4">
+              {staff.role !== "lab_tech" && (
               <Card>
                 <CardHeader className="pb-2 border-b border-border">
                   <CardTitle>Bills ({(billsRes.data ?? []).length})</CardTitle>
@@ -90,7 +106,9 @@ export default async function GlobalSearchPage({
                   )}
                 </CardContent>
               </Card>
+              )}
 
+              {staff.role !== "pharmacist" && (
               <Card>
                 <CardHeader className="pb-2 border-b border-border">
                   <CardTitle>Lab Tests ({(testsRes.data ?? []).length})</CardTitle>
@@ -113,6 +131,7 @@ export default async function GlobalSearchPage({
                   )}
                 </CardContent>
               </Card>
+              )}
             </div>
           </div>
         )}

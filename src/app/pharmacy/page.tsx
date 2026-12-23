@@ -14,7 +14,7 @@ export default async function PharmacyPage({
   searchParams: Promise<{ ref?: string }>;
 }) {
   const { ref } = await searchParams;
-  const { staff, notices } = await requireStaff(["pharmacist", "admin"]);
+  const { staff, notices } = await requireStaff(["pharmacist"]);
   const supabase = await createClient();
 
   const todayStart = new Date();

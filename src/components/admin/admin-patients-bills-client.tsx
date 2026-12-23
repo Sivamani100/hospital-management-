@@ -60,15 +60,17 @@ export interface LedgerBillRow {
 export function AdminPatientsBillsClient({
   bills,
   patients,
+  initialQuery = "",
 }: {
   bills: LedgerBillRow[];
   patients: Patient[];
+  initialQuery?: string;
 }) {
   const router = useRouter();
-  const [billQuery, setBillQuery] = React.useState("");
+  const [billQuery, setBillQuery] = React.useState(initialQuery);
   const [typeFilter, setTypeFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState("all");
-  const [patQuery, setPatQuery] = React.useState("");
+  const [patQuery, setPatQuery] = React.useState(initialQuery);
 
   // Void dialog
   const [voidTarget, setVoidTarget] = React.useState<LedgerBillRow | null>(null);
@@ -209,7 +211,7 @@ export function AdminPatientsBillsClient({
               value={billQuery}
               onChange={(e) => setBillQuery(e.target.value)}
               placeholder="Search bill no, Ref No, patient, or phone..."
-              className="pl-9 bg-white"
+              className="pl-9 bg-card"
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -264,7 +266,7 @@ export function AdminPatientsBillsClient({
                   <TableCell className="font-mono text-xs font-semibold">{b.bill_number}</TableCell>
                   <TableCell>
                     {b.patients && (
-                      <Link href={`/op/patient/${b.patients.ref_no}`} className="flex items-center gap-2 hover:text-brand-teal">
+                      <Link href={`/admin/patients/${b.patients.ref_no}`} className="flex items-center gap-2 hover:text-brand-teal">
                         <RefNoPill refNo={b.patients.ref_no} />
                         <span className="text-xs font-medium">{b.patients.name}</span>
                       </Link>
@@ -346,7 +348,7 @@ export function AdminPatientsBillsClient({
               value={patQuery}
               onChange={(e) => setPatQuery(e.target.value)}
               placeholder="Search patient Ref No, name, or phone..."
-              className="pl-9 bg-white"
+              className="pl-9 bg-card"
             />
           </div>
           <Button
@@ -393,7 +395,7 @@ export function AdminPatientsBillsClient({
                   </TableCell>
                   <TableCell className="text-right">
                     <Button asChild variant="outline" size="sm">
-                      <Link href={`/op/patient/${p.ref_no}`}>Open</Link>
+                      <Link href={`/admin/patients/${p.ref_no}`}>Open Chart</Link>
                     </Button>
                   </TableCell>
                 </TableRow>

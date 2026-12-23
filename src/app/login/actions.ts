@@ -1,9 +1,11 @@
 "use server";
 
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { ROLE_HOME, type StaffRole } from "@/lib/utils";
 
 const loginSchema = z.object({
@@ -26,6 +28,18 @@ export async function loginAction(
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid credentials" };
+  }
+
+  // Rate limit by client IP and by hashed email (never logs raw credentials or IP)
+  const hdrs = await headers();
+  const ip = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "unknown";
+  const ipLimit = checkRateLimit("login-ip", ip, 25, 10 * 60_000);
+  const acctLimit = checkRateLimit("login-acct", parsed.data.email, 8, 10 * 60_000);
+  if (!ipLimit.allowed || !acctLimit.allowed) {
+    const wait = Math.max(ipLimit.retryAfterSeconds, acctLimit.retryAfterSeconds);
+    return {
+      error: `Too many sign-in attempts. Please wait ${Math.ceil(wait / 60)} minute(s) and try again.`,
+    };
   }
 
   const supabase = await createClient();

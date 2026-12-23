@@ -16,7 +16,7 @@ export default async function LabOrderDetailPage({
   params: Promise<{ orderId: string }>;
 }) {
   const { orderId } = await params;
-  const { staff, notices } = await requireStaff(["lab_tech", "admin"]);
+  const { staff, notices } = await requireStaff(["lab_tech"]);
   const supabase = await createClient();
 
   const { data: order } = await supabase

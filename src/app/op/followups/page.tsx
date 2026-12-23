@@ -1,0 +1,154 @@
+import Link from "next/link";
+import { CalendarClock, FileCheck2, Phone } from "lucide-react";
+import { requireStaff } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app-shell";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { KpiCard } from "@/components/shared/kpi-card";
+import { RefNoPill } from "@/components/status-badge";
+import { formatDate, formatDateTime } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+async function loadFollowups() {
+  const supabase = await createClient();
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  const [readyLabsRes, upcomingApptsRes] = await Promise.all([
+    supabase
+      .from("lab_orders")
+      .select("id, order_number, completed_at, patients(ref_no, name, phone)")
+      .eq("status", "completed")
+      .gte("completed_at", sevenDaysAgo)
+      .order("completed_at", { ascending: false })
+      .limit(30),
+    supabase
+      .from("appointments")
+      .select("id, walk_in_name, walk_in_phone, scheduled_date, scheduled_time, status, doctors(name), patients(ref_no, name, phone)")
+      .gte("scheduled_date", todayStr)
+      .eq("status", "scheduled")
+      .order("scheduled_date", { ascending: true })
+      .order("scheduled_time", { ascending: true })
+      .limit(30),
+  ]);
+
+  return {
+    readyLabs: (readyLabsRes.data ?? []) as unknown as {
+      id: string;
+      order_number: string;
+      completed_at: string;
+      patients: { ref_no: string; name: string; phone: string } | null;
+    }[],
+    upcomingAppts: (upcomingApptsRes.data ?? []) as unknown as {
+      id: string;
+      walk_in_name: string;
+      walk_in_phone: string;
+      scheduled_date: string;
+      scheduled_time: string;
+      doctors: { name: string } | null;
+      patients: { ref_no: string; name: string; phone: string } | null;
+    }[],
+  };
+}
+
+export default async function OpFollowupsPage() {
+  const { staff, notices } = await requireStaff(["op_staff"]);
+  const { readyLabs, upcomingAppts } = await loadFollowups();
+
+  return (
+    <AppShell staff={staff} notices={notices} title="Follow-Ups & Ready Reports">
+      <div className="space-y-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-2 max-w-xl">
+          <KpiCard label="Ready Lab Reports (7d)" value={readyLabs.length} tone="teal" icon={FileCheck2} />
+          <KpiCard label="Upcoming Appointments" value={upcomingAppts.length} tone="orange" icon={CalendarClock} />
+        </div>
+
+        <Card className="overflow-hidden">
+          <CardHeader className="pb-2 border-b border-border">
+            <CardTitle className="flex items-center gap-2">
+              <FileCheck2 className="h-4 w-4 text-brand-teal" />
+              Completed Lab Orders Ready for Review &amp; Print ({readyLabs.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0 divide-y divide-border">
+            {readyLabs.length === 0 ? (
+              <p className="p-8 text-center text-xs text-muted-foreground">No completed lab orders in the past 7 days.</p>
+            ) : (
+              readyLabs.map((o) => (
+                <div key={o.id} className="flex flex-col gap-2.5 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {o.patients && <RefNoPill refNo={o.patients.ref_no} />}
+                      <span className="text-sm font-semibold">{o.patients?.name ?? "Patient"}</span>
+                      <Badge variant="outline" className="font-mono text-[10px]">{o.order_number}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      Completed {formatDateTime(o.completed_at)} {o.patients?.phone ? `· ${o.patients.phone}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {o.patients?.phone && (
+                      <Button asChild size="sm" variant="outline">
+                        <a href={`tel:${o.patients.phone}`}><Phone className="h-3.5 w-3.5" /> Call</a>
+                      </Button>
+                    )}
+                    {o.patients && (
+                      <Button asChild size="sm">
+                        <Link href={`/op/patient/${o.patients.ref_no}`}>Open &amp; Print</Link>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="overflow-hidden">
+          <CardHeader className="pb-2 border-b border-border">
+            <CardTitle className="flex items-center gap-2">
+              <CalendarClock className="h-4 w-4 text-brand-orange" />
+              Scheduled Follow-Up Appointments ({upcomingAppts.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0 divide-y divide-border">
+            {upcomingAppts.length === 0 ? (
+              <p className="p-8 text-center text-xs text-muted-foreground">No upcoming scheduled appointments.</p>
+            ) : (
+              upcomingAppts.map((a) => {
+                const name = a.patients?.name || a.walk_in_name || "Patient";
+                const phone = a.patients?.phone || a.walk_in_phone || "";
+                return (
+                <div key={a.id} className="flex flex-col gap-2.5 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {a.patients && <RefNoPill refNo={a.patients.ref_no} />}
+                      <p className="text-sm font-semibold">{name}</p>
+                    </div>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {formatDate(a.scheduled_date)} · {String(a.scheduled_time).slice(0, 5)} · {a.doctors?.name ?? "Doctor"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {phone && (
+                      <Button asChild size="sm" variant="outline">
+                        <a href={`tel:${phone}`}><Phone className="h-3.5 w-3.5" /> Call</a>
+                      </Button>
+                    )}
+                    <Button asChild size="sm" variant="outline">
+                      <Link href="/op/appointments">Manage</Link>
+                    </Button>
+                  </div>
+                </div>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </AppShell>
+  );
+}

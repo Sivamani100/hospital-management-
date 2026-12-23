@@ -7,11 +7,9 @@ import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminHealthPage() {
-  const { staff, notices } = await requireStaff(["admin"]);
+async function measureTableCounts() {
   const supabase = await createClient();
-
-  const t0 = Date.now();
+  const t0 = performance.now();
   const [patients, visits, bills, orders, reports, docs, tests, meds, wards, beds] = await Promise.all([
     supabase.from("patients").select("id", { count: "exact", head: true }),
     supabase.from("visits").select("id", { count: "exact", head: true }),
@@ -24,20 +22,26 @@ export default async function AdminHealthPage() {
     supabase.from("wards").select("id", { count: "exact", head: true }),
     supabase.from("beds").select("id", { count: "exact", head: true }),
   ]);
-  const latencyMs = Date.now() - t0;
+  return {
+    latencyMs: Math.round(performance.now() - t0),
+    counts: [
+      { label: "Patients", value: patients.count ?? 0 },
+      { label: "Visits", value: visits.count ?? 0 },
+      { label: "Bills", value: bills.count ?? 0 },
+      { label: "Lab Orders", value: orders.count ?? 0 },
+      { label: "Lab Reports", value: reports.count ?? 0 },
+      { label: "Doctors", value: docs.count ?? 0 },
+      { label: "Lab Tests", value: tests.count ?? 0 },
+      { label: "Medicines", value: meds.count ?? 0 },
+      { label: "Wards", value: wards.count ?? 0 },
+      { label: "Beds", value: beds.count ?? 0 },
+    ],
+  };
+}
 
-  const counts = [
-    { label: "Patients", value: patients.count ?? 0 },
-    { label: "Visits", value: visits.count ?? 0 },
-    { label: "Bills", value: bills.count ?? 0 },
-    { label: "Lab Orders", value: orders.count ?? 0 },
-    { label: "Lab Reports", value: reports.count ?? 0 },
-    { label: "Doctors", value: docs.count ?? 0 },
-    { label: "Lab Tests", value: tests.count ?? 0 },
-    { label: "Medicines", value: meds.count ?? 0 },
-    { label: "Wards", value: wards.count ?? 0 },
-    { label: "Beds", value: beds.count ?? 0 },
-  ];
+export default async function AdminHealthPage() {
+  const { staff, notices } = await requireStaff(["admin"]);
+  const { latencyMs, counts } = await measureTableCounts();
 
   return (
     <AppShell staff={staff} notices={notices} title="System Health & Backups">
@@ -95,7 +99,7 @@ export default async function AdminHealthPage() {
           <CardContent className="p-5 space-y-2 text-xs text-muted-foreground leading-relaxed">
             <div className="flex items-center gap-2"><Badge variant="orange">Supabase Free Plan</Badge> No automated daily backups or PITR — run scheduled <code className="font-mono text-foreground">pg_dump</code> backups nightly.</div>
             <div className="flex items-center gap-2"><Badge variant="default">Supabase Pro Plan</Badge> Daily automated backups retained 7 days (PITR optional).</div>
-            <p className="pt-1">Pending SQL migrations ready in <code className="font-mono text-foreground">supabase/migrations/</code>: <code>0005_revoke_anon_hardening.sql</code>, <code>0006_scalable_his_rbac_governance.sql</code>, <code>0007_integer_paise_and_partitioning.sql</code>, <code>0008_dev_100k_benchmark.sql</code>.</p>
+            <p className="pt-1">Pending SQL migrations ready in <code className="font-mono text-foreground">supabase/migrations/</code>: <code>0005</code> → <code>0009</code> (run in order in Supabase SQL Editor).</p>
           </CardContent>
         </Card>
       </div>

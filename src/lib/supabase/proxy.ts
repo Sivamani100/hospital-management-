@@ -2,6 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_PREFIXES = [
+  "/api/health",
+  "/api/cron/",
+  "/manifest.webmanifest",
+  "/robots.txt",
+  "/sitemap.xml",
   "/login",
   "/signup",
   "/forgot-password",

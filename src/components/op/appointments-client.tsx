@@ -47,17 +47,25 @@ export type AppointmentRow = Appointment & {
 export function AppointmentsClient({
   appointments,
   doctors,
+  initialDoctorId,
+  autoOpenBook = false,
 }: {
   appointments: AppointmentRow[];
   doctors: Doctor[];
+  initialDoctorId?: string;
+  autoOpenBook?: boolean;
 }) {
   const router = useRouter();
   const [filter, setFilter] = React.useState<"scheduled" | "all">("scheduled");
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(autoOpenBook);
   const [patient, setPatient] = React.useState<Patient | null>(null);
   const [walkName, setWalkName] = React.useState("");
   const [walkPhone, setWalkPhone] = React.useState("");
-  const [doctorId, setDoctorId] = React.useState(doctors[0]?.id ?? "");
+  const [doctorId, setDoctorId] = React.useState(
+    initialDoctorId && doctors.some((d) => d.id === initialDoctorId)
+      ? initialDoctorId
+      : doctors[0]?.id ?? ""
+  );
   const [date, setDate] = React.useState(new Date().toISOString().slice(0, 10));
   const [time, setTime] = React.useState("10:00");
   const [reason, setReason] = React.useState("");

@@ -189,7 +189,7 @@ export function AdminAnalyticsClient({
               onClick={() => router.push(`/admin/analytics?days=${d}`)}
               className={`rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer ${
                 rangeDays === d
-                  ? "bg-white text-foreground border border-border/80"
+                  ? "bg-card text-foreground border border-border/80"
                   : "text-muted-foreground hover:text-foreground border border-transparent"
               }`}
             >
@@ -212,7 +212,7 @@ export function AdminAnalyticsClient({
 
       {/* P&L KPI Row */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <div className="rounded-lg border border-border bg-white p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-[11px] font-medium text-muted-foreground">Gross Revenue</p>
           <p className="mt-1.5 text-xl font-semibold text-brand-ink tabular-nums">
             {formatINR(totals.revenue)}
@@ -221,13 +221,13 @@ export function AdminAnalyticsClient({
             OP {formatINR(totals.op)} · Lab {formatINR(totals.lab)} · Phm {formatINR(totals.pharmacy)}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-[11px] font-medium text-muted-foreground">Refunds</p>
           <p className="mt-1.5 text-xl font-semibold text-brand-orange tabular-nums">
             {formatINR(totals.refunds)}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white p-4">
+        <div className="rounded-lg border border-border bg-card p-4">
           <p className="text-[11px] font-medium text-muted-foreground">Operating Expenses</p>
           <p className="mt-1.5 text-xl font-semibold text-destructive tabular-nums">
             {formatINR(totals.expenses)}
@@ -250,7 +250,7 @@ export function AdminAnalyticsClient({
             {formatINR(totals.netProfit)}
           </p>
         </div>
-        <div className="col-span-2 lg:col-span-1 rounded-lg border border-border bg-white p-4">
+        <div className="col-span-2 lg:col-span-1 rounded-lg border border-border bg-card p-4">
           <p className="text-[11px] font-medium text-muted-foreground">Payment Mix</p>
           <div className="mt-1.5 space-y-0.5 text-[11px] tabular-nums">
             <div className="flex justify-between">

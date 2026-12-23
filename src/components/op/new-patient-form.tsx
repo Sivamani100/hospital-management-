@@ -37,10 +37,14 @@ export function NewPatientForm({
   doctors,
   nextRefPreview,
   settings,
+  initialDoctorId,
+  doctorAvailability = {},
 }: {
   doctors: Doctor[];
   nextRefPreview: string;
   settings: HospitalSettings;
+  initialDoctorId?: string;
+  doctorAvailability?: Record<string, { hours: string; booked: number; cap: number }>;
 }) {
   const [name, setName] = React.useState("");
   const [gender, setGender] = React.useState<"M" | "F" | "O">("M");
@@ -49,7 +53,9 @@ export function NewPatientForm({
   const [address, setAddress] = React.useState("");
   const [chiefComplaint, setChiefComplaint] = React.useState("");
   const [selectedDoctorId, setSelectedDoctorId] = React.useState<string>(
-    doctors[0]?.id ?? ""
+    initialDoctorId && doctors.some((d) => d.id === initialDoctorId)
+      ? initialDoctorId
+      : doctors[0]?.id ?? ""
   );
   const [paymentStatus, setPaymentStatus] = React.useState<"paid" | "pending">("paid");
   const [paymentMethod, setPaymentMethod] = React.useState<"cash" | "upi" | "card">("cash");
@@ -62,11 +68,11 @@ export function NewPatientForm({
   // Duplicate phone warning check
   React.useEffect(() => {
     const digits = phone.replace(/\D/g, "");
-    if (digits.length < 7) {
-      setDuplicates([]);
-      return;
-    }
     const timer = setTimeout(async () => {
+      if (digits.length < 7) {
+        setDuplicates([]);
+        return;
+      }
       const supabase = createClient();
       const { data } = await supabase
         .from("patients")
@@ -74,7 +80,7 @@ export function NewPatientForm({
         .ilike("phone", `%${digits}%`)
         .limit(3);
       setDuplicates((data ?? []) as Patient[]);
-    }, 280);
+    }, digits.length < 7 ? 0 : 280);
     return () => clearTimeout(timer);
   }, [phone]);
 
@@ -391,7 +397,7 @@ export function NewPatientForm({
                       "flex flex-col items-start justify-between gap-2 rounded-lg border p-3.5 text-left transition-colors cursor-pointer",
                       selected
                         ? "border-brand-teal bg-brand-teal-soft/55"
-                        : "border-border bg-white hover:bg-muted/40"
+                        : "border-border bg-card hover:bg-muted/40"
                     )}
                   >
                     <div className="flex w-full items-start justify-between gap-2">
@@ -407,6 +413,11 @@ export function NewPatientForm({
                             Reg: {doc.registration_no}
                           </p>
                         )}
+                        <p className="mt-1 text-[10px] font-medium text-brand-teal">
+                          {doctorAvailability[doc.id]
+                            ? `Today: ${doctorAvailability[doc.id].hours} · ${doctorAvailability[doc.id].booked}/${doctorAvailability[doc.id].cap} booked`
+                            : "No scheduled slot today"}
+                        </p>
                       </div>
                       <span
                         className={cn(

@@ -160,7 +160,7 @@ export function AdminStaffClient({
           <CardHeader className="pb-3 border-b border-border">
             <CardTitle>Staff Access Control</CardTitle>
             <p className="text-xs text-muted-foreground">
-              Manage active status and role permissions. To create new login credentials, invite them via Supabase Auth Dashboard.
+              Manage active status and role permissions. To create new login credentials, invite them via Supabase Auth Dashboard. Note: changing a role updates <code>staff_profiles.role</code>; also sync <code>raw_app_meta_data.role</code> in Supabase Auth and have the user sign out and back in to refresh their JWT claim.
             </p>
           </CardHeader>
           <Table>
@@ -251,7 +251,7 @@ export function AdminStaffClient({
           value={auditFilter}
           onChange={(e) => setAuditFilter(e.target.value)}
           placeholder="Filter by action, entity, or staff name..."
-          className="max-w-sm bg-white"
+          className="max-w-sm bg-card"
         />
         <Card className="overflow-hidden">
           <Table>
