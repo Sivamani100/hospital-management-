@@ -139,6 +139,22 @@ export function AppShell({
   const [collapsed, setCollapsed] = useStoredBoolean("sh_sidebar_collapsed", false);
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [dismissedNoticeIds, dismissNotice] = useStoredStringList(`sh_dismissed_notices_${staff.id}`);
+  const [navTarget, setNavTarget] = React.useState<string | null>(null);
+
+  const isNavigating = navTarget !== null && navTarget !== pathname;
+
+  React.useEffect(() => {
+    if (!isNavigating) return;
+    const timer = window.setTimeout(() => setNavTarget(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [isNavigating]);
+
+  const markNav = React.useCallback(
+    (href: string) => {
+      if (href && href !== pathname) setNavTarget(href);
+    },
+    [pathname]
+  );
 
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(staff.role));
   const sections = Array.from(new Set(visibleItems.map((i) => i.section)));
@@ -201,7 +217,11 @@ export function AppShell({
         {(!collapsed || isMobile) && (
           <Link
             href={homeHref}
-            onClick={() => isMobile && setMobileOpen(false)}
+            prefetch={true}
+            onClick={() => {
+              markNav(homeHref);
+              if (isMobile) setMobileOpen(false);
+            }}
             className="flex items-center overflow-hidden"
           >
             <img src="/brand/logo-horizontal.png" alt="Swetha Hospitals" className="h-7 w-auto object-contain" />
@@ -249,8 +269,12 @@ export function AppShell({
                     <Link
                       key={item.href}
                       href={item.href}
+                      prefetch={true}
                       title={!isMobile && collapsed ? labelText : undefined}
-                      onClick={() => isMobile && setMobileOpen(false)}
+                      onClick={() => {
+                        markNav(item.href);
+                        if (isMobile) setMobileOpen(false);
+                      }}
                       className={cn(
                         "group flex items-center gap-2.5 rounded-md px-2.5 py-2.5 lg:py-1.5 text-[13px] font-medium transition-colors duration-150",
                         !isMobile && collapsed && "justify-center px-0",
@@ -309,14 +333,26 @@ export function AppShell({
         >
           <Link
             href="/account"
-            onClick={() => isMobile && setMobileOpen(false)}
+            prefetch={true}
+            onClick={() => {
+              markNav("/account");
+              if (isMobile) setMobileOpen(false);
+            }}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-brand-teal/20 bg-brand-teal-soft text-xs font-semibold text-brand-teal dark:text-[#7ad1d0]"
             title={t(lang, "my_account")}
           >
             {getInitials(staff.full_name)}
           </Link>
           {(isMobile || !collapsed) && (
-            <Link href="/account" onClick={() => isMobile && setMobileOpen(false)} className="min-w-0 flex-1 hover:opacity-80">
+            <Link
+              href="/account"
+              prefetch={true}
+              onClick={() => {
+                markNav("/account");
+                if (isMobile) setMobileOpen(false);
+              }}
+              className="min-w-0 flex-1 hover:opacity-80"
+            >
               <p className="truncate text-xs font-medium text-foreground">{staff.full_name}</p>
               <p className="truncate text-[11px] text-muted-foreground">{ROLE_LABELS[staff.role]}</p>
             </Link>
@@ -338,6 +374,14 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen w-full bg-background overflow-x-clip">
+      {isNavigating && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-x-0 top-0 z-50 h-[2px] overflow-hidden bg-brand-teal/15 pointer-events-none no-print"
+        >
+          <div className="nav-progress-bar h-full w-1/2 rounded-full bg-gradient-to-r from-brand-teal via-brand-orange to-brand-teal" />
+        </div>
+      )}
       <aside
         className={cn(
           "hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:flex-col lg:border-r lg:border-border transition-[width] duration-150 no-print",
@@ -375,6 +419,8 @@ export function AppShell({
             {backHref && (
               <Link
                 href={backHref}
+                prefetch={true}
+                onClick={() => markNav(backHref)}
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label="Go back"
               >
@@ -426,6 +472,8 @@ export function AppShell({
 
             <Link
               href="/notifications"
+              prefetch={true}
+              onClick={() => markNav("/notifications")}
               className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
               title={t(lang, "notifications")}
               aria-label={t(lang, "notifications")}
@@ -438,6 +486,8 @@ export function AppShell({
 
             <Link
               href="/account"
+              prefetch={true}
+              onClick={() => markNav("/account")}
               className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
               title={t(lang, "my_account")}
               aria-label={t(lang, "my_account")}
@@ -502,6 +552,8 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
+                onClick={() => markNav(item.href)}
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium active:scale-95 transition-transform min-h-[48px]",
                   active ? "text-brand-teal dark:text-[#7ad1d0] font-semibold" : "text-muted-foreground"

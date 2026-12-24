@@ -1,11 +1,7 @@
-import { PageSkeleton } from "@/components/shared/page-skeleton";
+import { CenteredBrandSkeleton } from "@/components/shared/page-skeleton";
 
-export default function GlobalLoading() {
+export default function Loading() {
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-[1320px]">
-        <PageSkeleton />
-      </div>
-    </div>
+    <CenteredBrandSkeleton />
   );
 }

@@ -68,12 +68,22 @@ export default async function PatientProfilePage({
   ]);
 
   const rawReports = (reportsRes.data ?? []) as LabReport[];
-  const reportsWithUrls: PatientReportWithUrl[] = await Promise.all(
-    rawReports.map(async (r) => {
-      const { data: signed } = await supabase.storage.from("lab-reports").createSignedUrl(r.file_path, 3600);
-      return { ...r, signed_url: signed?.signedUrl ?? null };
-    })
-  );
+  const signedMap = new Map<string, string>();
+  if (rawReports.length > 0) {
+    const paths = rawReports.map((r) => r.file_path);
+    const { data: signedList } = await supabase.storage
+      .from("lab-reports")
+      .createSignedUrls(paths, 3600);
+    for (const item of signedList ?? []) {
+      if (item.path && item.signedUrl) {
+        signedMap.set(item.path, item.signedUrl);
+      }
+    }
+  }
+  const reportsWithUrls: PatientReportWithUrl[] = rawReports.map((r) => ({
+    ...r,
+    signed_url: signedMap.get(r.file_path) ?? null,
+  }));
 
   return (
     <AppShell

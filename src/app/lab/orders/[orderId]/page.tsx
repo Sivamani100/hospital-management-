@@ -30,18 +30,29 @@ export default async function LabOrderDetailPage({
   if (!order) notFound();
 
   const typedOrder = order as unknown as LabOrderWithDetails;
-  const rawReports = (typedOrder.lab_reports ?? []) as LabReport[];
-
-  const reportsWithUrls = await Promise.all(
-    [...rawReports]
-      .sort((a, b) => (a.report_date < b.report_date ? 1 : -1))
-      .map(async (r) => {
-        const { data: signed } = await supabase.storage
-          .from("lab-reports")
-          .createSignedUrl(r.file_path, 3600);
-        return { ...r, signed_url: signed?.signedUrl ?? null };
-      })
+  const rawReports = [...((typedOrder.lab_reports ?? []) as LabReport[])].sort((a, b) =>
+    a.report_date < b.report_date ? 1 : -1
   );
+
+  const signedMap = new Map<string, string>();
+  if (rawReports.length > 0) {
+    const { data: signedList } = await supabase.storage
+      .from("lab-reports")
+      .createSignedUrls(
+        rawReports.map((r) => r.file_path),
+        3600
+      );
+    for (const item of signedList ?? []) {
+      if (item.path && item.signedUrl) {
+        signedMap.set(item.path, item.signedUrl);
+      }
+    }
+  }
+
+  const reportsWithUrls = rawReports.map((r) => ({
+    ...r,
+    signed_url: signedMap.get(r.file_path) ?? null,
+  }));
 
   return (
     <AppShell

@@ -1,12 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PREFIXES = [
+const SKIP_AUTH_PREFIXES = [
   "/api/health",
   "/api/cron/",
   "/manifest.webmanifest",
   "/robots.txt",
   "/sitemap.xml",
+  "/errors/",
+  "/offline",
+  "/maintenance",
+];
+
+const PUBLIC_PREFIXES = [
+  ...SKIP_AUTH_PREFIXES,
   "/login",
   "/signup",
   "/forgot-password",
@@ -23,12 +30,15 @@ const PUBLIC_PREFIXES = [
   "/terms",
   "/refund-policy",
   "/account/delete-request",
-  "/errors/",
-  "/offline",
-  "/maintenance",
 ];
 
 export async function updateSession(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  if (SKIP_AUTH_PREFIXES.some((p) => pathname === p || pathname.startsWith(p))) {
+    return NextResponse.next({ request });
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -55,7 +65,6 @@ export async function updateSession(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const isAuthenticated = Boolean(data?.claims?.sub);
-  const pathname = request.nextUrl.pathname;
 
   const isPublic =
     pathname === "/" ||
