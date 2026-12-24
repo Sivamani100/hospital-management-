@@ -6,14 +6,15 @@ import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { NewPatientForm } from "@/components/op/new-patient-form";
 import type { Doctor } from "@/types/hospital";
+import { getISTDateStr, getISTDayOfWeek } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 async function loadNewPatientContext() {
   const supabase = await createClient();
   const now = new Date();
-  const todayDow = now.getDay();
-  const todayStr = now.toISOString().slice(0, 10);
+  const todayDow = getISTDayOfWeek(now);
+  const todayStr = getISTDateStr(now);
 
   const [doctorsRes, previewRes, schedRes, visitsRes] = await Promise.all([
     supabase

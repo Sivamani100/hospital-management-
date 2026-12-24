@@ -29,6 +29,7 @@ import {
   RefNoPill,
 } from "@/components/status-badge";
 import { EmptyState } from "@/components/empty-state";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { formatDateTime, GENDER_LABELS } from "@/lib/utils";
 import type { LabOrderWithDetails, LabReport } from "@/types/hospital";
 
@@ -60,6 +61,7 @@ export function LabOrderDetailClient({
   const [files, setFiles] = React.useState<File[]>([]);
   const [uploading, setUploading] = React.useState(false);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<ReportWithUrl | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const cameraInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -118,6 +120,11 @@ export function LabOrderDetailClient({
   const handleFilesSelected = (fileList: FileList | null) => {
     if (!fileList) return;
     const valid = Array.from(fileList).filter((f) => {
+      const okType = f.type.startsWith("image/") || f.type === "application/pdf" || /\.(png|jpe?g|webp|pdf)$/i.test(f.name);
+      if (!okType) {
+        toast.error(`${f.name} must be an image (JPG/PNG/WebP) or PDF`);
+        return false;
+      }
       if (f.size > 15 * 1024 * 1024) {
         toast.error(`${f.name} exceeds 15 MB limit`);
         return false;
@@ -334,7 +341,7 @@ export function LabOrderDetailClient({
                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
                           done
                             ? "border-brand-teal bg-brand-teal text-white"
-                            : "border-border bg-white text-muted-foreground"
+                            : "border-border bg-card text-muted-foreground"
                         }`}
                       >
                         {done && <Check className="h-3.5 w-3.5" strokeWidth={2.5} />}
@@ -560,7 +567,7 @@ export function LabOrderDetailClient({
               {reports.map((r) => (
                 <div
                   key={r.id}
-                  className="overflow-hidden rounded-lg border border-border bg-white flex flex-col"
+                  className="overflow-hidden rounded-lg border border-border bg-card flex flex-col"
                 >
                   <div className="aspect-[4/3] bg-muted/40 flex items-center justify-center overflow-hidden border-b border-border">
                     {r.signed_url && r.mime_type.startsWith("image/") ? (
@@ -601,7 +608,7 @@ export function LabOrderDetailClient({
                         size="sm"
                         className="text-muted-foreground hover:text-destructive"
                         disabled={deletingId === r.id}
-                        onClick={() => handleDeleteReport(r)}
+                        onClick={() => setDeleteTarget(r)}
                       >
                         {deletingId === r.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -617,6 +624,22 @@ export function LabOrderDetailClient({
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title="Delete uploaded report?"
+        description={
+          deleteTarget
+            ? `Permanently remove "${deleteTarget.title}" (${deleteTarget.file_name}) from Laboratory and OP Reception?`
+            : ""
+        }
+        confirmLabel="Delete Report"
+        destructive
+        onConfirm={async () => {
+          if (deleteTarget) await handleDeleteReport(deleteTarget);
+        }}
+      />
     </div>
   );
 }

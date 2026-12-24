@@ -248,6 +248,51 @@ export function AdminPatientsBillsClient({
         </div>
 
         <Card className="overflow-hidden">
+          <ul className="divide-y divide-border sm:hidden">
+            {filteredBills.map((b) => (
+              <li key={b.id} className="p-4 space-y-2 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono font-semibold">{b.bill_number}</p>
+                    {b.patients && (
+                      <Link href={`/admin/patients/${b.patients.ref_no}`} className="text-sm font-medium text-foreground truncate block mt-0.5">
+                        #{b.patients.ref_no} · {b.patients.name}
+                      </Link>
+                    )}
+                  </div>
+                  <span className="text-sm font-semibold tabular-nums">{formatINRStrict(b.grand_total)}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <BillTypeBadge type={b.bill_type} />
+                  <PaymentStatusBadge status={b.payment_status} />
+                  {Number(b.refunded_amount) > 0 && (
+                    <span className="text-[10px] text-brand-orange tabular-nums">Ref: {formatINRStrict(b.refunded_amount)}</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/print/bill/${b.id}`}><Printer className="h-3.5 w-3.5" /> Print</Link>
+                  </Button>
+                  {b.payment_status === "pending" && (
+                    <Button variant="default" size="sm" onClick={() => { setSplitTarget(b); setSplitCash(String(b.grand_total)); }}>
+                      <Wallet className="h-3.5 w-3.5" /> Collect
+                    </Button>
+                  )}
+                  {b.payment_status === "paid" && Number(b.refunded_amount) < Number(b.grand_total) && (
+                    <Button variant="outline" size="sm" onClick={() => { setRefundTarget(b); setRefundAmt(String(Number(b.grand_total) - Number(b.refunded_amount))); }}>
+                      <RotateCcw className="h-3.5 w-3.5 text-brand-orange" /> Refund
+                    </Button>
+                  )}
+                  {b.payment_status !== "void" && (
+                    <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setVoidTarget(b)}>
+                      <Ban className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden sm:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -337,6 +382,7 @@ export function AdminPatientsBillsClient({
               ))}
             </TableBody>
           </Table>
+          </div>
         </Card>
       </TabsContent>
 
@@ -370,6 +416,25 @@ export function AdminPatientsBillsClient({
         </div>
 
         <Card className="overflow-hidden">
+          <ul className="divide-y divide-border sm:hidden">
+            {filteredPatients.map((p) => (
+              <li key={p.id} className="p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <RefNoPill refNo={p.ref_no} />
+                    <span className="font-semibold text-sm truncate">{p.name}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {p.age} · {GENDER_LABELS[p.gender]} · {p.phone}
+                  </p>
+                </div>
+                <Button asChild variant="outline" size="sm" className="shrink-0">
+                  <Link href={`/admin/patients/${p.ref_no}`}>Chart</Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden sm:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -402,6 +467,7 @@ export function AdminPatientsBillsClient({
               ))}
             </TableBody>
           </Table>
+          </div>
         </Card>
       </TabsContent>
 

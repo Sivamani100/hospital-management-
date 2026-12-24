@@ -16,7 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/csv";
-import { formatDate } from "@/lib/utils";
+import { formatDate, getISTDateStr } from "@/lib/utils";
 import type { Medicine, Supplier } from "@/types/hospital";
 
 export function PharmacyReorderClient({
@@ -40,7 +40,7 @@ export function PharmacyReorderClient({
 
   const handleExport = () => {
     downloadCsv(
-      `swetha-po-${selectedSupplier ? selectedSupplier.name.toLowerCase().replace(/\s+/g, "-") : "all"}-${new Date().toISOString().slice(0, 10)}.csv`,
+      `swetha-po-${selectedSupplier ? selectedSupplier.name.toLowerCase().replace(/\s+/g, "-") : "all"}-${getISTDateStr()}.csv`,
       ["Supplier", "Medicine", "Form", "Strength", "Generic", "Current Stock", "Reorder Level", "Order Qty", "Current Batch", "Expiry"],
       lowStockMeds.map((m) => [
         selectedSupplier?.name ?? "Unassigned",

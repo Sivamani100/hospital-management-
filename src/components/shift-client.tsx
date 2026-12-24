@@ -260,6 +260,28 @@ export function ShiftClient({
         <CardHeader className="pb-3 border-b border-border">
           <CardTitle>Recent Shifts</CardTitle>
         </CardHeader>
+        {recentShifts.length > 0 && (
+          <ul className="divide-y divide-border sm:hidden">
+            {recentShifts.map((s) => (
+              <li key={s.id} className="p-4 space-y-1.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold text-sm">{s.staff_profiles?.full_name ?? "—"}</p>
+                    <p className="text-muted-foreground uppercase text-[10px] tabular-nums">
+                      {s.department} · {formatDateTime(s.opened_at)}
+                    </p>
+                  </div>
+                  <Badge variant={s.status === "open" ? "orange" : "outline"} className="capitalize">{s.status}</Badge>
+                </div>
+                <div className="flex items-center justify-between text-muted-foreground tabular-nums">
+                  <span>Expected: <strong className="text-foreground">{s.expected_cash !== null ? formatINRStrict(s.expected_cash) : "—"}</strong></span>
+                  <span>Var: <strong className={s.variance && s.variance !== 0 ? "text-brand-orange" : "text-brand-teal"}>{s.variance !== null ? formatINRStrict(s.variance) : "—"}</strong></span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className={recentShifts.length > 0 ? "hidden sm:block" : "block"}>
         <Table>
           <TableHeader>
             <TableRow>
@@ -314,6 +336,7 @@ export function ShiftClient({
             )}
           </TableBody>
         </Table>
+        </div>
       </Card>
     </div>
   );

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isExpired, isExpiringSoon } from "@/lib/constants";
 import type { Notice } from "@/types/hospital";
 import type { StaffRole } from "@/lib/utils";
+import { getISTDateStr } from "@/lib/utils";
 
 export type AlertCategory = "critical" | "stock" | "operations" | "notice";
 export type AlertSeverity = "critical" | "warning" | "info";
@@ -30,7 +31,7 @@ export async function getOperationalAlertsForStaff(
   const supabase = await createClient();
   const alerts: OperationalAlert[] = [];
   const twoHoursAgoIso = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getISTDateStr();
 
   const tasks: Promise<void>[] = [];
 

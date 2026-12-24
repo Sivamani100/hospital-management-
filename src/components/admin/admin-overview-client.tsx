@@ -56,6 +56,7 @@ export interface AdminBillRow {
   bill_number: string;
   bill_type: string;
   grand_total: number;
+  refunded_amount?: number;
   payment_method: string;
   payment_status: string;
   created_at: string;
@@ -302,6 +303,40 @@ export function AdminOverviewClient({
         <CardHeader className="pb-3 border-b border-border">
           <CardTitle>Recent Bills Ledger</CardTitle>
         </CardHeader>
+        <ul className="divide-y divide-border sm:hidden">
+          {recentBills.map((b) => (
+            <li key={b.id} className="p-4 space-y-2 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-mono font-semibold">{b.bill_number}</p>
+                  {b.patients && (
+                    <p className="text-sm font-medium text-foreground truncate mt-0.5">
+                      #{b.patients.ref_no} · {b.patients.name}
+                    </p>
+                  )}
+                </div>
+                <span className="text-sm font-semibold tabular-nums">{formatINRStrict(b.grand_total)}</span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <BillTypeBadge type={b.bill_type} />
+                  <PaymentStatusBadge status={b.payment_status} />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/print/bill/${b.id}`}><Printer className="h-3.5 w-3.5" /> Print</Link>
+                  </Button>
+                  {b.payment_status !== "void" && (
+                    <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setVoidTarget(b)}>
+                      <Ban className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden sm:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -364,6 +399,7 @@ export function AdminOverviewClient({
             ))}
           </TableBody>
         </Table>
+        </div>
       </Card>
 
       {/* Void Bill Confirmation Dialog */}

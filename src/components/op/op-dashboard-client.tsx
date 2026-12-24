@@ -110,7 +110,7 @@ export function OpDashboardClient({
   return (
     <div className="space-y-6">
       {/* Primary Action Strip: [New Patient] [Old Patient] + Instant Ref No Search */}
-      <div className="rounded-lg border border-border bg-white p-5">
+      <div className="rounded-lg border border-border bg-card p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="text-base font-semibold tracking-tight text-foreground">
@@ -146,25 +146,25 @@ export function OpDashboardClient({
 
       {/* Compact 4-stat KPI strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Today&apos;s Visits</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
             {initialStats.todayVisits}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Reports Uploaded</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-brand-teal tabular-nums">
             {initialStats.reportsReady}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Pending Payments</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-brand-orange tabular-nums">
             {initialStats.pendingBills}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Today OP &amp; Lab</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
             {formatINR(initialStats.todayRevenue)}
@@ -206,6 +206,31 @@ export function OpDashboardClient({
                 />
               </div>
             ) : (
+              <>
+                <ul className="divide-y divide-border sm:hidden">
+                  {recentVisits.map((v) => (
+                    <li key={v.id} className="p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {v.patients && <RefNoPill refNo={v.patients.ref_no} />}
+                          <span className="truncate text-sm font-semibold text-foreground">
+                            {v.patients?.name ?? "—"}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {v.doctors?.name ?? "—"} · {formatTime(v.created_at)}
+                        </p>
+                        <VisitStatusBadge status={v.status} />
+                      </div>
+                      {v.patients && (
+                        <Button asChild variant="outline" size="sm" className="shrink-0">
+                          <Link href={`/op/patient/${v.patients.ref_no}`}>Open</Link>
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden sm:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -250,6 +275,8 @@ export function OpDashboardClient({
                   ))}
                 </TableBody>
               </Table>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>

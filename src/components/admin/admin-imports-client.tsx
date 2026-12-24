@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { downloadCsv, parseCsvLine } from "@/lib/csv";
+import { getISTDateStr } from "@/lib/utils";
 import { MEDICINE_FORMS } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -211,7 +212,7 @@ export function AdminImportsClient({
     setExporting(kind);
     try {
       const supabase = createClient();
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getISTDateStr();
       if (kind === "patients") {
         const { data, error } = await supabase
           .from("patients")

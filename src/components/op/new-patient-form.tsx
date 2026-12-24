@@ -2,14 +2,17 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
   Check,
   CheckCircle2,
+  Copy,
   FileText,
   Loader2,
   Printer,
+  RotateCcw,
   Stethoscope,
   UserPlus,
 } from "lucide-react";
@@ -33,6 +36,24 @@ interface CreatedResult {
   doctor: Doctor;
 }
 
+const DRAFT_KEY = "sh_op_new_patient_draft_v1";
+
+const QUICK_COMPLAINTS = [
+  "Fever & chills",
+  "Cough & cold",
+  "Body pain / weakness",
+  "Stomach pain",
+  "BP / Sugar review",
+  "Follow-up checkup",
+];
+
+interface FieldErrors {
+  name?: string;
+  age?: string;
+  phone?: string;
+  doctor?: string;
+}
+
 export function NewPatientForm({
   doctors,
   nextRefPreview,
@@ -46,6 +67,9 @@ export function NewPatientForm({
   initialDoctorId?: string;
   doctorAvailability?: Record<string, { hours: string; booked: number; cap: number }>;
 }) {
+  const router = useRouter();
+  const nameInputRef = React.useRef<HTMLInputElement>(null);
+
   const [name, setName] = React.useState("");
   const [gender, setGender] = React.useState<"M" | "F" | "O">("M");
   const [age, setAge] = React.useState("");
@@ -59,17 +83,67 @@ export function NewPatientForm({
   );
   const [paymentStatus, setPaymentStatus] = React.useState<"paid" | "pending">("paid");
   const [paymentMethod, setPaymentMethod] = React.useState<"cash" | "upi" | "card">("cash");
+  const [errors, setErrors] = React.useState<FieldErrors>({});
   const [submitting, setSubmitting] = React.useState(false);
   const [duplicates, setDuplicates] = React.useState<Patient[]>([]);
   const [result, setResult] = React.useState<CreatedResult | null>(null);
+  const [copiedRef, setCopiedRef] = React.useState(false);
 
   const selectedDoctor = doctors.find((d) => d.id === selectedDoctorId) ?? null;
+  const phoneDigits = phone.replace(/\D/g, "");
+
+  // Restore draft once on mount (if user accidentally refreshed mid-registration)
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const raw = window.sessionStorage.getItem(DRAFT_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw) as Partial<{
+          name: string;
+          gender: "M" | "F" | "O";
+          age: string;
+          phone: string;
+          address: string;
+          chiefComplaint: string;
+          selectedDoctorId: string;
+        }>;
+        if (d.name) setName(d.name);
+        if (d.gender && ["M", "F", "O"].includes(d.gender)) setGender(d.gender);
+        if (d.age) setAge(d.age);
+        if (d.phone) setPhone(d.phone);
+        if (d.address) setAddress(d.address);
+        if (d.chiefComplaint) setChiefComplaint(d.chiefComplaint);
+        if (!initialDoctorId && d.selectedDoctorId && doctors.some((x) => x.id === d.selectedDoctorId)) {
+          setSelectedDoctorId(d.selectedDoctorId);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [doctors, initialDoctorId]);
+
+  // Autosave draft whenever user types
+  React.useEffect(() => {
+    if (result) return;
+    try {
+      if (!name && !age && !phone && !address && !chiefComplaint) {
+        window.sessionStorage.removeItem(DRAFT_KEY);
+        return;
+      }
+      window.sessionStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({ name, gender, age, phone, address, chiefComplaint, selectedDoctorId })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [name, gender, age, phone, address, chiefComplaint, selectedDoctorId, result]);
 
   // Duplicate phone warning check
   React.useEffect(() => {
-    const digits = phone.replace(/\D/g, "");
     const timer = setTimeout(async () => {
-      if (digits.length < 7) {
+      if (phoneDigits.length < 7) {
         setDuplicates([]);
         return;
       }
@@ -77,32 +151,60 @@ export function NewPatientForm({
       const { data } = await supabase
         .from("patients")
         .select("*")
-        .ilike("phone", `%${digits}%`)
+        .ilike("phone", `%${phoneDigits}%`)
         .limit(3);
       setDuplicates((data ?? []) as Patient[]);
-    }, digits.length < 7 ? 0 : 280);
+    }, phoneDigits.length < 7 ? 0 : 260);
     return () => clearTimeout(timer);
-  }, [phone]);
+  }, [phoneDigits]);
+
+  const validate = (): FieldErrors => {
+    const next: FieldErrors = {};
+    if (name.trim().length < 2) next.name = "Enter patient full name (at least 2 characters).";
+    const ageNum = Number(age);
+    if (!age.trim() || !Number.isFinite(ageNum) || !Number.isInteger(ageNum) || ageNum < 0 || ageNum > 150) {
+      next.age = "Enter a whole age between 0 and 150.";
+    }
+    if (phoneDigits.length < 7) {
+      next.phone = "Enter a valid mobile number (at least 7 digits; 10 digits recommended).";
+    }
+    if (!selectedDoctor) next.doctor = "Select a consultant doctor.";
+    return next;
+  };
+
+  const resetForm = () => {
+    setResult(null);
+    setName("");
+    setAge("");
+    setPhone("");
+    setAddress("");
+    setChiefComplaint("");
+    setErrors({});
+    setDuplicates([]);
+    setCopiedRef(false);
+    setPaymentStatus("paid");
+    setPaymentMethod("cash");
+    try {
+      window.sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // Ignore
+    }
+    router.refresh();
+    setTimeout(() => nameInputRef.current?.focus(), 60);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      toast.error("Enter patient full name");
+    if (submitting) return;
+
+    const fieldErrors = validate();
+    setErrors(fieldErrors);
+    const firstErr = Object.values(fieldErrors)[0];
+    if (firstErr) {
+      toast.error(firstErr);
       return;
     }
-    const ageNum = Number(age);
-    if (!age || Number.isNaN(ageNum) || ageNum < 0 || ageNum > 150) {
-      toast.error("Enter a valid age (0–150)");
-      return;
-    }
-    if (!phone.trim() || phone.trim().length < 4) {
-      toast.error("Enter a valid phone number");
-      return;
-    }
-    if (!selectedDoctor) {
-      toast.error("Select a consultant doctor");
-      return;
-    }
+    if (!selectedDoctor) return;
 
     setSubmitting(true);
     try {
@@ -110,8 +212,8 @@ export function NewPatientForm({
       const { data, error } = await supabase.rpc("register_op_visit", {
         p_name: name.trim(),
         p_gender: gender,
-        p_age: ageNum,
-        p_phone: phone.trim(),
+        p_age: Number(age),
+        p_phone: phoneDigits.length === 10 ? phoneDigits : phone.trim(),
         p_address: address.trim() || undefined,
         p_doctor_id: selectedDoctor.id,
         p_chief_complaint: chiefComplaint.trim() || undefined,
@@ -120,69 +222,99 @@ export function NewPatientForm({
       });
 
       if (error) {
-        toast.error(error.message || "Could not register patient");
+        toast.error(error.message || "Could not register patient. Please try again.");
         return;
       }
 
       const payload = data as unknown as CreatedResult;
+      if (!payload?.patient?.ref_no || !payload?.bill?.id) {
+        toast.error("Registration response was incomplete. Refresh OP Desk to verify.");
+        router.refresh();
+        return;
+      }
+
+      try {
+        window.sessionStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // Ignore
+      }
       setResult(payload);
-      toast.success(`Registered #${payload.patient.ref_no} — Bill generated`);
+      toast.success(`Registered #${payload.patient.ref_no} — Bill ${payload.bill.bill_number} ready`);
+      router.refresh();
     } catch {
-      toast.error("Unexpected error while registering patient");
+      toast.error("Network error while registering patient. Your typed details are still saved.");
     } finally {
       setSubmitting(false);
     }
   };
 
+  const handleCopyRef = async (refNo: string) => {
+    try {
+      await navigator.clipboard.writeText(refNo);
+      setCopiedRef(true);
+      toast.success(`Copied Ref No #${refNo}`);
+      setTimeout(() => setCopiedRef(false), 1800);
+    } catch {
+      toast.error("Could not copy — note Ref No manually");
+    }
+  };
+
   if (result) {
+    const docName = result.doctor?.name ?? selectedDoctor?.name ?? "Consultant";
     return (
-      <div className="mx-auto max-w-2xl">
-        <Card className="overflow-hidden">
-          <div className="border-b border-border bg-brand-teal-soft/60 px-6 py-5 flex items-start gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal text-white">
-              <CheckCircle2 className="h-5 w-5" />
+      <div className="mx-auto max-w-3xl">
+        <Card className="overflow-hidden border-brand-teal/35">
+          <div className="border-b border-border bg-brand-teal-soft/70 px-5 py-5 flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal text-white">
+                <CheckCircle2 className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                  Patient Registered Successfully
+                </h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Bill <span className="font-mono font-semibold text-foreground">{result.bill.bill_number}</span> saved — hand both slips to the patient.
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                Patient Registered
-              </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                OP consultation visit and Fee Bill #{result.bill.bill_number} are saved.
-              </p>
-            </div>
+            <Button size="sm" variant="outline" onClick={() => handleCopyRef(result.patient.ref_no)}>
+              {copiedRef ? <Check className="h-3.5 w-3.5 text-brand-teal" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedRef ? "Copied" : `Copy #${result.patient.ref_no}`}
+            </Button>
           </div>
 
-          <CardContent className="p-6 space-y-5">
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 rounded-lg border border-border bg-muted/30 p-4">
+          <CardContent className="p-5 sm:p-6 space-y-5">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 rounded-lg border border-border bg-muted/35 p-4">
               <div>
                 <p className="text-[11px] text-muted-foreground">Ref No</p>
-                <p className="mt-1 font-mono text-base font-semibold text-brand-ink tabular-nums">
-                  {result.patient.ref_no}
+                <p className="mt-1 font-mono text-lg font-bold text-foreground tabular-nums">
+                  #{result.patient.ref_no}
                 </p>
                 {result.visit.token_no != null && (
-                  <p className="text-[11px] font-semibold text-brand-orange tabular-nums">
+                  <p className="text-xs font-semibold text-brand-orange tabular-nums">
                     Token #T-{result.visit.token_no}
                   </p>
                 )}
               </div>
               <div>
                 <p className="text-[11px] text-muted-foreground">Patient</p>
-                <p className="mt-1 text-sm font-medium text-foreground">
+                <p className="mt-1 text-sm font-semibold text-foreground">
                   {result.patient.name}
                 </p>
-                <p className="text-[11px] text-muted-foreground">
-                  {GENDER_LABELS[result.patient.gender]} · {result.patient.age} yrs
+                <p className="text-[11px] text-muted-foreground tabular-nums">
+                  {GENDER_LABELS[result.patient.gender]} · {result.patient.age} yrs · {result.patient.phone}
                 </p>
               </div>
               <div>
                 <p className="text-[11px] text-muted-foreground">Consultant</p>
-                <p className="mt-1 text-sm font-medium text-foreground">
-                  {result.doctor.name}
+                <p className="mt-1 text-sm font-semibold text-foreground">
+                  {docName}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-muted-foreground">Consultation Fee</p>
-                <p className="mt-1 text-base font-semibold text-brand-teal tabular-nums">
+                <p className="text-[11px] text-muted-foreground">OP Fee Bill</p>
+                <p className="mt-1 text-lg font-bold text-brand-teal dark:text-[#7ad1d0] tabular-nums">
                   {formatINR(result.bill.grand_total)}
                 </p>
                 <p className="text-[11px] text-muted-foreground capitalize">
@@ -195,44 +327,32 @@ export function NewPatientForm({
             </div>
 
             <div className="grid gap-2.5 sm:grid-cols-2">
-              <Button asChild size="lg">
+              <Button asChild size="xl">
                 <Link href={`/print/bill/${result.bill.id}`}>
                   <Printer className="h-4 w-4" />
-                  Print Fee Bill
+                  1. Print Fee Bill
                 </Link>
               </Button>
-              <Button asChild variant="outline" size="lg">
+              <Button asChild variant="outline" size="xl">
                 <Link href={`/print/op-sheet/${result.visit.id}`}>
                   <FileText className="h-4 w-4" />
-                  Print OP Prescription Sheet
+                  2. Print OP Prescription Sheet
                 </Link>
               </Button>
             </div>
 
             <Separator />
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <Button asChild variant="secondary" size="sm">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <Button asChild variant="secondary" size="default" className="w-full sm:w-auto">
                 <Link href={`/op/patient/${result.patient.ref_no}`}>
-                  Open Patient Profile (Add Tests)
+                  Open Patient Profile (Add Tests / Vitals)
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setResult(null);
-                  setName("");
-                  setAge("");
-                  setPhone("");
-                  setAddress("");
-                  setChiefComplaint("");
-                  setDuplicates([]);
-                }}
-              >
+              <Button variant="ghost" size="default" onClick={resetForm} className="w-full sm:w-auto">
                 <UserPlus className="h-3.5 w-3.5" />
-                Register Another
+                Register Next Patient
               </Button>
             </div>
           </CardContent>
@@ -241,38 +361,60 @@ export function NewPatientForm({
     );
   }
 
+  const hasDraft = Boolean(name || age || phone || address || chiefComplaint);
+
   return (
-    <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1.45fr_1fr] items-start">
+    <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-[1.45fr_1fr] items-start pb-20 lg:pb-0">
       {/* Left Form Column */}
       <div className="space-y-5">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 border-b border-border">
+          <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 pb-4 border-b border-border">
             <div>
               <CardTitle>Personal Details</CardTitle>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                A unique 6-digit reference number is assigned automatically.
+                Auto-saved locally while typing. Next 6-digit Ref No assigns on save.
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                Next Ref No
-              </p>
-              <RefNoPill refNo={nextRefPreview} className="mt-1 text-sm" />
+            <div className="flex items-center gap-2 shrink-0">
+              {hasDraft && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                  title="Clear draft"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Clear
+                </button>
+              )}
+              <div className="text-right">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Next Ref No
+                </p>
+                <RefNoPill refNo={nextRefPreview} className="mt-0.5 text-sm" />
+              </div>
             </div>
           </CardHeader>
 
-          <CardContent className="p-5 space-y-4">
+          <CardContent className="p-4 sm:p-5 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="p-name">Full Name *</Label>
                 <Input
+                  ref={nameInputRef}
                   id="p-name"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (errors.name) setErrors((p) => ({ ...p, name: undefined }));
+                  }}
                   placeholder="Enter patient full name"
-                  required
+                  autoComplete="name"
                   autoFocus
+                  aria-invalid={Boolean(errors.name)}
+                  className={errors.name ? "border-destructive focus-visible:ring-destructive/20" : ""}
                 />
+                {errors.name && <p className="text-[11px] font-medium text-destructive">{errors.name}</p>}
               </div>
 
               <div className="space-y-1.5">
@@ -284,10 +426,10 @@ export function NewPatientForm({
                       type="button"
                       onClick={() => setGender(g)}
                       className={cn(
-                        "h-9 rounded-md border text-xs font-medium transition-colors cursor-pointer",
+                        "h-10 sm:h-9 rounded-md border text-xs font-medium transition-colors cursor-pointer",
                         gender === g
-                          ? "border-brand-teal bg-brand-teal-soft text-brand-teal"
-                          : "border-input bg-white text-muted-foreground hover:bg-muted"
+                          ? "border-brand-teal bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0]"
+                          : "border-input bg-card text-muted-foreground hover:bg-muted"
                       )}
                     >
                       {GENDER_LABELS[g]}
@@ -301,27 +443,51 @@ export function NewPatientForm({
                 <Input
                   id="p-age"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={150}
+                  step={1}
                   value={age}
-                  onChange={(e) => setAge(e.target.value)}
+                  onChange={(e) => {
+                    setAge(e.target.value);
+                    if (errors.age) setErrors((p) => ({ ...p, age: undefined }));
+                  }}
                   placeholder="e.g. 32"
-                  className="tabular-nums"
-                  required
+                  aria-invalid={Boolean(errors.age)}
+                  className={cn("tabular-nums", errors.age && "border-destructive")}
                 />
+                {errors.age && <p className="text-[11px] font-medium text-destructive">{errors.age}</p>}
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="p-phone">Phone Number *</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="p-phone">Mobile / Phone Number *</Label>
+                  {phoneDigits.length > 0 && (
+                    <span
+                      className={cn(
+                        "text-[10px] font-mono tabular-nums",
+                        phoneDigits.length === 10 ? "text-brand-teal dark:text-[#7ad1d0]" : "text-muted-foreground"
+                      )}
+                    >
+                      {phoneDigits.length}/10 digits
+                    </span>
+                  )}
+                </div>
                 <Input
                   id="p-phone"
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    if (errors.phone) setErrors((p) => ({ ...p, phone: undefined }));
+                  }}
                   placeholder="e.g. 9876543210"
-                  className="tabular-nums"
-                  required
+                  aria-invalid={Boolean(errors.phone)}
+                  className={cn("tabular-nums", errors.phone && "border-destructive")}
                 />
+                {errors.phone && <p className="text-[11px] font-medium text-destructive">{errors.phone}</p>}
               </div>
             </div>
 
@@ -330,17 +496,18 @@ export function NewPatientForm({
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-brand-orange" />
                 <div className="space-y-1.5 w-full">
                   <p className="font-medium">
-                    Existing patient(s) found with this phone number:
+                    Already registered with this phone? Open existing profile instead:
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {duplicates.map((dup) => (
                       <Link
                         key={dup.id}
                         href={`/op/patient/${dup.ref_no}`}
-                        className="inline-flex items-center gap-1.5 rounded border border-brand-orange/30 bg-white px-2.5 py-1 text-[11px] font-medium text-foreground hover:border-brand-orange"
+                        className="inline-flex items-center gap-1.5 rounded border border-brand-orange/35 bg-card px-2.5 py-1.5 text-[11px] font-medium text-foreground hover:border-brand-orange"
                       >
-                        <span className="font-mono">#{dup.ref_no}</span>
+                        <span className="font-mono font-semibold">#{dup.ref_no}</span>
                         <span>{dup.name}</span>
+                        <span className="text-muted-foreground">({dup.age}/{dup.gender})</span>
                         <ArrowRight className="h-3 w-3" />
                       </Link>
                     ))}
@@ -351,12 +518,12 @@ export function NewPatientForm({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="p-address">Address (optional)</Label>
+                <Label htmlFor="p-address">Village / Area (optional)</Label>
                 <Input
                   id="p-address"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Village / Area"
+                  placeholder="e.g. Kukatpally, Hyderabad"
                 />
               </div>
               <div className="space-y-1.5">
@@ -366,9 +533,29 @@ export function NewPatientForm({
                   value={chiefComplaint}
                   onChange={(e) => setChiefComplaint(e.target.value)}
                   placeholder="e.g. Fever for 2 days"
-                  className="min-h-[36px] h-9 py-1.5 resize-none"
+                  className="min-h-[40px] sm:min-h-[36px] py-2 sm:py-1.5 resize-none"
                 />
               </div>
+            </div>
+
+            {/* Quick 1-tap complaint chips */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-muted-foreground mr-0.5">Quick add:</span>
+              {QUICK_COMPLAINTS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => setChiefComplaint(chip)}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                    chiefComplaint === chip
+                      ? "border-brand-teal bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0]"
+                      : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  {chip}
+                </button>
+              ))}
             </div>
           </CardContent>
         </Card>
@@ -381,68 +568,89 @@ export function NewPatientForm({
               Consultant Doctor *
             </CardTitle>
             <p className="text-xs text-muted-foreground">
-              Fee is applied automatically from the hospital master list.
+              Fee and today&apos;s live slot availability load automatically from Admin Schedules.
             </p>
+            {errors.doctor && <p className="text-[11px] font-medium text-destructive">{errors.doctor}</p>}
           </CardHeader>
-          <CardContent className="p-5">
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {doctors.map((doc) => {
-                const selected = doc.id === selectedDoctorId;
-                return (
-                  <button
-                    key={doc.id}
-                    type="button"
-                    onClick={() => setSelectedDoctorId(doc.id)}
-                    className={cn(
-                      "flex flex-col items-start justify-between gap-2 rounded-lg border p-3.5 text-left transition-colors cursor-pointer",
-                      selected
-                        ? "border-brand-teal bg-brand-teal-soft/55"
-                        : "border-border bg-card hover:bg-muted/40"
-                    )}
-                  >
-                    <div className="flex w-full items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-foreground leading-snug">
-                          {doc.name}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground truncate">
-                          {doc.qualifications || doc.specialization}
-                        </p>
-                        {doc.registration_no && (
-                          <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
-                            Reg: {doc.registration_no}
+          <CardContent className="p-4 sm:p-5">
+            {doctors.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-4">
+                No active doctors configured. Ask Administrator to activate doctors in Master Catalog.
+              </p>
+            ) : (
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {doctors.map((doc) => {
+                  const selected = doc.id === selectedDoctorId;
+                  const avail = doctorAvailability[doc.id];
+                  const full = avail && avail.booked >= avail.cap;
+                  return (
+                    <button
+                      key={doc.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDoctorId(doc.id);
+                        if (errors.doctor) setErrors((p) => ({ ...p, doctor: undefined }));
+                      }}
+                      className={cn(
+                        "flex flex-col items-start justify-between gap-2 rounded-lg border p-3.5 text-left transition-colors cursor-pointer",
+                        selected
+                          ? "border-brand-teal bg-brand-teal-soft/60"
+                          : "border-border bg-card hover:bg-muted/45"
+                      )}
+                    >
+                      <div className="flex w-full items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-foreground leading-snug">
+                            {doc.name}
                           </p>
-                        )}
-                        <p className="mt-1 text-[10px] font-medium text-brand-teal">
-                          {doctorAvailability[doc.id]
-                            ? `Today: ${doctorAvailability[doc.id].hours} · ${doctorAvailability[doc.id].booked}/${doctorAvailability[doc.id].cap} booked`
-                            : "No scheduled slot today"}
-                        </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground truncate">
+                            {doc.qualifications || doc.specialization}
+                          </p>
+                          {doc.registration_no && (
+                            <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                              Reg: {doc.registration_no}
+                            </p>
+                          )}
+                          <p
+                            className={cn(
+                              "mt-1 text-[10px] font-medium",
+                              avail
+                                ? full
+                                  ? "text-brand-orange"
+                                  : "text-brand-teal dark:text-[#7ad1d0]"
+                                : "text-muted-foreground"
+                            )}
+                          >
+                            {avail
+                              ? `Today ${avail.hours} · ${avail.booked}/${avail.cap}${full ? " (Full)" : " booked"}`
+                              : "No scheduled slot today"}
+                          </p>
+                        </div>
+                        <span
+                          className={cn(
+                            "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
+                            selected
+                              ? "border-brand-teal bg-brand-teal text-white"
+                              : "border-border bg-card"
+                          )}
+                        >
+                          {selected && <Check className="h-3 w-3" strokeWidth={2.5} />}
+                        </span>
                       </div>
-                      <span
-                        className={cn(
-                          "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-                          selected
-                            ? "border-brand-teal bg-brand-teal text-white"
-                            : "border-border bg-white"
-                        )}
-                      >
-                        {selected && <Check className="h-3 w-3" strokeWidth={2.5} />}
-                      </span>
-                    </div>
 
-                    <div className="flex w-full items-center justify-between pt-1.5 border-t border-border/60">
-                      <span className="text-[11px] text-muted-foreground">
-                        OP Fee
-                      </span>
-                      <span className="text-sm font-semibold text-brand-teal tabular-nums">
-                        {formatINR(doc.consultation_fee)}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+                      <div className="flex w-full items-center justify-between pt-1.5 border-t border-border/60">
+                        <span className="text-[11px] text-muted-foreground">
+                          OP Fee
+                        </span>
+                        <span className="text-sm font-semibold text-brand-teal dark:text-[#7ad1d0] tabular-nums">
+                          {formatINR(doc.consultation_fee)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -476,19 +684,19 @@ export function NewPatientForm({
           </div>
 
           <div className="space-y-1.5 text-xs">
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-muted-foreground">Patient</span>
               <span className="font-medium text-foreground truncate max-w-[180px]">
                 {name.trim() || "—"}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-muted-foreground">Gender / Age</span>
               <span className="text-foreground tabular-nums">
                 {GENDER_LABELS[gender]} · {age ? `${age} yrs` : "—"}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-muted-foreground">Phone</span>
               <span className="text-foreground tabular-nums">
                 {phone.trim() || "—"}
@@ -498,27 +706,23 @@ export function NewPatientForm({
 
           <Separator />
 
-          <div className="space-y-2 text-xs">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="font-medium text-foreground">
-                  Consultation Fee
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  {selectedDoctor?.name ?? "Select a doctor"}
-                </p>
-              </div>
-              <span className="font-semibold text-foreground tabular-nums">
-                {selectedDoctor ? formatINR(selectedDoctor.consultation_fee) : "₹0"}
-              </span>
+          <div className="flex items-start justify-between gap-2 text-xs">
+            <div>
+              <p className="font-medium text-foreground">Consultation Fee</p>
+              <p className="text-[11px] text-muted-foreground">
+                {selectedDoctor?.name ?? "Select a doctor"}
+              </p>
             </div>
+            <span className="font-semibold text-foreground tabular-nums">
+              {selectedDoctor ? formatINR(selectedDoctor.consultation_fee) : "₹0"}
+            </span>
           </div>
 
           <div className="flex items-center justify-between rounded-md bg-brand-teal-soft px-3.5 py-2.5">
-            <span className="text-xs font-semibold text-brand-teal">
+            <span className="text-xs font-semibold text-brand-teal dark:text-[#7ad1d0]">
               Total Payable
             </span>
-            <span className="text-lg font-semibold text-brand-teal tabular-nums">
+            <span className="text-lg font-semibold text-brand-teal dark:text-[#7ad1d0] tabular-nums">
               {selectedDoctor ? formatINR(selectedDoctor.consultation_fee) : "₹0"}
             </span>
           </div>
@@ -534,12 +738,12 @@ export function NewPatientForm({
                     type="button"
                     onClick={() => setPaymentStatus(s)}
                     className={cn(
-                      "h-8 rounded-md border text-xs font-medium capitalize transition-colors cursor-pointer",
+                      "h-10 sm:h-8 rounded-md border text-xs font-medium capitalize transition-colors cursor-pointer",
                       paymentStatus === s
                         ? s === "paid"
-                          ? "border-brand-teal bg-brand-teal-soft text-brand-teal"
-                          : "border-brand-orange bg-brand-orange-soft text-[#b53a07]"
-                        : "border-input bg-white text-muted-foreground hover:bg-muted"
+                          ? "border-brand-teal bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0]"
+                          : "border-brand-orange bg-brand-orange-soft text-[#b53a07] dark:text-[#ff9e74]"
+                        : "border-input bg-card text-muted-foreground hover:bg-muted"
                     )}
                   >
                     {s}
@@ -558,10 +762,10 @@ export function NewPatientForm({
                       type="button"
                       onClick={() => setPaymentMethod(m)}
                       className={cn(
-                        "h-8 rounded-md border text-xs font-medium uppercase transition-colors cursor-pointer",
+                        "h-10 sm:h-8 rounded-md border text-xs font-medium uppercase transition-colors cursor-pointer",
                         paymentMethod === m
-                          ? "border-brand-teal bg-brand-teal-soft text-brand-teal"
-                          : "border-input bg-white text-muted-foreground hover:bg-muted"
+                          ? "border-brand-teal bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0]"
+                          : "border-input bg-card text-muted-foreground hover:bg-muted"
                       )}
                     >
                       {m}

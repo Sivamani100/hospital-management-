@@ -84,7 +84,7 @@ export function TabsTrigger({
       className={cn(
         "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
         isActive
-          ? "bg-white text-foreground border border-border/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+          ? "bg-card text-foreground border border-border/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
           : "text-muted-foreground hover:text-foreground border border-transparent",
         className
       )}

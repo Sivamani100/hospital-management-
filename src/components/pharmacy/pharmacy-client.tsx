@@ -35,6 +35,7 @@ import { Separator } from "@/components/ui/separator";
 import { RefSearchBox } from "@/components/ref-search-box";
 import { PaymentStatusBadge, RefNoPill } from "@/components/status-badge";
 import { EmptyState } from "@/components/empty-state";
+import { isExpired, isExpiringSoon } from "@/lib/constants";
 import {
   cn,
   formatDate,
@@ -169,6 +170,10 @@ export function PharmacyClient({
   }, [medQuery]);
 
   const addMedicine = (med: Medicine) => {
+    if (isExpired(med.expiry_date)) {
+      toast.error(`${med.name} (Batch ${med.batch_no || "—"}) is EXPIRED (${med.expiry_date}). Dispensing is blocked.`);
+      return;
+    }
     if (med.stock_qty <= 0) {
       toast.error(`${med.name} is out of stock`);
       return;
@@ -271,19 +276,19 @@ export function PharmacyClient({
     <div className="space-y-5">
       {/* Compact Stats */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Today&apos;s Pharmacy</p>
           <p className="mt-1.5 text-2xl font-semibold text-foreground tabular-nums">
             {formatINR(todayRevenue)}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Recent Bills</p>
-          <p className="mt-1.5 text-2xl font-semibold text-brand-teal tabular-nums">
+          <p className="mt-1.5 text-2xl font-semibold text-brand-teal dark:text-[#7ad1d0] tabular-nums">
             {recentBills.length}
           </p>
         </div>
-        <div className="col-span-2 sm:col-span-1 rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="col-span-2 sm:col-span-1 rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
             {lowStockCount > 0 && <AlertTriangle className="h-3.5 w-3.5 text-brand-orange" />}
             Low Stock Items
@@ -349,7 +354,7 @@ export function PharmacyClient({
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-brand-teal/25 bg-brand-teal-soft/50 px-4 py-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white border border-border text-brand-teal">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-card border border-border text-brand-teal dark:text-[#7ad1d0]">
                       <User className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
@@ -439,10 +444,12 @@ export function PharmacyClient({
                 </div>
 
                 {medOpen && medResults.length > 0 && (
-                  <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-80 overflow-y-auto rounded-lg border border-border bg-white shadow-md">
+                  <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-80 overflow-y-auto rounded-lg border border-border bg-card shadow-md">
                     <ul className="divide-y divide-border/70">
                       {medResults.map((m, idx) => {
                         const isLow = m.stock_qty <= m.reorder_level;
+                        const expired = isExpired(m.expiry_date);
+                        const expSoon = !expired && isExpiringSoon(m.expiry_date, 60);
                         return (
                           <li key={m.id}>
                             <button
@@ -454,7 +461,7 @@ export function PharmacyClient({
                                 idx === medActiveIdx
                                   ? "bg-brand-teal-soft"
                                   : "hover:bg-muted/50",
-                                m.stock_qty <= 0 && "opacity-50"
+                                (m.stock_qty <= 0 || expired) && "opacity-60"
                               )}
                             >
                               <div className="min-w-0">
@@ -470,6 +477,8 @@ export function PharmacyClient({
                                       {m.strength}
                                     </span>
                                   )}
+                                  {expired && <Badge variant="destructive" className="text-[10px]">Expired — Blocked</Badge>}
+                                  {expSoon && <Badge variant="orange" className="text-[10px]">Exp Soon</Badge>}
                                 </div>
                                 <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
                                   {m.generic_name}
@@ -548,7 +557,7 @@ export function PharmacyClient({
                                 <button
                                   type="button"
                                   onClick={() => updateQty(c.medicine.id, c.quantity - 1)}
-                                  className="flex h-7 w-7 items-center justify-center rounded border border-border bg-white hover:bg-muted cursor-pointer"
+                                  className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded border border-border bg-card hover:bg-muted cursor-pointer"
                                   aria-label="Decrease quantity"
                                 >
                                   <Minus className="h-3 w-3" />
@@ -561,12 +570,12 @@ export function PharmacyClient({
                                   onChange={(e) =>
                                     updateQty(c.medicine.id, Number(e.target.value))
                                   }
-                                  className="h-7 w-14 px-1 text-center text-xs tabular-nums"
+                                  className="h-9 sm:h-7 w-14 px-1 text-center text-xs tabular-nums"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => updateQty(c.medicine.id, c.quantity + 1)}
-                                  className="flex h-7 w-7 items-center justify-center rounded border border-border bg-white hover:bg-muted cursor-pointer"
+                                  className="flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded border border-border bg-card hover:bg-muted cursor-pointer"
                                   aria-label="Increase quantity"
                                 >
                                   <Plus className="h-3 w-3" />
@@ -676,7 +685,7 @@ export function PharmacyClient({
                         ? s === "paid"
                           ? "border-brand-teal bg-brand-teal-soft text-brand-teal"
                           : "border-brand-orange bg-brand-orange-soft text-[#b53a07]"
-                        : "border-input bg-white text-muted-foreground hover:bg-muted"
+                        : "border-input bg-card text-muted-foreground hover:bg-muted"
                     )}
                   >
                     {s}
@@ -695,7 +704,7 @@ export function PharmacyClient({
                         "h-8 rounded-md border text-xs font-medium uppercase cursor-pointer",
                         paymentMethod === m
                           ? "border-brand-teal bg-brand-teal-soft text-brand-teal"
-                          : "border-input bg-white text-muted-foreground hover:bg-muted"
+                          : "border-input bg-card text-muted-foreground hover:bg-muted"
                       )}
                     >
                       {m}
@@ -744,6 +753,26 @@ export function PharmacyClient({
           <CardHeader className="pb-3 border-b border-border">
             <CardTitle>Recent Pharmacy Bills</CardTitle>
           </CardHeader>
+          <ul className="divide-y divide-border sm:hidden">
+            {recentBills.map((b) => (
+              <li key={b.id} className="p-4 flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0 space-y-1">
+                  <p className="font-mono font-semibold">{b.bill_number}</p>
+                  {b.patients && (
+                    <p className="text-sm font-medium truncate">#{b.patients.ref_no} · {b.patients.name}</p>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <PaymentStatusBadge status={b.payment_status} />
+                    <span className="font-semibold tabular-nums">{formatINRStrict(b.grand_total)}</span>
+                  </div>
+                </div>
+                <Button asChild variant="outline" size="sm" className="shrink-0">
+                  <Link href={`/print/bill/${b.id}`}><Printer className="h-3.5 w-3.5" /> Print</Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden sm:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -790,6 +819,7 @@ export function PharmacyClient({
               ))}
             </TableBody>
           </Table>
+          </div>
         </Card>
       )}
     </div>

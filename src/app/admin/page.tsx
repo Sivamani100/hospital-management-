@@ -10,6 +10,7 @@ import {
   type AdminBillRow,
   type DailySeriesPoint,
 } from "@/components/admin/admin-overview-client";
+import { getISTDateStr, getISTStartOfDayIso, toISTDateStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +18,10 @@ export default async function AdminPage() {
   const { staff, notices } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const sevenDaysAgo = subDays(today, 6);
+  const todayStr = getISTDateStr();
+  const todayIso = getISTStartOfDayIso(0);
+  const sevenDaysAgoIso = getISTStartOfDayIso(6);
+  const todayBase = new Date(`${todayStr}T12:00:00+05:30`);
 
   const [
     billsRes,
@@ -30,10 +32,10 @@ export default async function AdminPage() {
   ] = await Promise.all([
     supabase
       .from("bills")
-      .select("id, bill_number, bill_type, grand_total, payment_method, payment_status, created_at, patients(ref_no, name)")
-      .gte("created_at", sevenDaysAgo.toISOString())
+      .select("id, bill_number, bill_type, grand_total, refunded_amount, payment_method, payment_status, created_at, patients(ref_no, name)")
+      .gte("created_at", sevenDaysAgoIso)
       .order("created_at", { ascending: false })
-      .limit(200),
+      .limit(500),
     supabase.from("patients").select("id", { count: "exact", head: true }),
     supabase
       .from("lab_orders")
@@ -50,52 +52,54 @@ export default async function AdminPage() {
   ]);
 
   const bills = (billsRes.data ?? []) as unknown as AdminBillRow[];
-  const todayIso = today.toISOString();
   const todayBills = bills.filter(
     (b) => b.created_at >= todayIso && b.payment_status !== "void"
   );
   const todayPaid = todayBills.filter((b) => b.payment_status === "paid");
 
+  const netOf = (b: AdminBillRow) =>
+    Math.max(0, Number(b.grand_total ?? 0) - Number(b.refunded_amount ?? 0));
+
   const opTotal = todayPaid
     .filter((b) => b.bill_type === "op")
-    .reduce((s, b) => s + Number(b.grand_total), 0);
+    .reduce((s, b) => s + netOf(b), 0);
   const labTotal = todayPaid
     .filter((b) => b.bill_type === "lab")
-    .reduce((s, b) => s + Number(b.grand_total), 0);
+    .reduce((s, b) => s + netOf(b), 0);
   const pharmacyTotal = todayPaid
     .filter((b) => b.bill_type === "pharmacy")
-    .reduce((s, b) => s + Number(b.grand_total), 0);
+    .reduce((s, b) => s + netOf(b), 0);
 
   const paymentSplit = {
     cash: todayPaid
       .filter((b) => b.payment_method === "cash")
-      .reduce((s, b) => s + Number(b.grand_total), 0),
+      .reduce((s, b) => s + netOf(b), 0),
     upi: todayPaid
       .filter((b) => b.payment_method === "upi")
-      .reduce((s, b) => s + Number(b.grand_total), 0),
+      .reduce((s, b) => s + netOf(b), 0),
     card: todayPaid
       .filter((b) => b.payment_method === "card")
-      .reduce((s, b) => s + Number(b.grand_total), 0),
+      .reduce((s, b) => s + netOf(b), 0),
     pending: todayBills
       .filter((b) => b.payment_status === "pending")
       .reduce((s, b) => s + Number(b.grand_total), 0),
   };
 
-  // Build 7-day stacked series
+  // Build 7-day stacked series aligned to IST clinic dates
   const dailySeries: DailySeriesPoint[] = [];
   for (let i = 6; i >= 0; i--) {
-    const d = subDays(today, i);
-    const key = format(d, "yyyy-MM-dd");
+    const d = subDays(todayBase, i);
+    const key = getISTDateStr(d);
     const dayBills = bills.filter(
       (b) =>
         b.payment_status === "paid" &&
-        b.created_at.slice(0, 10) === key
+        toISTDateStr(b.created_at) === key
     );
     dailySeries.push({
       day: format(d, "dd MMM"),
-      op: dayBills.filter((b) => b.bill_type === "op").reduce((s, b) => s + Number(b.grand_total), 0),
-      lab: dayBills.filter((b) => b.bill_type === "lab").reduce((s, b) => s + Number(b.grand_total), 0),
-      pharmacy: dayBills.filter((b) => b.bill_type === "pharmacy").reduce((s, b) => s + Number(b.grand_total), 0),
+      op: dayBills.filter((b) => b.bill_type === "op").reduce((s, b) => s + netOf(b), 0),
+      lab: dayBills.filter((b) => b.bill_type === "lab").reduce((s, b) => s + netOf(b), 0),
+      pharmacy: dayBills.filter((b) => b.bill_type === "pharmacy").reduce((s, b) => s + netOf(b), 0),
     });
   }
 

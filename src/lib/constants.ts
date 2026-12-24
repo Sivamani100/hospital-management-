@@ -53,19 +53,35 @@ export function calcBmi(weightKg?: number | null, heightCm?: number | null): str
   return (weightKg / (hM * hM)).toFixed(1);
 }
 
+function parseIstMidnightMs(dateStr: string): number {
+  const clean = dateStr.slice(0, 10);
+  const ms = Date.parse(`${clean}T00:00:00+05:30`);
+  return Number.isNaN(ms) ? Date.parse(dateStr) : ms;
+}
+
+function getTodayIstMidnightMs(): number {
+  const todayStr = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  return Date.parse(`${todayStr}T00:00:00+05:30`);
+}
+
 export function isExpiringSoon(expiryDate?: string | null, days = 90): boolean {
   if (!expiryDate) return false;
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const exp = new Date(expiryDate);
-  const diffDays = (exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+  const todayMs = getTodayIstMidnightMs();
+  const expMs = parseIstMidnightMs(expiryDate);
+  if (Number.isNaN(expMs)) return false;
+  const diffDays = (expMs - todayMs) / (1000 * 60 * 60 * 24);
   return diffDays >= 0 && diffDays <= days;
 }
 
 export function isExpired(expiryDate?: string | null): boolean {
   if (!expiryDate) return false;
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const exp = new Date(expiryDate);
-  return exp.getTime() < now.getTime();
+  const todayMs = getTodayIstMidnightMs();
+  const expMs = parseIstMidnightMs(expiryDate);
+  if (Number.isNaN(expMs)) return false;
+  return expMs < todayMs;
 }

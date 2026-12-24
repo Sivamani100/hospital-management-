@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/dialog";
 import { downloadCsv } from "@/lib/csv";
 import { isExpired, isExpiringSoon } from "@/lib/constants";
-import { cn, formatDate, formatDateTime, formatINRStrict } from "@/lib/utils";
+import { cn, formatDate, formatDateTime, formatINRStrict, getISTDateStr } from "@/lib/utils";
 import type { Medicine, MedicineStockMovement, Supplier } from "@/types/hospital";
 
 export type MovementRow = MedicineStockMovement & {
@@ -146,7 +146,7 @@ export function PharmacyInventoryClient({
 
   const handleExportCsv = () => {
     downloadCsv(
-      `swetha-pharmacy-stock-${new Date().toISOString().slice(0, 10)}.csv`,
+      `swetha-pharmacy-stock-${getISTDateStr()}.csv`,
       ["Name", "Form", "Strength", "Generic", "Batch", "Expiry", "MRP", "GST%", "Stock", "Reorder Level"],
       filtered.map((m) => [
         m.name, m.form, m.strength, m.generic_name, m.batch_no,
@@ -158,19 +158,19 @@ export function PharmacyInventoryClient({
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Total SKUs</p>
           <p className="mt-1.5 text-2xl font-semibold tabular-nums">{medicines.length}</p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Low Stock</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-orange tabular-nums">{lowCount}</p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Expiring (&lt;90d)</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-orange tabular-nums">{expiringCount}</p>
         </div>
-        <div className="rounded-lg border border-border bg-white px-4 py-3.5">
+        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Expired</p>
           <p className="mt-1.5 text-2xl font-semibold text-destructive tabular-nums">{expiredCount}</p>
         </div>
@@ -193,7 +193,7 @@ export function PharmacyInventoryClient({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search medicine, generic, or batch..."
-                className="pl-9 bg-white"
+                className="pl-9 bg-card"
               />
             </div>
 
@@ -212,7 +212,7 @@ export function PharmacyInventoryClient({
                     className={cn(
                       "rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer",
                       filter === tab.id
-                        ? "bg-white text-foreground border border-border/80"
+                        ? "bg-card text-foreground border border-border/80"
                         : "text-muted-foreground hover:text-foreground border border-transparent"
                     )}
                   >
@@ -228,6 +228,43 @@ export function PharmacyInventoryClient({
           </div>
 
           <Card className="overflow-hidden">
+            <ul className="divide-y divide-border sm:hidden">
+              {filtered.map((m) => {
+                const expired = isExpired(m.expiry_date);
+                const soon = isExpiringSoon(m.expiry_date, 90);
+                const low = m.stock_qty <= m.reorder_level;
+                return (
+                  <li key={m.id} className="p-4 space-y-2 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant="outline" className="font-mono text-[10px]">{m.form}</Badge>
+                          <span className="font-semibold text-sm truncate">{m.name}</span>
+                        </div>
+                        <p className="text-muted-foreground mt-0.5 tabular-nums">
+                          MRP {formatINRStrict(m.mrp)} · Exp{" "}
+                          <span className={expired ? "font-semibold text-destructive" : soon ? "font-semibold text-brand-orange" : ""}>
+                            {m.expiry_date ? formatDate(m.expiry_date) : "—"}
+                          </span>
+                        </p>
+                      </div>
+                      <span className={cn("font-mono font-semibold text-sm tabular-nums shrink-0", low ? "text-brand-orange" : "text-foreground")}>
+                        {m.stock_qty} left
+                      </span>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" className="flex-1" onClick={() => { setGrnMed(m); setGrnBatch(m.batch_no); setGrnExpiry(m.expiry_date ?? ""); }}>
+                        <PackagePlus className="h-3.5 w-3.5" /> GRN Stock In
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setAdjMed(m)}>
+                        <SlidersHorizontal className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden sm:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -312,6 +349,7 @@ export function PharmacyInventoryClient({
                 })}
               </TableBody>
             </Table>
+            </div>
           </Card>
         </TabsContent>
 

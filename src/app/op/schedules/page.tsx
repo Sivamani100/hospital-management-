@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DAYS_OF_WEEK } from "@/lib/constants";
-import { formatINR } from "@/lib/utils";
+import { formatINR, getISTDateStr, getISTDayOfWeek } from "@/lib/utils";
 import type { Doctor, DoctorSchedule } from "@/types/hospital";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
 async function loadOpSchedules() {
   const supabase = await createClient();
   const now = new Date();
-  const todayDow = now.getDay();
-  const todayStr = now.toISOString().slice(0, 10);
+  const todayDow = getISTDayOfWeek(now);
+  const todayStr = getISTDateStr(now);
 
   const [docsRes, schRes, visitsRes, apptsRes] = await Promise.all([
     supabase.from("doctors").select("*").eq("is_active", true).order("sort_order", { ascending: true }),

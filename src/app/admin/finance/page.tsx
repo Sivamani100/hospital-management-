@@ -1,4 +1,3 @@
-import { subDays } from "date-fns";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -8,6 +7,7 @@ import {
   type DoctorPayoutRow,
   type GstSlabRow,
 } from "@/components/admin/admin-finance-client";
+import { getISTStartOfDayIso } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +21,7 @@ export default async function AdminFinancePage({
   const { staff, notices } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
-  const startDate = subDays(new Date(), rangeDays - 1);
-  startDate.setHours(0, 0, 0, 0);
-  const startIso = startDate.toISOString();
+  const startIso = getISTStartOfDayIso(rangeDays - 1);
 
   const [billsRes, itemsRes, doctorsRes, visitsRes] = await Promise.all([
     supabase

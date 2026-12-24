@@ -28,8 +28,8 @@ export function PrintToolbar({
   }, [autoPrint]);
 
   return (
-    <div className="no-print sticky top-0 z-20 border-b border-border bg-white/95 backdrop-blur-xs">
-      <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-4">
+    <div className="no-print sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-xs">
+      <div className="mx-auto flex min-h-14 flex-wrap max-w-4xl items-center justify-between gap-2 px-3 py-2 sm:px-4">
         <div className="flex items-center gap-3 min-w-0">
           <Button
             variant="outline"
@@ -55,7 +55,7 @@ export function PrintToolbar({
                   className={cn(
                     "rounded px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
                     format === f
-                      ? "bg-white text-foreground border border-border/80"
+                      ? "bg-card text-foreground border border-border/80"
                       : "text-muted-foreground hover:text-foreground border border-transparent"
                   )}
                 >

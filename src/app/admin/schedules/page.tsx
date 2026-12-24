@@ -8,6 +8,7 @@ import {
   AdminSchedulesClient,
   type ScheduleRow,
 } from "@/components/admin/admin-schedules-client";
+import { getISTDateStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export default async function AdminSchedulesPage({
   const { doctorId = "all" } = await searchParams;
   const { staff, notices } = await requireStaff(["admin"]);
   const supabase = await createClient();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getISTDateStr();
 
   const [schedRes, docsRes, visitsRes] = await Promise.all([
     supabase

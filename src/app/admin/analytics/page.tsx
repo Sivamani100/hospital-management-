@@ -9,6 +9,7 @@ import {
   type TopItemRow,
 } from "@/components/admin/admin-analytics-client";
 import type { HospitalExpense } from "@/types/hospital";
+import { getISTDateStr, getISTStartOfDayIso, toISTDateStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -22,11 +23,11 @@ export default async function AdminAnalyticsPage({
   const { staff, notices } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const startDate = subDays(today, rangeDays - 1);
-  const startIso = startDate.toISOString();
-  const startDateStr = format(startDate, "yyyy-MM-dd");
+  const todayStr = getISTDateStr();
+  const todayBase = new Date(`${todayStr}T12:00:00+05:30`);
+  const startDate = subDays(todayBase, rangeDays - 1);
+  const startIso = getISTStartOfDayIso(rangeDays - 1);
+  const startDateStr = getISTDateStr(startDate);
 
   const [billsRes, billItemsRes, paymentsRes, visitsRes, expensesRes] = await Promise.all([
     supabase
@@ -80,10 +81,10 @@ export default async function AdminAnalyticsPage({
   // Daily series (show daily for 7/30d, bucket by week-ish or daily for 90d)
   const pnlSeries: PnLPoint[] = [];
   for (let i = rangeDays - 1; i >= 0; i--) {
-    const d = subDays(today, i);
-    const key = format(d, "yyyy-MM-dd");
+    const d = subDays(todayBase, i);
+    const key = getISTDateStr(d);
     const dayRev = paidBills
-      .filter((b) => b.created_at.slice(0, 10) === key)
+      .filter((b) => toISTDateStr(b.created_at) === key)
       .reduce((s, b) => s + Number(b.grand_total), 0);
     const dayExp = expenses
       .filter((x) => x.expense_date === key)

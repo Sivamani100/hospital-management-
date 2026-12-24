@@ -8,14 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { KpiCard } from "@/components/shared/kpi-card";
 import { RefNoPill } from "@/components/status-badge";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { formatDate, formatDateTime, getISTDateStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 async function loadFollowups() {
   const supabase = await createClient();
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getISTDateStr();
 
   const [readyLabsRes, upcomingApptsRes] = await Promise.all([
     supabase

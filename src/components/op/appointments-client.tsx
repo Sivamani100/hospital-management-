@@ -36,7 +36,7 @@ import {
 import { RefSearchBox } from "@/components/ref-search-box";
 import { RefNoPill } from "@/components/status-badge";
 import { EmptyState } from "@/components/empty-state";
-import { formatDate, formatINR } from "@/lib/utils";
+import { formatDate, formatINR, getISTDateStr } from "@/lib/utils";
 import type { Appointment, Doctor, Patient } from "@/types/hospital";
 
 export type AppointmentRow = Appointment & {
@@ -66,11 +66,14 @@ export function AppointmentsClient({
       ? initialDoctorId
       : doctors[0]?.id ?? ""
   );
-  const [date, setDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = React.useState(getISTDateStr());
   const [time, setTime] = React.useState("10:00");
   const [reason, setReason] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [checkInTarget, setCheckInTarget] = React.useState<AppointmentRow | null>(null);
+  const [checkInMethod, setCheckInMethod] = React.useState<"cash" | "upi" | "card">("cash");
+  const [checkInStatus, setCheckInStatus] = React.useState<"paid" | "pending">("paid");
 
   const visible = appointments.filter((a) =>
     filter === "all" ? true : a.status === "scheduled"
@@ -111,14 +114,14 @@ export function AppointmentsClient({
     }
   };
 
-  const handleCheckIn = async (id: string) => {
+  const handleCheckIn = async (id: string, method: "cash" | "upi" | "card", status: "paid" | "pending") => {
     setBusyId(id);
     try {
       const supabase = createClient();
       const { data, error } = await supabase.rpc("check_in_appointment", {
         p_appointment_id: id,
-        p_payment_method: "cash",
-        p_payment_status: "paid",
+        p_payment_method: method,
+        p_payment_status: status,
       });
       if (error) {
         toast.error(error.message);
@@ -126,6 +129,7 @@ export function AppointmentsClient({
       }
       const res = data as unknown as { patient: { ref_no: string }; visit: { token_no: number } };
       toast.success(`Checked in #${res.patient.ref_no} — Token #T-${res.visit.token_no}`);
+      setCheckInTarget(null);
       router.refresh();
     } finally {
       setBusyId(null);
@@ -162,7 +166,7 @@ export function AppointmentsClient({
               onClick={() => setFilter(f)}
               className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize cursor-pointer ${
                 filter === f
-                  ? "bg-white text-foreground border border-border/80"
+                  ? "bg-card text-foreground border border-border/80"
                   : "text-muted-foreground hover:text-foreground border border-transparent"
               }`}
             >
@@ -193,6 +197,38 @@ export function AppointmentsClient({
             />
           </div>
         ) : (
+          <>
+            {/* Mobile Cards (<640px) */}
+            <ul className="divide-y divide-border sm:hidden">
+              {visible.map((a) => (
+                <li key={a.id} className="p-4 space-y-2.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-sm text-foreground">
+                        {a.patients ? a.patients.name : a.walk_in_name}
+                      </p>
+                      <p className="text-muted-foreground tabular-nums">
+                        {formatDate(a.scheduled_date)} · {a.scheduled_time.slice(0, 5)} · {a.doctors?.name ?? "—"}
+                      </p>
+                    </div>
+                    <Badge variant={a.status === "checked_in" || a.status === "completed" ? "default" : a.status === "scheduled" ? "orange" : "outline"} className="capitalize shrink-0">
+                      {a.status.replace("_", " ")}
+                    </Badge>
+                  </div>
+                  {a.status === "scheduled" && (
+                    <div className="flex gap-2">
+                      <Button size="sm" className="flex-1" disabled={busyId === a.id} onClick={() => setCheckInTarget(a)}>
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Check In
+                      </Button>
+                      <Button size="sm" variant="outline" className="text-destructive" disabled={busyId === a.id} onClick={() => handleCancel(a.id)}>
+                        <XCircle className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <div className="hidden sm:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -260,7 +296,7 @@ export function AppointmentsClient({
                         <Button
                           size="sm"
                           disabled={busyId === a.id}
-                          onClick={() => handleCheckIn(a.id)}
+                          onClick={() => setCheckInTarget(a)}
                         >
                           {busyId === a.id ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -285,8 +321,52 @@ export function AppointmentsClient({
               ))}
             </TableBody>
           </Table>
+            </div>
+          </>
         )}
       </Card>
+
+      {/* Check-In Payment Dialog */}
+      <Dialog open={Boolean(checkInTarget)} onOpenChange={(o) => !o && setCheckInTarget(null)}>
+        <DialogContent onClose={() => setCheckInTarget(null)}>
+          <DialogHeader>
+            <DialogTitle>Check In — {checkInTarget?.patients?.name ?? checkInTarget?.walk_in_name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 text-xs">
+            <p className="text-muted-foreground">
+              Generates today&apos;s OP token and Fee Bill ({checkInTarget?.doctors ? formatINR(checkInTarget.doctors.consultation_fee) : "—"}) for {checkInTarget?.doctors?.name}.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Payment Status</Label>
+                <Select value={checkInStatus} onChange={(e) => setCheckInStatus(e.target.value as "paid" | "pending")}>
+                  <option value="paid">Paid</option>
+                  <option value="pending">Pending</option>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Method</Label>
+                <Select value={checkInMethod} disabled={checkInStatus === "pending"} onChange={(e) => setCheckInMethod(e.target.value as "cash" | "upi" | "card")}>
+                  <option value="cash">Cash</option>
+                  <option value="upi">UPI</option>
+                  <option value="card">Card</option>
+                </Select>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setCheckInTarget(null)}>Cancel</Button>
+            <Button
+              type="button"
+              disabled={busyId !== null}
+              onClick={() => checkInTarget && handleCheckIn(checkInTarget.id, checkInMethod, checkInStatus)}
+            >
+              {busyId !== null && <Loader2 className="h-4 w-4 animate-spin" />}
+              Confirm Check In
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Book Appointment Dialog */}
       <Dialog open={open} onOpenChange={setOpen}>

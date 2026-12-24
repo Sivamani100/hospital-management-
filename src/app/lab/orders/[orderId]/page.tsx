@@ -33,7 +33,7 @@ export default async function LabOrderDetailPage({
   const rawReports = (typedOrder.lab_reports ?? []) as LabReport[];
 
   const reportsWithUrls = await Promise.all(
-    rawReports
+    [...rawReports]
       .sort((a, b) => (a.report_date < b.report_date ? 1 : -1))
       .map(async (r) => {
         const { data: signed } = await supabase.storage

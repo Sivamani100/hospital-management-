@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2, Search, User } from "lucide-react";
+import { ArrowRight, Loader2, Search, User, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Input } from "@/components/ui/input";
 import { RefNoPill } from "@/components/status-badge";
@@ -32,17 +32,6 @@ export function RefSearchBox({
   const containerRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  React.useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
@@ -54,13 +43,12 @@ export function RefSearchBox({
 
   React.useEffect(() => {
     const term = normalizeRefQuery(query);
-    if (!term) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-
     const timer = setTimeout(async () => {
+      if (!term) {
+        setResults([]);
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       try {
         const supabase = createClient();
@@ -77,7 +65,7 @@ export function RefSearchBox({
       } finally {
         setLoading(false);
       }
-    }, 160);
+    }, term ? 160 : 0);
 
     return () => clearTimeout(timer);
   }, [query]);
@@ -121,21 +109,31 @@ export function RefSearchBox({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           autoFocus={autoFocus}
-          className="h-10 pl-9 pr-16 bg-white"
+          className="h-10 pl-9 pr-12 bg-card"
         />
-        <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {loading ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
-          ) : (
-            <kbd className="hidden sm:inline-flex h-5 items-center rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
-              Ctrl K
-            </kbd>
-          )}
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground pointer-events-none" />
+          ) : query.trim().length > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setResults([]);
+                setOpen(false);
+                inputRef.current?.focus();
+              }}
+              aria-label="Clear search"
+              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
         </div>
       </div>
 
       {open && query.trim().length > 0 && (
-        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 overflow-hidden rounded-lg border border-border bg-white shadow-md">
+        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 overflow-hidden rounded-lg border border-border bg-card shadow-md">
           {results.length === 0 && !loading ? (
             <div className="px-4 py-6 text-center text-xs text-muted-foreground">
               No patient found for &ldquo;{query.trim()}&rdquo;
@@ -153,7 +151,7 @@ export function RefSearchBox({
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-white text-brand-teal">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-card text-brand-teal dark:text-[#7ad1d0]">
                         <User className="h-3.5 w-3.5" />
                       </div>
                       <div className="min-w-0">

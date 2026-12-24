@@ -50,13 +50,13 @@ export function PharmacySalesClient({ bills }: { bills: PharmacySaleBillRow[] })
     );
   });
 
-  const markPaid = async (billId: string) => {
+  const markPaid = async (billId: string, method: "cash" | "upi" | "card") => {
     setPayingId(billId);
     try {
       const supabase = createClient();
-      const { error } = await supabase.rpc("mark_bill_paid", { p_bill_id: billId, p_payment_method: "cash" });
+      const { error } = await supabase.rpc("mark_bill_paid", { p_bill_id: billId, p_payment_method: method });
       if (error) { toast.error(error.message); return; }
-      toast.success("Marked paid (Cash)");
+      toast.success(`Marked paid (${method.toUpperCase()})`);
       router.refresh();
     } finally {
       setPayingId(null);
@@ -116,7 +116,11 @@ export function PharmacySalesClient({ bills }: { bills: PharmacySaleBillRow[] })
                 <PaymentStatusBadge status={b.payment_status} />
                 <div className="flex gap-1.5">
                   {b.payment_status === "pending" && (
-                    <Button size="sm" variant="secondary" disabled={payingId === b.id} onClick={() => markPaid(b.id)}>Pay</Button>
+                    <>
+                      <Button size="sm" variant="default" disabled={payingId === b.id} onClick={() => markPaid(b.id, "cash")}>Cash</Button>
+                      <Button size="sm" variant="outline" disabled={payingId === b.id} onClick={() => markPaid(b.id, "upi")}>UPI</Button>
+                      <Button size="sm" variant="outline" disabled={payingId === b.id} onClick={() => markPaid(b.id, "card")}>Card</Button>
+                    </>
                   )}
                   <Button asChild size="sm" variant="outline"><Link href={`/print/bill/${b.id}`}><Printer className="h-3.5 w-3.5" /> Print</Link></Button>
                 </div>
@@ -140,9 +144,13 @@ export function PharmacySalesClient({ bills }: { bills: PharmacySaleBillRow[] })
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1.5">
                       {b.payment_status === "pending" && (
-                        <Button size="sm" variant="secondary" disabled={payingId === b.id} onClick={() => markPaid(b.id)}>
-                          {payingId === b.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Mark Paid
-                        </Button>
+                        <>
+                          <Button size="sm" variant="default" disabled={payingId === b.id} onClick={() => markPaid(b.id, "cash")}>
+                            {payingId === b.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Cash
+                          </Button>
+                          <Button size="sm" variant="outline" disabled={payingId === b.id} onClick={() => markPaid(b.id, "upi")}>UPI</Button>
+                          <Button size="sm" variant="outline" disabled={payingId === b.id} onClick={() => markPaid(b.id, "card")}>Card</Button>
+                        </>
                       )}
                       <Button asChild size="sm" variant="outline"><Link href={`/print/bill/${b.id}`}><Printer className="h-3.5 w-3.5" /> Print</Link></Button>
                     </div>

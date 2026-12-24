@@ -67,11 +67,14 @@ export function AdminIpClient({
   doctors: Doctor[];
 }) {
   const router = useRouter();
-  const [admitBed, setAdmitBed] = React.useState<{ bed: Bed; ward: Ward } | null>(null);
+
+  // Simple Quick-Admit state
+  const [admitOpen, setAdmitOpen] = React.useState(false);
+  const [selectedBedId, setSelectedBedId] = React.useState("");
   const [patient, setPatient] = React.useState<Patient | null>(null);
   const [doctorId, setDoctorId] = React.useState(doctors[0]?.id ?? "");
-  const [diagnosis, setDiagnosis] = React.useState("");
-  const [notes, setNotes] = React.useState("");
+  const [reason, setReason] = React.useState("");
+  const [admFilter, setAdmFilter] = React.useState<"admitted" | "all">("admitted");
 
   // Add Ward / Bed modal
   const [wardOpen, setWardOpen] = React.useState(false);
@@ -95,20 +98,41 @@ export function AdminIpClient({
 
   const [busy, setBusy] = React.useState(false);
 
-  const allBeds = wards.flatMap((w) => w.beds);
-  const occupiedCount = allBeds.filter((b) => b.status === "occupied").length;
-  const availableCount = allBeds.filter((b) => b.status === "available").length;
-  const cleaningCount = allBeds.filter((b) => b.status === "cleaning").length;
+  const allBeds = wards.flatMap((w) => w.beds.map((b) => ({ bed: b, ward: w })));
+  const availableBeds = allBeds.filter((x) => x.bed.status === "available");
+  const occupiedCount = allBeds.filter((x) => x.bed.status === "occupied").length;
+  const availableCount = availableBeds.length;
+  const cleaningCount = allBeds.filter((x) => x.bed.status === "cleaning").length;
 
   const activeByBedId = new Map<string, AdmissionFullRow>();
   for (const a of admissions) {
     if (a.status === "admitted" && a.bed_id) activeByBedId.set(a.bed_id, a);
   }
 
+  const visibleAdmissions = admissions.filter((a) =>
+    admFilter === "admitted" ? a.status === "admitted" : true
+  );
+
+  const openQuickAdmit = (presetBedId?: string) => {
+    setPatient(null);
+    setDoctorId(doctors[0]?.id ?? "");
+    setReason("");
+    setSelectedBedId(presetBedId || availableBeds[0]?.bed.id || "");
+    setAdmitOpen(true);
+  };
+
   const handleAdmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!admitBed || !patient) {
+    if (!patient) {
       toast.error("Select a patient first");
+      return;
+    }
+    if (!selectedBedId) {
+      toast.error("Select an available bed");
+      return;
+    }
+    if (!reason.trim()) {
+      toast.error("Enter admission reason");
       return;
     }
     setBusy(true);
@@ -116,20 +140,19 @@ export function AdminIpClient({
       const supabase = createClient();
       const { error } = await supabase.rpc("admit_patient_to_bed", {
         p_patient_id: patient.id,
-        p_bed_id: admitBed.bed.id,
+        p_bed_id: selectedBedId,
         p_doctor_id: doctorId || undefined,
-        p_diagnosis: diagnosis.trim(),
-        p_notes: notes.trim(),
+        p_diagnosis: reason.trim(),
+        p_notes: "",
       });
       if (error) {
         toast.error(error.message);
         return;
       }
-      toast.success(`Admitted ${patient.name} to ${admitBed.bed.bed_code}`);
-      setAdmitBed(null);
+      toast.success(`Admitted ${patient.name}`);
+      setAdmitOpen(false);
       setPatient(null);
-      setDiagnosis("");
-      setNotes("");
+      setReason("");
       router.refresh();
     } finally {
       setBusy(false);
@@ -261,36 +284,45 @@ export function AdminIpClient({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Occupancy KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-card p-4">
-          <p className="text-[11px] font-medium text-muted-foreground">Total Beds</p>
-          <p className="mt-1.5 text-2xl font-semibold tabular-nums">{allBeds.length}</p>
+    <div className="space-y-5">
+      {/* Compact Header Summary + Single Clear Primary Action */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="grid grid-cols-3 gap-2.5 sm:flex sm:items-center sm:gap-3 text-xs">
+          <div className="rounded-lg border border-border bg-card px-3.5 py-2.5">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">Admitted</span>
+            <span className="text-lg font-semibold text-brand-orange tabular-nums">{occupiedCount}</span>
+          </div>
+          <div className="rounded-lg border border-border bg-card px-3.5 py-2.5">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">Available</span>
+            <span className="text-lg font-semibold text-brand-teal dark:text-[#7ad1d0] tabular-nums">{availableCount}</span>
+          </div>
+          <div className="rounded-lg border border-border bg-card px-3.5 py-2.5">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">Cleaning</span>
+            <span className="text-lg font-semibold text-foreground tabular-nums">{cleaningCount}</span>
+          </div>
         </div>
-        <div className="rounded-lg border border-border bg-card p-4">
-          <p className="text-[11px] font-medium text-muted-foreground">Available</p>
-          <p className="mt-1.5 text-2xl font-semibold text-brand-teal tabular-nums">{availableCount}</p>
-        </div>
-        <div className="rounded-lg border border-border bg-card p-4">
-          <p className="text-[11px] font-medium text-muted-foreground">Occupied</p>
-          <p className="mt-1.5 text-2xl font-semibold text-brand-orange tabular-nums">{occupiedCount}</p>
-        </div>
-        <div className="rounded-lg border border-border bg-card p-4">
-          <p className="text-[11px] font-medium text-muted-foreground">Cleaning / Turnaround</p>
-          <p className="mt-1.5 text-2xl font-semibold text-foreground tabular-nums">{cleaningCount}</p>
-        </div>
+
+        <Button
+          size="lg"
+          disabled={availableCount === 0}
+          onClick={() => openQuickAdmit()}
+          className="w-full sm:w-auto"
+        >
+          <UserPlus className="h-4 w-4" />
+          Admit Patient
+        </Button>
       </div>
 
-      <Tabs defaultValue="matrix">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Primary View = Simple Inpatients List (Patient, Doctor, Bed, Reason) */}
+      <Tabs defaultValue="patients">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <TabsList>
-            <TabsTrigger value="matrix">
-              <BedDouble className="h-3.5 w-3.5" />
-              Live Bed Matrix
+            <TabsTrigger value="patients">
+              Inpatients ({admissions.filter((a) => a.status === "admitted").length})
             </TabsTrigger>
-            <TabsTrigger value="admissions">
-              Admissions ({admissions.length})
+            <TabsTrigger value="beds">
+              <BedDouble className="h-3.5 w-3.5" />
+              Beds &amp; Wards ({allBeds.length})
             </TabsTrigger>
           </TabsList>
 
@@ -300,7 +332,165 @@ export function AdminIpClient({
           </Button>
         </div>
 
-        <TabsContent value="matrix" className="space-y-4">
+        <TabsContent value="patients" className="space-y-3">
+          <div className="inline-flex rounded-lg border border-border bg-muted/50 p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setAdmFilter("admitted")}
+              className={cn(
+                "rounded-md px-3 py-1.5 font-medium cursor-pointer",
+                admFilter === "admitted"
+                  ? "bg-card text-foreground border border-border/80"
+                  : "text-muted-foreground"
+              )}
+            >
+              Currently Admitted ({admissions.filter((a) => a.status === "admitted").length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setAdmFilter("all")}
+              className={cn(
+                "rounded-md px-3 py-1.5 font-medium cursor-pointer",
+                admFilter === "all"
+                  ? "bg-card text-foreground border border-border/80"
+                  : "text-muted-foreground"
+              )}
+            >
+              All History ({admissions.length})
+            </button>
+          </div>
+
+          <Card className="overflow-hidden">
+            {visibleAdmissions.length === 0 ? (
+              <CardContent className="p-10 text-center space-y-2">
+                <p className="text-sm font-medium">No patients currently admitted</p>
+                <p className="text-xs text-muted-foreground">Tap Admit Patient to assign a patient, doctor, bed, and reason.</p>
+              </CardContent>
+            ) : (
+              <>
+                {/* Mobile Native Cards */}
+                <ul className="divide-y divide-border sm:hidden">
+                  {visibleAdmissions.map((a) => {
+                    const hasSummary = Array.isArray(a.discharge_summaries)
+                      ? a.discharge_summaries.length > 0
+                      : Boolean(a.discharge_summaries);
+                    return (
+                      <li key={a.id} className="p-4 space-y-2.5 text-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            {a.patients && (
+                              <div className="flex items-center gap-2">
+                                <RefNoPill refNo={a.patients.ref_no} />
+                                <Link href={`/admin/patients/${a.patients.ref_no}`} className="font-semibold text-sm text-foreground truncate">
+                                  {a.patients.name}
+                                </Link>
+                              </div>
+                            )}
+                            <p className="mt-1 text-muted-foreground">
+                              {a.doctors?.name ?? "—"} · {a.ward_room} ({a.bed_no})
+                            </p>
+                          </div>
+                          <Badge variant={a.status === "admitted" ? "orange" : "outline"} className="shrink-0 capitalize">
+                            {a.status}
+                          </Badge>
+                        </div>
+                        <p className="rounded-md bg-muted/45 px-2.5 py-1.5 text-xs text-foreground">
+                          <span className="text-muted-foreground font-medium">Reason: </span>
+                          {a.diagnosis || "—"}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <Button size="sm" variant="outline" className="flex-1" onClick={() => openDischargeSummary(a)}>
+                            <FileText className="h-3.5 w-3.5" /> Summary
+                          </Button>
+                          {hasSummary && (
+                            <Button asChild size="sm" variant="secondary">
+                              <Link href={`/print/discharge/${a.id}`}><Printer className="h-3.5 w-3.5" /></Link>
+                            </Button>
+                          )}
+                          {a.status === "admitted" && (
+                            <Button size="sm" variant="orange" className="flex-1" disabled={busy} onClick={() => handleDischarge(a.id)}>
+                              Discharge
+                            </Button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                {/* Desktop Table (clean 6 columns) */}
+                <div className="hidden sm:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Patient</TableHead>
+                        <TableHead>Doctor</TableHead>
+                        <TableHead>Reason</TableHead>
+                        <TableHead>Ward / Bed</TableHead>
+                        <TableHead>Admitted</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {visibleAdmissions.map((a) => {
+                        const hasSummary = Array.isArray(a.discharge_summaries)
+                          ? a.discharge_summaries.length > 0
+                          : Boolean(a.discharge_summaries);
+                        return (
+                          <TableRow key={a.id}>
+                            <TableCell>
+                              {a.patients && (
+                                <Link href={`/admin/patients/${a.patients.ref_no}`} className="flex items-center gap-2 hover:text-brand-teal">
+                                  <RefNoPill refNo={a.patients.ref_no} />
+                                  <span className="font-medium text-xs">{a.patients.name}</span>
+                                </Link>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-xs">{a.doctors?.name ?? "—"}</TableCell>
+                            <TableCell className="text-xs text-foreground max-w-[240px] truncate" title={a.diagnosis ?? ""}>
+                              {a.diagnosis || "—"}
+                            </TableCell>
+                            <TableCell className="text-xs whitespace-nowrap">
+                              {a.ward_room} · <span className="font-mono font-semibold">{a.bed_no}</span>
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                              {formatDateTime(a.admitted_at)}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <Button size="sm" variant="outline" onClick={() => openDischargeSummary(a)}>
+                                  <FileText className="h-3.5 w-3.5" />
+                                  Summary
+                                </Button>
+                                {hasSummary && (
+                                  <Button asChild size="sm" variant="secondary" title="Print summary">
+                                    <Link href={`/print/discharge/${a.id}`}>
+                                      <Printer className="h-3.5 w-3.5" />
+                                    </Link>
+                                  </Button>
+                                )}
+                                {a.status === "admitted" ? (
+                                  <Button size="sm" variant="orange" disabled={busy} onClick={() => handleDischarge(a.id)}>
+                                    Discharge
+                                  </Button>
+                                ) : (
+                                  <Badge variant="outline" className="capitalize">{a.status}</Badge>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
+            )}
+          </Card>
+        </TabsContent>
+
+        {/* Secondary Tab: Beds & Wards Management */}
+        <TabsContent value="beds" className="space-y-4">
           {wards.map((ward) => (
             <Card key={ward.id}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b border-border">
@@ -326,7 +516,7 @@ export function AdminIpClient({
                         <div
                           key={bed.id}
                           className={cn(
-                            "flex flex-col justify-between rounded-lg border p-3 text-xs transition-colors min-h-[108px]",
+                            "flex flex-col justify-between rounded-lg border p-3 text-xs min-h-[104px]",
                             bed.status === "available" && "border-brand-teal/25 bg-brand-teal-soft/35",
                             bed.status === "occupied" && "border-brand-orange/35 bg-brand-orange-soft/50",
                             bed.status === "cleaning" && "border-border bg-muted/50",
@@ -334,17 +524,9 @@ export function AdminIpClient({
                           )}
                         >
                           <div className="flex items-start justify-between gap-1">
-                            <span className="font-mono font-semibold text-foreground">
-                              {bed.bed_code}
-                            </span>
+                            <span className="font-mono font-semibold text-foreground">{bed.bed_code}</span>
                             <Badge
-                              variant={
-                                bed.status === "available"
-                                  ? "default"
-                                  : bed.status === "occupied"
-                                    ? "orange"
-                                    : "outline"
-                              }
+                              variant={bed.status === "available" ? "default" : bed.status === "occupied" ? "orange" : "outline"}
                               className="text-[9px] px-1.5"
                             >
                               {BED_STATUS_LABELS[bed.status]}
@@ -359,49 +541,31 @@ export function AdminIpClient({
                               >
                                 {adm.patients.name}
                               </Link>
-                              <p className="font-mono text-[10px] text-muted-foreground">
-                                #{adm.patients.ref_no}
+                              <p className="text-[10px] text-muted-foreground truncate">
+                                {adm.diagnosis || `#${adm.patients.ref_no}`}
                               </p>
                             </div>
                           ) : (
                             <p className="my-2 text-[11px] text-muted-foreground">
-                              {bed.status === "available" ? "Ready to admit" : "—"}
+                              {bed.status === "available" ? "Ready" : "—"}
                             </p>
                           )}
 
-                          <div className="pt-1">
-                            {bed.status === "available" && (
-                              <Button
-                                size="sm"
-                                className="h-7 w-full text-[11px]"
-                                onClick={() => setAdmitBed({ bed, ward })}
-                              >
-                                <UserPlus className="h-3 w-3" />
-                                Admit
-                              </Button>
-                            )}
-                            {bed.status === "cleaning" && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 w-full text-[11px]"
-                                onClick={() => handleBedStatus(bed.id, "available")}
-                              >
-                                <Sparkles className="h-3 w-3" />
-                                Mark Clean
-                              </Button>
-                            )}
-                            {bed.status === "occupied" && adm && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 w-full text-[11px]"
-                                onClick={() => handleDischarge(adm.id)}
-                              >
-                                Discharge
-                              </Button>
-                            )}
-                          </div>
+                          {bed.status === "available" && (
+                            <Button size="sm" className="h-8 sm:h-7 w-full text-[11px]" onClick={() => openQuickAdmit(bed.id)}>
+                              Admit
+                            </Button>
+                          )}
+                          {bed.status === "cleaning" && (
+                            <Button size="sm" variant="outline" className="h-8 sm:h-7 w-full text-[11px]" onClick={() => handleBedStatus(bed.id, "available")}>
+                              <Sparkles className="h-3 w-3" /> Mark Clean
+                            </Button>
+                          )}
+                          {bed.status === "occupied" && adm && (
+                            <Button size="sm" variant="outline" className="h-8 sm:h-7 w-full text-[11px]" onClick={() => handleDischarge(adm.id)}>
+                              Discharge
+                            </Button>
+                          )}
                         </div>
                       );
                     })}
@@ -410,104 +574,15 @@ export function AdminIpClient({
             </Card>
           ))}
         </TabsContent>
-
-        <TabsContent value="admissions">
-          <Card className="overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Patient</TableHead>
-                  <TableHead>Ward / Bed</TableHead>
-                  <TableHead className="hidden md:table-cell">Doctor</TableHead>
-                  <TableHead>Admitted</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {admissions.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-xs text-muted-foreground">
-                      No inpatient admissions recorded yet. Click Admit on any available bed.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  admissions.map((a) => {
-                    const hasSummary = Array.isArray(a.discharge_summaries)
-                      ? a.discharge_summaries.length > 0
-                      : Boolean(a.discharge_summaries);
-                    return (
-                      <TableRow key={a.id}>
-                        <TableCell>
-                          {a.patients && (
-                            <div className="flex items-center gap-2">
-                              <RefNoPill refNo={a.patients.ref_no} />
-                              <span className="font-medium text-xs">{a.patients.name}</span>
-                            </div>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {a.ward_room} · <span className="font-mono">{a.bed_no}</span>
-                        </TableCell>
-                        <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
-                          {a.doctors?.name ?? "—"}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground tabular-nums">
-                          {formatDateTime(a.admitted_at)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={a.status === "admitted" ? "orange" : "outline"}>
-                            {a.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => openDischargeSummary(a)}
-                            >
-                              <FileText className="h-3.5 w-3.5" />
-                              Summary
-                            </Button>
-                            {hasSummary && (
-                              <Button asChild size="sm" variant="secondary">
-                                <Link href={`/print/discharge/${a.id}`}>
-                                  <Printer className="h-3.5 w-3.5" />
-                                </Link>
-                              </Button>
-                            )}
-                            {a.status === "admitted" && (
-                              <Button
-                                size="sm"
-                                variant="orange"
-                                disabled={busy}
-                                onClick={() => handleDischarge(a.id)}
-                              >
-                                Discharge
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </Card>
-        </TabsContent>
       </Tabs>
 
-      {/* Admit Patient Dialog */}
-      <Dialog open={Boolean(admitBed)} onOpenChange={(o) => !o && setAdmitBed(null)}>
-        <DialogContent onClose={() => setAdmitBed(null)}>
+      {/* Simplified 4-field Quick Admit Sheet / Modal */}
+      <Dialog open={admitOpen} onOpenChange={setAdmitOpen}>
+        <DialogContent onClose={() => setAdmitOpen(false)}>
           <DialogHeader>
-            <DialogTitle>
-              Admit to {admitBed?.ward.name} — {admitBed?.bed.bed_code}
-            </DialogTitle>
+            <DialogTitle>Admit Patient</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleAdmit} className="space-y-3.5">
+          <form onSubmit={handleAdmit} className="space-y-4">
             <div className="space-y-1.5">
               <Label>Patient (Ref No) *</Label>
               {patient ? (
@@ -521,25 +596,44 @@ export function AdminIpClient({
                 <RefSearchBox onSelect={setPatient} placeholder="Search patient Ref No, name, or phone..." />
               )}
             </div>
+
             <div className="space-y-1.5">
-              <Label>Attending Doctor</Label>
-              <Select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
+              <Label>Attending Doctor *</Label>
+              <Select value={doctorId} onChange={(e) => setDoctorId(e.target.value)} required>
                 {doctors.map((d) => (
                   <option key={d.id} value={d.id}>{d.name}</option>
                 ))}
               </Select>
             </div>
+
             <div className="space-y-1.5">
-              <Label>Diagnosis / Admission Reason</Label>
-              <Input value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} />
+              <Label>Available Bed *</Label>
+              <Select value={selectedBedId} onChange={(e) => setSelectedBedId(e.target.value)} required>
+                {availableBeds.length === 0 ? (
+                  <option value="">No beds available</option>
+                ) : (
+                  availableBeds.map(({ bed, ward }) => (
+                    <option key={bed.id} value={bed.id}>
+                      {bed.bed_code} — {ward.name} ({formatINR(ward.daily_rate)}/day)
+                    </option>
+                  ))
+                )}
+              </Select>
             </div>
+
             <div className="space-y-1.5">
-              <Label>Notes</Label>
-              <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <Label>Reason for Admission *</Label>
+              <Input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="e.g. Fever observation, Chest pain, Post-op care"
+                required
+              />
             </div>
+
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setAdmitBed(null)}>Cancel</Button>
-              <Button type="submit" disabled={busy || !patient}>
+              <Button type="button" variant="outline" onClick={() => setAdmitOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={busy || !patient || !selectedBedId}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Admit Patient
               </Button>
@@ -571,7 +665,7 @@ export function AdminIpClient({
                 <Input value={wardFloor} onChange={(e) => setWardFloor(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label>Daily Rate (₹)</Label>
+                <Label>Rate (₹)</Label>
                 <Input type="number" min={0} value={wardRate} onChange={(e) => setWardRate(e.target.value)} />
               </div>
             </div>
@@ -602,7 +696,7 @@ export function AdminIpClient({
 
       {/* Discharge Summary Editor Dialog */}
       <Dialog open={Boolean(summaryAdm)} onOpenChange={(o) => !o && setSummaryAdm(null)}>
-        <DialogContent className="max-w-2xl" onClose={() => setSummaryAdm(null)}>
+        <DialogContent className="sm:max-w-2xl" onClose={() => setSummaryAdm(null)}>
           <DialogHeader>
             <DialogTitle>
               Discharge Summary — #{summaryAdm?.patients?.ref_no} {summaryAdm?.patients?.name}

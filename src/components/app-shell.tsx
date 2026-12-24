@@ -362,7 +362,7 @@ export function AppShell({
           collapsed ? "lg:pl-[68px]" : "lg:pl-[240px]"
         )}
       >
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/95 backdrop-blur-xs px-3 sm:px-4 lg:px-6 no-print">
+        <header className="mobile-app-header lg:shadow-none sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/95 backdrop-blur-md px-3 sm:px-4 lg:px-6 no-print">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -492,9 +492,9 @@ export function AppShell({
 
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-30 border-t border-border bg-card/95 backdrop-blur-sm lg:hidden no-print pb-[env(safe-area-inset-bottom)]"
+        className="mobile-bottom-nav fixed bottom-0 inset-x-0 z-30 border-t border-border bg-card/95 backdrop-blur-md lg:hidden no-print pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid h-16 grid-flow-col auto-cols-fr">
+        <div className="grid h-[68px] grid-flow-col auto-cols-fr">
           {bottomNavItems.map((item) => {
             const active = isActive(item);
             const Icon = item.icon;
@@ -503,17 +503,20 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium transition-colors min-h-[48px]",
-                  active ? "text-brand-teal dark:text-[#7ad1d0]" : "text-muted-foreground"
+                  "flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium active:scale-95 transition-transform min-h-[48px]",
+                  active ? "text-brand-teal dark:text-[#7ad1d0] font-semibold" : "text-muted-foreground"
                 )}
               >
                 <span
                   className={cn(
-                    "flex h-7 w-11 items-center justify-center rounded-full transition-colors",
+                    "relative flex h-7 w-12 items-center justify-center rounded-full transition-colors",
                     active && "bg-brand-teal-soft"
                   )}
                 >
-                  <Icon className="h-4 w-4" strokeWidth={active ? 2.2 : 1.75} />
+                  <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.25 : 1.75} />
+                  {active && (
+                    <span className="absolute -top-0.5 right-2 h-1.5 w-1.5 rounded-full bg-brand-orange" />
+                  )}
                 </span>
                 <span className="truncate max-w-full leading-none">{item.shortLabel}</span>
               </Link>

@@ -47,7 +47,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Separator } from "@/components/ui/separator";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -145,7 +144,7 @@ export function PatientProfileClient({
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = React.useState("lab-tests");
-  const [reports, setReports] = React.useState<PatientReportWithUrl[]>(initialReports);
+  const reports = initialReports;
 
   const latestVisit = visits[0] ?? null;
   const headerDoctor = latestVisit?.doctors ?? doctors[0] ?? null;
@@ -210,8 +209,6 @@ export function PatientProfileClient({
 
   const searchBoxRef = React.useRef<HTMLDivElement>(null);
   const testInputRef = React.useRef<HTMLInputElement>(null);
-
-  React.useEffect(() => setReports(initialReports), [initialReports]);
 
   React.useEffect(() => {
     const supabase = createClient();
@@ -454,13 +451,13 @@ export function PatientProfileClient({
     <div className="space-y-5">
       {/* Allergy Safety Alert Banner */}
       {activeAllergies.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/35 bg-[#fdf0eb] px-4 py-2.5 text-xs text-[#9a2e06]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/35 bg-[#fdf0eb] dark:bg-[#31170e] px-4 py-2.5 text-xs text-[#9a2e06] dark:text-[#ffb496]">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-destructive shrink-0" />
             <span className="font-semibold">Allergies:</span>
             <div className="flex flex-wrap gap-1.5">
               {activeAllergies.map((a) => (
-                <span key={a.id} className="inline-flex items-center gap-1 rounded bg-white/80 border border-destructive/25 px-2 py-0.5 font-medium">
+                <span key={a.id} className="inline-flex items-center gap-1 rounded bg-card/90 border border-destructive/25 px-2 py-0.5 font-medium">
                   {a.allergen} ({a.severity})
                   <button
                     type="button"
@@ -474,7 +471,7 @@ export function PatientProfileClient({
               ))}
             </div>
           </div>
-          <Button size="sm" variant="outline" className="h-7 text-[11px] bg-white" onClick={() => setAllergyOpen(true)}>
+          <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setAllergyOpen(true)}>
             <Plus className="h-3 w-3" /> Add Allergy
           </Button>
         </div>
@@ -482,7 +479,7 @@ export function PatientProfileClient({
 
       {/* EXACT VIDEO-SKETCHED OP LETTERHEAD & PATIENT HEADER STRIP */}
       <Card className="overflow-hidden">
-        <div className="flex flex-col gap-4 border-b border-border bg-white px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-4 border-b border-border bg-card px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3.5">
             <img src="/brand/logo-mark.png" alt="Swetha Hospitals" className="mt-0.5 h-10 w-auto shrink-0 object-contain" />
             <div>
@@ -509,7 +506,7 @@ export function PatientProfileClient({
         </div>
 
         {/* Patient Strip: Ref No | Name | Ph. No | M/F | Age | Lab | Medic | IP Details */}
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3 bg-[#f7f9f9] px-5 py-3.5 sm:grid-cols-4 lg:grid-cols-[auto_1.4fr_1fr_auto_auto_auto] lg:items-center">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 bg-muted/40 px-5 py-3.5 sm:grid-cols-4 lg:grid-cols-[auto_1.4fr_1fr_auto_auto_auto] lg:items-center">
           <div>
             <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Ref No</p>
             <div className="mt-0.5 flex items-center gap-1.5">
@@ -542,7 +539,7 @@ export function PatientProfileClient({
               onClick={() => setActiveTab("reports")}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer",
-                activeTab === "reports" ? "border-brand-teal bg-brand-teal text-white" : "border-border bg-white text-foreground hover:bg-muted"
+                activeTab === "reports" ? "border-brand-teal bg-brand-teal text-white" : "border-border bg-card text-foreground hover:bg-muted"
               )}
             >
               <FlaskConical className="h-3.5 w-3.5" />
@@ -554,7 +551,7 @@ export function PatientProfileClient({
               onClick={() => setActiveTab("medic")}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium cursor-pointer",
-                activeTab === "medic" ? "border-brand-teal bg-brand-teal text-white" : "border-border bg-white text-foreground hover:bg-muted"
+                activeTab === "medic" ? "border-brand-teal bg-brand-teal text-white" : "border-border bg-card text-foreground hover:bg-muted"
               )}
             >
               <Pill className="h-3.5 w-3.5" />
@@ -570,7 +567,7 @@ export function PatientProfileClient({
                   ? "border-brand-teal bg-brand-teal text-white"
                   : activeAdmission
                     ? "border-brand-orange/40 bg-brand-orange-soft text-[#b53a07]"
-                    : "border-border bg-white text-muted-foreground hover:bg-muted"
+                    : "border-border bg-card text-muted-foreground hover:bg-muted"
               )}
             >
               <BedDouble className="h-3.5 w-3.5" />
@@ -580,7 +577,7 @@ export function PatientProfileClient({
         </div>
 
         {/* Utility Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-white px-5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-5 py-2.5">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {latestVisit && (
               <>
@@ -695,7 +692,7 @@ export function PatientProfileClient({
                   </div>
 
                   {testDropdownOpen && testResults.length > 0 && (
-                    <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-72 overflow-y-auto rounded-lg border border-border bg-white shadow-md">
+                    <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-72 overflow-y-auto rounded-lg border border-border bg-card shadow-md">
                       <ul className="divide-y divide-border/70">
                         {testResults.map((t, idx) => (
                           <li key={t.id}>
@@ -778,13 +775,13 @@ export function PatientProfileClient({
                 <div className="space-y-2.5">
                   <div className="grid grid-cols-2 gap-1.5">
                     {(["paid", "pending"] as const).map((s) => (
-                      <button key={s} type="button" onClick={() => setPaymentStatus(s)} className={cn("h-8 rounded-md border text-xs font-medium capitalize cursor-pointer", paymentStatus === s ? s === "paid" ? "border-brand-teal bg-brand-teal-soft text-brand-teal" : "border-brand-orange bg-brand-orange-soft text-[#b53a07]" : "border-input bg-white text-muted-foreground hover:bg-muted")}>{s}</button>
+                      <button key={s} type="button" onClick={() => setPaymentStatus(s)} className={cn("h-10 sm:h-8 rounded-md border text-xs font-medium capitalize cursor-pointer", paymentStatus === s ? s === "paid" ? "border-brand-teal bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0]" : "border-brand-orange bg-brand-orange-soft text-[#b53a07] dark:text-[#ff9e74]" : "border-input bg-card text-muted-foreground hover:bg-muted")}>{s}</button>
                     ))}
                   </div>
                   {paymentStatus === "paid" && (
                     <div className="grid grid-cols-3 gap-1.5">
                       {(["cash", "upi", "card"] as const).map((m) => (
-                        <button key={m} type="button" onClick={() => setPaymentMethod(m)} className={cn("h-8 rounded-md border text-xs font-medium uppercase cursor-pointer", paymentMethod === m ? "border-brand-teal bg-brand-teal-soft text-brand-teal" : "border-input bg-white text-muted-foreground hover:bg-muted")}>{m}</button>
+                        <button key={m} type="button" onClick={() => setPaymentMethod(m)} className={cn("h-10 sm:h-8 rounded-md border text-xs font-medium uppercase cursor-pointer", paymentMethod === m ? "border-brand-teal bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0]" : "border-input bg-card text-muted-foreground hover:bg-muted")}>{m}</button>
                       ))}
                     </div>
                   )}
@@ -953,6 +950,35 @@ export function PatientProfileClient({
         <TabsContent value="receipts">
           <Card className="overflow-hidden">
             {bills.length === 0 ? <div className="p-6"><EmptyState icon={ReceiptText} title="No bills yet" /></div> : (
+              <>
+                <ul className="divide-y divide-border sm:hidden">
+                  {bills.map((b) => (
+                    <li key={b.id} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-mono font-semibold">{b.bill_number}</p>
+                          <p className="text-[11px] text-muted-foreground tabular-nums">{formatDateTime(b.created_at)}</p>
+                        </div>
+                        <span className="text-sm font-semibold tabular-nums">{formatINR(b.grand_total)}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <BillTypeBadge type={b.bill_type} />
+                        <PaymentStatusBadge status={b.payment_status} />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {b.payment_status === "pending" && b.bill_type !== "pharmacy" && (
+                          <>
+                            <Button size="sm" variant="default" disabled={payingBillId === b.id} onClick={() => handleMarkBillPaid(b.id, "cash")}>Cash</Button>
+                            <Button size="sm" variant="outline" disabled={payingBillId === b.id} onClick={() => handleMarkBillPaid(b.id, "upi")}>UPI</Button>
+                            <Button size="sm" variant="outline" disabled={payingBillId === b.id} onClick={() => handleMarkBillPaid(b.id, "card")}>Card</Button>
+                          </>
+                        )}
+                        <Button asChild variant="outline" size="sm"><Link href={`/print/bill/${b.id}`}><Printer className="h-3.5 w-3.5" /> Print</Link></Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden sm:block">
               <Table>
                 <TableHeader>
                   <TableRow><TableHead>Bill No</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Amount</TableHead><TableHead className="text-right">Actions</TableHead></TableRow>
@@ -968,7 +994,11 @@ export function PatientProfileClient({
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           {b.payment_status === "pending" && b.bill_type !== "pharmacy" && (
-                            <Button size="sm" variant="secondary" disabled={payingBillId === b.id} onClick={() => handleMarkBillPaid(b.id, "cash")}>Mark Paid</Button>
+                            <>
+                              <Button size="sm" variant="default" disabled={payingBillId === b.id} onClick={() => handleMarkBillPaid(b.id, "cash")}>Cash</Button>
+                              <Button size="sm" variant="outline" disabled={payingBillId === b.id} onClick={() => handleMarkBillPaid(b.id, "upi")}>UPI</Button>
+                              <Button size="sm" variant="outline" disabled={payingBillId === b.id} onClick={() => handleMarkBillPaid(b.id, "card")}>Card</Button>
+                            </>
                           )}
                           <Button asChild variant="outline" size="sm"><Link href={`/print/bill/${b.id}`}><Printer className="h-3.5 w-3.5" /> Print</Link></Button>
                         </div>
@@ -977,6 +1007,8 @@ export function PatientProfileClient({
                   ))}
                 </TableBody>
               </Table>
+                </div>
+              </>
             )}
           </Card>
         </TabsContent>

@@ -152,7 +152,7 @@ export function LabQueueClient({
               className={cn(
                 "rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer",
                 statusFilter === tab.id
-                  ? "bg-white text-foreground border border-border/80"
+                  ? "bg-card text-foreground border border-border/80"
                   : "text-muted-foreground hover:text-foreground border border-transparent"
               )}
             >

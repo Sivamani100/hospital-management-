@@ -46,7 +46,7 @@ import {
 } from "@/components/ui/dialog";
 import { downloadCsv } from "@/lib/csv";
 import { EXPENSE_CATEGORIES } from "@/lib/constants";
-import { formatDate, formatINR, formatINRStrict } from "@/lib/utils";
+import { formatDate, formatINR, formatINRStrict, getISTDateStr } from "@/lib/utils";
 import type { HospitalExpense } from "@/types/hospital";
 
 export interface DoctorRevenueRow {
@@ -98,7 +98,7 @@ export function AdminAnalyticsClient({
   const router = useRouter();
   const [expenseOpen, setExpenseOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
-  const [expDate, setExpDate] = React.useState(new Date().toISOString().slice(0, 10));
+  const [expDate, setExpDate] = React.useState(getISTDateStr());
   const [expCat, setExpCat] = React.useState<string>("utilities");
   const [expTitle, setExpTitle] = React.useState("");
   const [expVendor, setExpVendor] = React.useState("");

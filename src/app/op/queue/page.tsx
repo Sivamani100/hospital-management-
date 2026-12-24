@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { OpQueueClient, type QueueVisitRow } from "@/components/op/op-queue-client";
+import { getISTDateStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function OpQueuePage({
   const { doctorId = "all" } = await searchParams;
   const { staff, notices } = await requireStaff(["op_staff"]);
   const supabase = await createClient();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getISTDateStr();
 
   const [visitsRes, docsRes] = await Promise.all([
     supabase
