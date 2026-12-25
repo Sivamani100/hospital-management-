@@ -10,11 +10,13 @@ import {
   ArrowUp,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   ClipboardList,
   Copy,
   FlaskConical,
   History,
   Loader2,
+  Lock,
   Pill,
   Plus,
   Printer,
@@ -33,7 +35,6 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -287,6 +288,35 @@ export function DoctorConsultClient({
   );
 
   const [savingMode, setSavingMode] = React.useState<"draft" | "active" | null>(null);
+  const [amendMode, setAmendMode] = React.useState(false);
+
+  // FAQ-style open/close accordion for right-side visits list
+  const [openVisitIds, setOpenVisitIds] = React.useState<Record<string, boolean>>(() => {
+    const firstNonCurrent = pastVisits.find((pv) => pv.id !== visit.id);
+    if (firstNonCurrent) return { [firstNonCurrent.id]: true };
+    return pastVisits[0] ? { [pastVisits[0].id]: true } : {};
+  });
+
+  const allRightVisitsOpen =
+    pastVisits.length > 0 && pastVisits.every((pv) => Boolean(openVisitIds[pv.id]));
+
+  const toggleRightVisit = (id: string) =>
+    setOpenVisitIds((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const toggleAllRightVisits = () => {
+    if (allRightVisitsOpen) {
+      setOpenVisitIds({});
+    } else {
+      const next: Record<string, boolean> = {};
+      for (const pv of pastVisits) next[pv.id] = true;
+      setOpenVisitIds(next);
+    }
+  };
+
+  const isPrescriptionIssued = Boolean(
+    currentRx && (currentRx.status === "active" || currentRx.status === "dispensed")
+  );
+  const isReadOnlyRx = isPrescriptionIssued && !amendMode;
 
   // Medicine Live Catalog Search
   const [medQuery, setMedQuery] = React.useState("");
@@ -301,7 +331,8 @@ export function DoctorConsultClient({
   const [customMedForm, setCustomMedForm] = React.useState("TAB");
   const [customMedStrength, setCustomMedStrength] = React.useState("");
 
-  // Lab Order Drawer/Builder inside Labs Tab
+  // Lab Order Drawer/Builder inside Labs section
+  const [orderLabOpen, setOrderLabOpen] = React.useState(false);
   const [labSearch, setLabSearch] = React.useState("");
   const [selectedTestIds, setSelectedTestIds] = React.useState<string[]>([]);
   const [sendingLabs, setSendingLabs] = React.useState(false);
@@ -587,6 +618,7 @@ export function DoctorConsultClient({
       const saved = (data as { prescription?: { id?: string; rx_number?: string } } | null)?.prescription;
       if (saved?.id) setRxId(saved.id);
       if (saved?.rx_number) setRxNumber(saved.rx_number);
+      if (targetStatus === "active") setAmendMode(false);
 
       toast.success(
         targetStatus === "draft"
@@ -1015,40 +1047,170 @@ export function DoctorConsultClient({
 
       {/* Main Split Workbench */}
       <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr] items-start">
-        {/* LEFT COLUMN: Prescription & Consultation Notes */}
+        {/* LEFT COLUMN: Read-Only Issued Prescription OR Write New Consultation */}
         <Card className="border-brand-teal/25">
           <CardHeader className="pb-3 border-b border-border bg-muted/20 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <ClipboardList className="h-4 w-4 text-brand-teal" />
-                  {currentRx
-                    ? `Edit Prescription (${rxNumber ?? currentRx.rx_number})`
-                    : "Consultation & Prescription"}
+                  {isReadOnlyRx ? (
+                    <Lock className="h-4 w-4 text-brand-teal" />
+                  ) : (
+                    <ClipboardList className="h-4 w-4 text-brand-teal" />
+                  )}
+                  {isReadOnlyRx
+                    ? `Prescription Issued (${rxNumber ?? currentRx?.rx_number})`
+                    : amendMode
+                      ? `Correct Prescription (${rxNumber ?? currentRx?.rx_number})`
+                      : currentRx
+                        ? `Continue Draft (${rxNumber ?? currentRx.rx_number})`
+                        : "Consultation & Prescription"}
                 </CardTitle>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Saved prescriptions sync directly to OP Sheet printing and Pharmacy.
+                  {isReadOnlyRx
+                    ? currentRx?.status === "dispensed"
+                      ? "Medicines have already been dispensed by Pharmacy. This record is locked."
+                      : "Already given to the patient and synced to OP Sheet & Pharmacy."
+                    : "Saved prescriptions sync directly to OP Sheet printing and Pharmacy."}
                 </p>
               </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-muted-foreground mr-1">Quick fill:</span>
-              {CLINICAL_PRESETS.map((p) => (
+              {amendMode && (
                 <Button
-                  key={p.label}
                   type="button"
                   size="sm"
-                  variant="outline"
-                  onClick={() => applyPreset(p)}
-                  className="h-7 px-2.5 text-xs bg-card"
+                  variant="ghost"
+                  onClick={() => setAmendMode(false)}
+                  className="h-7 text-xs"
                 >
-                  <Sparkles className="h-3 w-3 text-brand-orange" />
-                  {p.label}
+                  Cancel Correction
                 </Button>
-              ))}
+              )}
             </div>
+            {!isReadOnlyRx && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-muted-foreground mr-1">Quick fill:</span>
+                {CLINICAL_PRESETS.map((p) => (
+                  <Button
+                    key={p.label}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => applyPreset(p)}
+                    className="h-7 px-2.5 text-xs bg-card"
+                  >
+                    <Sparkles className="h-3 w-3 text-brand-orange" />
+                    {p.label}
+                  </Button>
+                ))}
+              </div>
+            )}
           </CardHeader>
 
+          {isReadOnlyRx && currentRx ? (
+            <CardContent className="p-4 sm:p-5 space-y-4 text-xs">
+              <div className="grid gap-3 rounded-lg border border-border bg-muted/20 p-3.5 sm:grid-cols-2">
+                <div>
+                  <p className="text-muted-foreground">Chief Complaint</p>
+                  <p className="mt-0.5 text-sm font-medium text-foreground">
+                    {visit.chief_complaint || "—"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Diagnosis</p>
+                  <p className="mt-0.5 text-sm font-semibold text-foreground">
+                    {currentRx.diagnosis || "—"}
+                  </p>
+                </div>
+              </div>
+
+              {currentRx.clinical_notes && (
+                <div className="rounded-lg border border-border p-3">
+                  <p className="text-muted-foreground mb-1">Clinical Notes</p>
+                  <p className="text-foreground whitespace-pre-wrap">{currentRx.clinical_notes}</p>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-foreground">
+                  Prescribed Medicines ({currentRx.prescription_items.length})
+                </p>
+                {currentRx.prescription_items.length === 0 ? (
+                  <p className="text-muted-foreground">No medicines on this prescription.</p>
+                ) : (
+                  <div className="divide-y divide-border rounded-lg border border-border">
+                    {currentRx.prescription_items.map((it, idx) => (
+                      <div
+                        key={it.id}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-foreground">
+                            {idx + 1}. {it.medicine_name}{" "}
+                            <span className="text-xs font-normal text-muted-foreground">
+                              {[it.dosage_form, it.strength].filter(Boolean).join(" ")}
+                            </span>
+                          </p>
+                          {it.instructions && (
+                            <p className="text-xs text-muted-foreground">{it.instructions}</p>
+                          )}
+                        </div>
+                        <span className="font-mono text-xs text-foreground tabular-nums">
+                          {it.dose_regimen} · {it.timing} · {it.duration_days}d · Qty {it.quantity}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {(currentRx.lab_advice || currentRx.advice || currentRx.follow_up_date) && (
+                <div className="space-y-1.5 rounded-lg border border-border bg-muted/15 p-3.5">
+                  {currentRx.lab_advice && (
+                    <p>
+                      <span className="font-medium text-muted-foreground">Lab Advice:</span>{" "}
+                      {currentRx.lab_advice}
+                    </p>
+                  )}
+                  {currentRx.advice && (
+                    <p>
+                      <span className="font-medium text-muted-foreground">Care Advice:</span>{" "}
+                      {currentRx.advice}
+                    </p>
+                  )}
+                  {currentRx.follow_up_date && (
+                    <p className="text-brand-teal font-medium">
+                      Follow-up: {formatDate(currentRx.follow_up_date)}
+                      {currentRx.follow_up_notes ? ` (${currentRx.follow_up_notes})` : ""}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
+                {currentRx.status !== "dispensed" ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setAmendMode(true)}
+                    className="text-xs text-muted-foreground"
+                  >
+                    Need to make a correction?
+                  </Button>
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    Locked (dispensed at Pharmacy)
+                  </span>
+                )}
+                <Button asChild size="sm" variant="orange">
+                  <Link href={`/print/op-sheet/${visit.id}`}>
+                    <Printer className="h-3.5 w-3.5" />
+                    Print OP + Rx Sheet
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          ) : (
           <CardContent className="p-4 sm:p-5 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
@@ -1291,7 +1453,7 @@ export function DoctorConsultClient({
                 id="doc-lab-adv"
                 value={labAdvice}
                 onChange={(e) => setLabAdvice(e.target.value)}
-                placeholder="e.g. CBC, Urine CUE, Fasting Blood Sugar (or use 'Labs' tab →)"
+                placeholder="e.g. CBC, Urine CUE, Fasting Blood Sugar (or use '+ Order Tests' →)"
               />
             </div>
 
@@ -1398,39 +1560,41 @@ export function DoctorConsultClient({
               </div>
             </div>
           </CardContent>
+          )}
         </Card>
 
-        {/* RIGHT COLUMN: 3 Clear Tabs (Visit History + Meds, Labs, Vitals) */}
-        <Tabs defaultValue="history" className="space-y-3">
-          <TabsList className="w-full grid grid-cols-3">
-            <TabsTrigger value="history" className="text-xs px-2">
-              Visits &amp; Meds ({pastVisits.length})
-            </TabsTrigger>
-            <TabsTrigger value="labs" className="text-xs px-2">
-              Labs ({labReports.length})
-            </TabsTrigger>
-            <TabsTrigger value="vitals" className="text-xs px-2">
-              Vitals ({vitals.length})
-            </TabsTrigger>
-          </TabsList>
-
-          {/* TAB 1: UNIFIED VISIT-BY-VISIT HISTORY (Rx + Pharmacy Meds + Labs together!) */}
-          <TabsContent value="history" className="space-y-3">
-            <Card>
-              <CardHeader className="pb-2.5 border-b border-border flex flex-row items-center justify-between space-y-0">
-                <div>
-                  <CardTitle className="text-sm font-semibold">
-                    Visit &amp; Prescription History
-                  </CardTitle>
-                  <p className="text-xs text-muted-foreground">
-                    Each visit shows its prescription, pharmacy medicines, and lab reports together.
-                  </p>
-                </div>
+        {/* RIGHT COLUMN: ALL History, Prescriptions, Labs & Vitals Shown Together at Once */}
+        <div className="space-y-4">
+          {/* 1. FAQ-STYLE ACCORDION VISITS & PRESCRIPTIONS */}
+          <Card>
+            <CardHeader className="pb-2.5 border-b border-border flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+              <div>
+                <CardTitle className="text-sm font-semibold">
+                  All Visits &amp; Prescriptions ({pastVisits.length})
+                </CardTitle>
+                <p className="text-xs text-muted-foreground">
+                  Click any visit to open or close its prescription, medicines &amp; reports.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {pastVisits.length > 1 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={toggleAllRightVisits}
+                    className="h-7 px-2 text-xs"
+                  >
+                    {allRightVisitsOpen ? "Collapse All" : "Expand All"}
+                  </Button>
+                )}
                 <Button asChild size="sm" variant="outline" className="h-7 px-2.5 text-xs">
-                  <Link href={`/doctor/patients/${patient.ref_no}`}>Full Chart</Link>
+                  <Link href={`/doctor/patients/${patient.ref_no}`}>Full Sheet</Link>
                 </Button>
-              </CardHeader>
-              <CardContent className="p-3.5 space-y-3">
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="divide-y divide-border">
                 {pastVisits.map((pv, idx) => {
                   const linkedRx = rxByVisitId.get(pv.id);
                   const linkedSales = salesByVisitId.get(pv.id) ?? [];
@@ -1439,270 +1603,305 @@ export function DoctorConsultClient({
                     (lo) => reportsByOrderId.get(lo.id) ?? []
                   );
                   const isCurrent = pv.id === visit.id;
-                  const canConsult = pv.doctor_id === doctorId;
+                  const isOpen = Boolean(openVisitIds[pv.id]);
+                  const isFinalized =
+                    Boolean(
+                      linkedRx &&
+                        (linkedRx.status === "active" || linkedRx.status === "dispensed")
+                    ) || pv.status === "completed";
+                  const canWriteNewRx =
+                    !isCurrent &&
+                    !isFinalized &&
+                    pv.status !== "cancelled" &&
+                    pv.doctor_id === doctorId;
+
+                  const summaryText = linkedRx
+                    ? `${linkedRx.rx_number}${linkedRx.diagnosis ? ` · ${linkedRx.diagnosis}` : ""} (${linkedRx.prescription_items.length} meds)`
+                    : linkedSales[0]
+                      ? `Pharmacy: ${linkedSales[0].pharmacy_sale_items.length} meds`
+                      : pv.chief_complaint
+                        ? `C/O: ${pv.chief_complaint}`
+                        : "No Rx yet";
 
                   return (
-                    <div
-                      key={pv.id}
-                      className={cn(
-                        "rounded-lg border p-3.5 space-y-2.5 text-xs",
-                        isCurrent
-                          ? "border-brand-teal/40 bg-brand-teal-soft/20"
-                          : "border-border bg-card"
-                      )}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-foreground">
-                            Visit {pastVisits.length - idx} · {formatDate(pv.visit_date)}
-                          </span>
-                          {isCurrent && (
-                            <Badge className="bg-brand-teal text-white text-[11px]">Today</Badge>
-                          )}
+                    <div key={pv.id}>
+                      <button
+                        type="button"
+                        onClick={() => toggleRightVisit(pv.id)}
+                        aria-expanded={isOpen}
+                        className={cn(
+                          "w-full flex items-center justify-between gap-2.5 px-4 py-3 text-left transition-colors hover:bg-muted/35 cursor-pointer",
+                          isCurrent && "bg-brand-teal-soft/15",
+                          isOpen && !isCurrent && "bg-muted/20"
+                        )}
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-semibold text-foreground">
+                              Visit {pastVisits.length - idx} · {formatDate(pv.visit_date)}
+                            </span>
+                            {isCurrent && (
+                              <Badge className="bg-brand-teal text-white text-[10px]">Today</Badge>
+                            )}
+                            <VisitStatusBadge status={pv.status} />
+                          </div>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {pv.doctors?.name ?? "Doctor"} · {summaryText}
+                          </p>
                         </div>
-                        <VisitStatusBadge status={pv.status} />
-                      </div>
+                        <ChevronDown
+                          className={cn(
+                            "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                            isOpen && "rotate-180 text-brand-teal"
+                          )}
+                        />
+                      </button>
 
-                      <p className="text-xs text-muted-foreground">
-                        {pv.doctors?.name ?? "Doctor"}
-                        {pv.doctors?.specialization ? ` · ${pv.doctors.specialization}` : ""}
-                      </p>
+                      {isOpen && (
+                        <div className="border-t border-border/70 bg-muted/10 px-4 py-3 space-y-2.5 text-xs">
+                          <p className="text-muted-foreground">
+                            {pv.doctors?.name ?? "Doctor"}
+                            {pv.doctors?.specialization ? ` · ${pv.doctors.specialization}` : ""}
+                          </p>
 
-                      {pv.chief_complaint && (
-                        <p className="text-xs text-foreground">
-                          <span className="text-muted-foreground">Complaint:</span>{" "}
-                          {pv.chief_complaint}
-                        </p>
-                      )}
-
-                      {/* Digital Prescription if written */}
-                      {linkedRx && (
-                        <div className="rounded-md border border-border bg-muted/35 p-2.5 space-y-1.5 text-xs">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="font-semibold text-foreground">
-                              <span className="text-brand-teal">{linkedRx.rx_number}</span>
-                              {linkedRx.diagnosis ? ` — ${linkedRx.diagnosis}` : ""}
+                          {pv.chief_complaint && (
+                            <p className="text-foreground">
+                              <span className="text-muted-foreground">Complaint:</span>{" "}
+                              {pv.chief_complaint}
                             </p>
-                            {!isCurrent && linkedRx.prescription_items.length > 0 && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => copyPastPrescription(linkedRx)}
-                                className="h-6 px-2 text-[11px] bg-card"
-                              >
-                                <Copy className="h-3 w-3" /> Repeat
+                          )}
+
+                          {linkedRx && (
+                            <div className="rounded-md border border-border bg-card p-2.5 space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-semibold text-foreground">
+                                  <span className="text-brand-teal">{linkedRx.rx_number}</span>
+                                  {linkedRx.diagnosis ? ` — ${linkedRx.diagnosis}` : ""}
+                                </p>
+                                {!isCurrent && linkedRx.prescription_items.length > 0 && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => copyPastPrescription(linkedRx)}
+                                    className="h-6 px-2 text-[11px]"
+                                  >
+                                    <Copy className="h-3 w-3" /> Repeat
+                                  </Button>
+                                )}
+                              </div>
+                              {linkedRx.prescription_items.length > 0 && (
+                                <ul className="space-y-0.5 text-muted-foreground">
+                                  {linkedRx.prescription_items.map((m, mIdx) => (
+                                    <li key={m.id} className="text-foreground">
+                                      {mIdx + 1}. {m.medicine_name} {m.strength} ({m.dose_regimen} ·{" "}
+                                      {m.duration_days}d)
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                          )}
+
+                          {linkedSales.map((sale) => (
+                            <div
+                              key={sale.id}
+                              className="rounded-md border border-border bg-card p-2.5 space-y-1.5"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-semibold text-foreground">
+                                  Pharmacy Medicines ({sale.sale_number})
+                                </span>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    copyPharmacySaleMeds(sale.sale_number, sale.pharmacy_sale_items)
+                                  }
+                                  className="h-6 px-2 text-[11px]"
+                                >
+                                  <Copy className="h-3 w-3" /> Repeat
+                                </Button>
+                              </div>
+                              <ul className="space-y-0.5 text-foreground">
+                                {sale.pharmacy_sale_items.map((m, mIdx) => (
+                                  <li key={m.id}>
+                                    {mIdx + 1}. {m.medicine_name_snapshot}{" "}
+                                    <span className="text-muted-foreground">
+                                      {[m.form_snapshot, m.strength_snapshot].filter(Boolean).join(" ")} · Qty {m.quantity}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+
+                          {(linkedLabOrders.length > 0 || linkedReports.length > 0) && (
+                            <div className="rounded-md border border-border bg-card p-2.5 space-y-1">
+                              <p className="font-medium text-foreground">Lab Tests &amp; Reports</p>
+                              {linkedLabOrders.map((lo) => (
+                                <p key={lo.id} className="text-muted-foreground">
+                                  {lo.lab_order_items.map((i) => i.test_name_snapshot).join(", ")} ({lo.status})
+                                </p>
+                              ))}
+                              {linkedReports.map((rep) => (
+                                <div key={rep.id} className="flex items-center justify-between gap-2 pt-0.5">
+                                  <span className="font-medium text-brand-teal">{rep.title}</span>
+                                  <Link
+                                    href={`/print/report/${rep.id}`}
+                                    className="font-medium text-brand-teal hover:underline"
+                                  >
+                                    View Report →
+                                  </Link>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                            <Button asChild size="sm" variant="outline" className="h-7 px-2.5 text-xs">
+                              <Link href={`/print/op-sheet/${pv.id}`}>
+                                <Printer className="h-3 w-3" /> OP Sheet
+                              </Link>
+                            </Button>
+                            {canWriteNewRx && (
+                              <Button asChild size="sm" className="h-7 px-2.5 text-xs">
+                                <Link href={`/doctor/consult/${pv.id}`}>Write Rx</Link>
                               </Button>
                             )}
                           </div>
-                          {linkedRx.prescription_items.length > 0 && (
-                            <ul className="space-y-0.5 text-muted-foreground">
-                              {linkedRx.prescription_items.map((m, mIdx) => (
-                                <li key={m.id} className="text-foreground">
-                                  {mIdx + 1}. {m.medicine_name} {m.strength} ({m.dose_regimen} ·{" "}
-                                  {m.duration_days}d)
-                                </li>
-                              ))}
-                            </ul>
-                          )}
                         </div>
                       )}
-
-                      {/* Pharmacy Medicines Issued on this visit */}
-                      {linkedSales.map((sale) => (
-                        <div
-                          key={sale.id}
-                          className="rounded-md border border-border bg-muted/25 p-2.5 space-y-1.5 text-xs"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold text-foreground">
-                              Pharmacy Medicines ({sale.sale_number})
-                            </span>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                copyPharmacySaleMeds(sale.sale_number, sale.pharmacy_sale_items)
-                              }
-                              className="h-6 px-2 text-[11px] bg-card"
-                            >
-                              <Copy className="h-3 w-3" /> Repeat
-                            </Button>
-                          </div>
-                          <ul className="space-y-0.5 text-foreground">
-                            {sale.pharmacy_sale_items.map((m, mIdx) => (
-                              <li key={m.id}>
-                                {mIdx + 1}. {m.medicine_name_snapshot}{" "}
-                                <span className="text-muted-foreground">
-                                  {[m.form_snapshot, m.strength_snapshot].filter(Boolean).join(" ")} · Qty {m.quantity}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-
-                      {/* Lab Tests & Reports for this visit */}
-                      {(linkedLabOrders.length > 0 || linkedReports.length > 0) && (
-                        <div className="rounded-md border border-border bg-muted/15 p-2.5 space-y-1 text-xs">
-                          <p className="font-medium text-foreground">Lab Tests &amp; Reports</p>
-                          {linkedLabOrders.map((lo) => (
-                            <p key={lo.id} className="text-muted-foreground">
-                              {lo.lab_order_items.map((i) => i.test_name_snapshot).join(", ")} ({lo.status})
-                            </p>
-                          ))}
-                          {linkedReports.map((rep) => (
-                            <div key={rep.id} className="flex items-center justify-between gap-2 pt-0.5">
-                              <span className="font-medium text-brand-teal">{rep.title}</span>
-                              <Link
-                                href={`/print/report/${rep.id}`}
-                                className="font-medium text-brand-teal hover:underline"
-                              >
-                                View Report →
-                              </Link>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                        <Button asChild size="sm" variant="outline" className="h-7 px-2.5 text-xs">
-                          <Link href={`/print/op-sheet/${pv.id}`}>
-                            <Printer className="h-3 w-3" /> OP Sheet
-                          </Link>
-                        </Button>
-                        {!isCurrent && canConsult && (
-                          <Button asChild size="sm" variant="outline" className="h-7 px-2.5 text-xs">
-                            <Link href={`/doctor/consult/${pv.id}`}>Open Visit</Link>
-                          </Button>
-                        )}
-                      </div>
                     </div>
                   );
                 })}
+              </div>
 
-                {/* Earlier Pharmacy Dispenses not attached to a visit_id */}
-                {unlinkedSales.length > 0 && (
-                  <div className="pt-2 border-t border-border space-y-2">
-                    <p className="text-xs font-semibold text-foreground">
-                      Earlier / Direct Pharmacy Medicines ({unlinkedSales.length})
-                    </p>
-                    {unlinkedSales.map((s) => (
-                      <div key={s.id} className="rounded-lg border border-border p-3 space-y-1.5 text-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <span className="font-mono font-semibold text-brand-teal">
-                              {s.sale_number}
-                            </span>
-                            <span className="ml-2 text-muted-foreground">
-                              {formatDateTime(s.created_at)}
-                            </span>
-                          </div>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => copyPharmacySaleMeds(s.sale_number, s.pharmacy_sale_items)}
-                            className="h-6 px-2 text-[11px]"
-                          >
-                            <Copy className="h-3 w-3" /> Repeat
-                          </Button>
-                        </div>
-                        <ul className="space-y-0.5 text-foreground">
-                          {s.pharmacy_sale_items.map((m, idx) => (
-                            <li key={m.id}>
-                              {idx + 1}. {m.medicine_name_snapshot}{" "}
-                              <span className="text-muted-foreground">
-                                {[m.form_snapshot, m.strength_snapshot].filter(Boolean).join(" ")} · Qty {m.quantity}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* TAB 3: LABS TAB: Reports + Quick Lab Advising */}
-          <TabsContent value="labs" className="space-y-4">
-            <Card>
-              <CardHeader className="pb-2.5 border-b border-border">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <FlaskConical className="h-4 w-4 text-brand-orange" />
-                  Advise / Order Lab Tests
-                </CardTitle>
-                <p className="text-[11px] text-muted-foreground">
-                  Creates a pending Lab Order &amp; Bill at OP Reception immediately.
-                </p>
-              </CardHeader>
-              <CardContent className="p-3.5 space-y-2.5">
-                <Input
-                  value={labSearch}
-                  onChange={(e) => setLabSearch(e.target.value)}
-                  placeholder="Search test code or name (CBC, CUE, FBS, LFT)..."
-                  className="h-8 text-xs"
-                />
-                <div className="max-h-40 overflow-y-auto flex flex-wrap gap-1.5">
-                  {filteredTests.map((t) => {
-                    const selected = selectedTestIds.includes(t.id);
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() =>
-                          setSelectedTestIds((prev) =>
-                            selected ? prev.filter((x) => x !== t.id) : [...prev, t.id]
-                          )
-                        }
-                        className={cn(
-                          "rounded-md border px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors",
-                          selected
-                            ? "bg-brand-teal text-white border-brand-teal"
-                            : "bg-background text-foreground border-border hover:bg-muted"
-                        )}
-                      >
-                        {t.short_code} · {t.full_name}
-                      </button>
-                    );
-                  })}
-                </div>
-                {selectedTestIds.length > 0 && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={sendingLabs}
-                    onClick={handleRequestLabTests}
-                    className="w-full"
-                  >
-                    {sendingLabs ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Send className="h-3.5 w-3.5" />
-                    )}
-                    Send {selectedTestIds.length} Test Order to OP &amp; Lab
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Received Lab Reports */}
-            <Card>
-              <CardHeader className="pb-2.5 border-b border-border">
-                <CardTitle className="text-sm">
-                  Diagnostic Reports &amp; Scanned Results ({labReports.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-3.5 space-y-2.5">
-                {labReports.length === 0 ? (
-                  <p className="py-4 text-center text-xs text-muted-foreground">
-                    No lab reports uploaded yet for this patient.
+              {/* Earlier Pharmacy Dispenses not attached to a visit_id */}
+              {unlinkedSales.length > 0 && (
+                <div className="border-t border-border p-3.5 space-y-2">
+                  <p className="text-xs font-semibold text-foreground">
+                    Earlier / Direct Pharmacy Medicines ({unlinkedSales.length})
                   </p>
-                ) : (
-                  labReports.map((r) => {
+                  {unlinkedSales.map((s) => (
+                    <div key={s.id} className="rounded-lg border border-border p-3 space-y-1.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-mono font-semibold text-brand-teal">
+                            {s.sale_number}
+                          </span>
+                          <span className="ml-2 text-muted-foreground">
+                            {formatDateTime(s.created_at)}
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => copyPharmacySaleMeds(s.sale_number, s.pharmacy_sale_items)}
+                          className="h-6 px-2 text-[11px]"
+                        >
+                          <Copy className="h-3 w-3" /> Repeat
+                        </Button>
+                      </div>
+                      <ul className="space-y-0.5 text-foreground">
+                        {s.pharmacy_sale_items.map((m, idx) => (
+                          <li key={m.id}>
+                            {idx + 1}. {m.medicine_name_snapshot}{" "}
+                            <span className="text-muted-foreground">
+                              {[m.form_snapshot, m.strength_snapshot].filter(Boolean).join(" ")} · Qty {m.quantity}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* 2. ALL LAB REPORTS + ORDER TESTS */}
+          <Card>
+            <CardHeader className="pb-2.5 border-b border-border flex flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <FlaskConical className="h-4 w-4 text-brand-orange" />
+                Lab Reports &amp; Orders ({labReports.length})
+              </CardTitle>
+              <Button
+                type="button"
+                size="sm"
+                variant={orderLabOpen ? "default" : "outline"}
+                onClick={() => setOrderLabOpen((v) => !v)}
+                className="h-7 px-2.5 text-xs"
+              >
+                <Plus className="h-3 w-3" />
+                {orderLabOpen ? "Hide Test Picker" : "Order Tests"}
+              </Button>
+            </CardHeader>
+            <CardContent className="p-3.5 space-y-3">
+              {orderLabOpen && (
+                <div className="rounded-lg border border-brand-teal/25 bg-brand-teal-soft/15 p-3 space-y-2.5">
+                  <p className="text-xs font-semibold text-foreground">
+                    Advise / Order New Lab Tests
+                  </p>
+                  <Input
+                    value={labSearch}
+                    onChange={(e) => setLabSearch(e.target.value)}
+                    placeholder="Search test code or name (CBC, CUE, FBS, LFT)..."
+                    className="h-8 text-xs bg-card"
+                  />
+                  <div className="max-h-36 overflow-y-auto flex flex-wrap gap-1.5">
+                    {filteredTests.map((t) => {
+                      const selected = selectedTestIds.includes(t.id);
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedTestIds((prev) =>
+                              selected ? prev.filter((x) => x !== t.id) : [...prev, t.id]
+                            )
+                          }
+                          className={cn(
+                            "rounded-md border px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors",
+                            selected
+                              ? "bg-brand-teal text-white border-brand-teal"
+                              : "bg-card text-foreground border-border hover:bg-muted"
+                          )}
+                        >
+                          {t.short_code} · {t.full_name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedTestIds.length > 0 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={sendingLabs}
+                      onClick={handleRequestLabTests}
+                      className="w-full"
+                    >
+                      {sendingLabs ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" />
+                      )}
+                      Send {selectedTestIds.length} Test Order to OP &amp; Lab
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              {labReports.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  No lab reports uploaded yet for this patient.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {labReports.map((r) => {
                     const parsedRows = parseStructuredLabResults(r.structured_results);
                     return (
                       <div
@@ -1717,13 +1916,15 @@ export function DoctorConsultClient({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="font-semibold text-foreground">{r.title}</p>
-                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                            <p className="text-xs text-muted-foreground tabular-nums">
                               {formatDateTime(r.report_date)}
                             </p>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
-                            {r.is_critical && <Badge variant="orange" className="text-[10px]">Critical</Badge>}
-                            <Button asChild size="sm" variant="outline" className="h-7 px-2 text-[11px]">
+                            {r.is_critical && (
+                              <Badge variant="orange" className="text-xs">Critical</Badge>
+                            )}
+                            <Button asChild size="sm" variant="outline" className="h-7 px-2 text-xs">
                               <Link href={`/print/report/${r.id}`}>
                                 <Printer className="h-3 w-3" /> Report PDF
                               </Link>
@@ -1733,7 +1934,7 @@ export function DoctorConsultClient({
                         {parsedRows.length > 0 && (
                           <div className="space-y-1 rounded border border-border/70 bg-muted/20 p-2">
                             {parsedRows.map((row, i) => (
-                              <div key={i} className="flex items-center justify-between gap-2 text-[11px]">
+                              <div key={i} className="flex items-center justify-between gap-2 text-xs">
                                 <span className="text-foreground">{row.parameter}</span>
                                 <span
                                   className={cn(
@@ -1745,100 +1946,98 @@ export function DoctorConsultClient({
                                         : "font-medium text-foreground"
                                   )}
                                 >
-                                  {row.value} {row.unit} {row.flag !== "normal" ? `[${row.flag.toUpperCase()}]` : ""}
+                                  {row.value} {row.unit}{" "}
+                                  {row.flag !== "normal" ? `[${row.flag.toUpperCase()}]` : ""}
                                 </span>
                               </div>
                             ))}
                           </div>
                         )}
                         {r.clinical_summary && (
-                          <p className="text-[11px] text-brand-teal font-medium">
+                          <p className="text-xs text-brand-teal font-medium">
                             {r.clinical_summary}
                           </p>
                         )}
                       </div>
                     );
-                  })
-                )}
+                  })}
+                </div>
+              )}
 
-                {labOrders.length > 0 && (
-                  <div className="pt-2 border-t border-border space-y-2">
-                    <p className="text-[11px] font-semibold text-muted-foreground uppercase">
-                      All Lab Orders ({labOrders.length})
-                    </p>
-                    {labOrders.map((lo) => (
-                      <div key={lo.id} className="rounded border border-border/70 p-2.5 space-y-1.5 text-[11px]">
-                        <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span className="font-mono font-semibold">{lo.order_number} · {formatDate(lo.created_at)}</span>
-                          <div className="flex items-center gap-1.5">
-                            <LabStatusBadge status={lo.status} />
-                            <PaymentStatusBadge status={lo.payment_status} />
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {lo.lab_order_items.map((it) => (
-                            <Badge key={it.id} variant="outline" className="text-[10px]">
-                              {it.test_code_snapshot} — {it.test_name_snapshot}
-                            </Badge>
-                          ))}
+              {labOrders.length > 0 && (
+                <div className="pt-2 border-t border-border space-y-2">
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    Lab Orders ({labOrders.length})
+                  </p>
+                  {labOrders.map((lo) => (
+                    <div key={lo.id} className="rounded border border-border/70 p-2.5 space-y-1.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <span className="font-mono font-semibold">
+                          {lo.order_number} · {formatDate(lo.created_at)}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <LabStatusBadge status={lo.status} />
+                          <PaymentStatusBadge status={lo.payment_status} />
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+                      <p className="text-muted-foreground">
+                        {lo.lab_order_items
+                          .map((it) => `${it.test_code_snapshot} — ${it.test_name_snapshot}`)
+                          .join(", ")}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
-          {/* TAB 4: VITALS, ALLERGIES & IP ADMISSIONS */}
-          <TabsContent value="vitals" className="space-y-4">
-            <Card>
-              <CardHeader className="pb-2.5 border-b border-border flex flex-row items-center justify-between">
-                <CardTitle className="text-sm">Patient Allergies</CardTitle>
+          {/* 3. VITALS, ALLERGIES & IP ADMISSIONS */}
+          <Card>
+            <CardHeader className="pb-2.5 border-b border-border flex flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-sm">Vitals &amp; Allergies</CardTitle>
+              <div className="flex items-center gap-1.5">
                 <Button size="sm" variant="outline" onClick={() => setAllergyOpen(true)} className="h-7 px-2 text-xs">
-                  <Plus className="h-3 w-3" /> Add Allergy
+                  <Plus className="h-3 w-3" /> Allergy
                 </Button>
-              </CardHeader>
-              <CardContent className="p-3.5 space-y-2">
-                {allergies.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No known drug or food allergies recorded.</p>
-                ) : (
-                  allergies.map((a) => (
-                    <div key={a.id} className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-xs">
+                <Button size="sm" variant="outline" onClick={() => setVitalsOpen(true)} className="h-7 px-2 text-xs">
+                  <Plus className="h-3 w-3" /> Vitals
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-3.5 space-y-3 text-xs">
+              {allergies.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="font-semibold text-foreground">Allergies</p>
+                  {allergies.map((a) => (
+                    <div key={a.id} className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2">
                       <div>
                         <p className="font-semibold text-foreground">
                           {a.allergen}{" "}
-                          <Badge variant={a.is_active ? "orange" : "outline"} className="ml-1 text-[10px]">
+                          <Badge variant={a.is_active ? "orange" : "outline"} className="ml-1 text-xs">
                             {a.is_active ? a.severity : "Resolved"}
                           </Badge>
                         </p>
-                        {a.reaction && <p className="text-[11px] text-muted-foreground">{a.reaction}</p>}
+                        {a.reaction && <p className="text-muted-foreground">{a.reaction}</p>}
                       </div>
-                      <Button size="sm" variant="ghost" onClick={() => handleToggleAllergy(a)} className="h-7 text-[11px]">
+                      <Button size="sm" variant="ghost" onClick={() => handleToggleAllergy(a)} className="h-7 text-xs">
                         {a.is_active ? "Resolve" : "Reactivate"}
                       </Button>
                     </div>
-                  ))
-                )}
-              </CardContent>
-            </Card>
+                  ))}
+                </div>
+              )}
 
-            <Card>
-              <CardHeader className="pb-2.5 border-b border-border flex flex-row items-center justify-between">
-                <CardTitle className="text-sm">Vitals Trend ({vitals.length})</CardTitle>
-                <Button size="sm" variant="outline" onClick={() => setVitalsOpen(true)} className="h-7 px-2 text-xs">
-                  <Plus className="h-3 w-3" /> Record
-                </Button>
-              </CardHeader>
-              <CardContent className="p-3.5 space-y-2">
-                {vitals.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No vitals recorded yet.</p>
-                ) : (
-                  vitals.map((v) => {
+              {vitals.length === 0 ? (
+                <p className="text-muted-foreground">No vitals recorded yet.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  <p className="font-semibold text-foreground">Recent Vitals ({vitals.length})</p>
+                  {vitals.map((v) => {
                     const bmi = calcBmi(v.weight_kg, v.height_cm);
                     return (
-                      <div key={v.id} className="rounded-md border border-border bg-muted/20 p-2.5 text-xs space-y-1 tabular-nums">
-                        <p className="text-[10px] text-muted-foreground">{formatDateTime(v.recorded_at)}</p>
+                      <div key={v.id} className="rounded-md border border-border bg-muted/20 p-2.5 space-y-1 tabular-nums">
+                        <p className="text-muted-foreground">{formatDateTime(v.recorded_at)}</p>
                         <div className="flex flex-wrap gap-x-3 gap-y-0.5">
                           <span>BP: <strong>{v.bp_systolic ?? "—"}/{v.bp_diastolic ?? "—"}</strong></span>
                           <span>Pulse: <strong>{v.pulse ?? "—"}</strong></span>
@@ -1849,17 +2048,13 @@ export function DoctorConsultClient({
                         </div>
                       </div>
                     );
-                  })
-                )}
-              </CardContent>
-            </Card>
+                  })}
+                </div>
+              )}
 
-            {ipAdmissions.length > 0 && (
-              <Card>
-                <CardHeader className="pb-2.5 border-b border-border">
-                  <CardTitle className="text-sm">IP Admissions ({ipAdmissions.length})</CardTitle>
-                </CardHeader>
-                <CardContent className="p-3.5 space-y-2 text-xs">
+              {ipAdmissions.length > 0 && (
+                <div className="pt-2 border-t border-border space-y-2">
+                  <p className="font-semibold text-foreground">IP Admissions ({ipAdmissions.length})</p>
                   {ipAdmissions.map((adm) => {
                     const ds = Array.isArray(adm.discharge_summaries)
                       ? adm.discharge_summaries[0]
@@ -1868,24 +2063,24 @@ export function DoctorConsultClient({
                       <div key={adm.id} className="rounded-lg border border-border p-2.5 space-y-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-foreground">{adm.ward_room} · {adm.bed_no}</span>
-                          <Badge variant={adm.status === "admitted" ? "orange" : "default"} className="text-[10px] capitalize">
+                          <Badge variant={adm.status === "admitted" ? "orange" : "default"} className="text-xs capitalize">
                             {adm.status}
                           </Badge>
                         </div>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-muted-foreground">
                           Admitted {formatDate(adm.admitted_at)} · {ds?.final_diagnosis || adm.diagnosis || "Observation"}
                         </p>
-                        <Button asChild size="sm" variant="outline" className="h-6 px-2 text-[10px]">
+                        <Button asChild size="sm" variant="outline" className="h-7 px-2 text-xs">
                           <Link href={`/print/discharge/${adm.id}`}>Discharge PDF</Link>
                         </Button>
                       </div>
                     );
                   })}
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
-        </Tabs>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       {/* Add Custom Drug Modal */}

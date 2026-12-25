@@ -6,6 +6,7 @@ import {
   Calendar,
   ClipboardList,
   Edit3,
+  Eye,
   Pill,
   Printer,
   Search,
@@ -131,10 +132,23 @@ export function DoctorPrescriptionsClient({
                         Print Rx Sheet PDF
                       </Link>
                     </Button>
-                    <Button asChild size="sm">
+                    <Button
+                      asChild
+                      size="sm"
+                      variant={rx.status === "draft" ? "default" : "outline"}
+                    >
                       <Link href={`/doctor/consult/${rx.visit_id}`}>
-                        <Edit3 className="h-3.5 w-3.5" />
-                        Edit / Change Rx
+                        {rx.status === "draft" ? (
+                          <>
+                            <Edit3 className="h-3.5 w-3.5" />
+                            Continue Draft
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="h-3.5 w-3.5" />
+                            View Visit
+                          </>
+                        )}
                       </Link>
                     </Button>
                   </div>

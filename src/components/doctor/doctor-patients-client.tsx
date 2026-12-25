@@ -187,9 +187,9 @@ export function DoctorPatientsClient({
                         </Link>
                       </Button>
                     </div>
-                    <Button asChild size="sm">
+                    <Button asChild size="sm" variant={item.latestVisitStatus === "completed" ? "outline" : "default"}>
                       <Link href={`/doctor/consult/${item.latestVisitId}`}>
-                        Consult &amp; Rx
+                        {item.latestVisitStatus === "completed" ? "View Latest Visit" : "Consult & Write Rx"}
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </Button>

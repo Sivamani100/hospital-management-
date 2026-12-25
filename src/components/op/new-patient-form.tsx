@@ -4,19 +4,24 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Activity,
   AlertTriangle,
   ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   FileText,
   Keyboard,
   Loader2,
+  Plus,
   Printer,
   RotateCcw,
   ScanLine,
+  ShieldAlert,
   Stethoscope,
   UserPlus,
+  X,
 } from "lucide-react";
 import { IdCardScanner } from "@/components/op/id-card-scanner";
 import type { ParsedIdData } from "@/lib/id-card-parser";
@@ -25,6 +30,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
@@ -97,6 +103,25 @@ export function NewPatientForm({
   const [duplicates, setDuplicates] = React.useState<Patient[]>([]);
   const [result, setResult] = React.useState<CreatedResult | null>(null);
   const [copiedRef, setCopiedRef] = React.useState(false);
+
+  // Optional Initial Vitals & Known Allergies at OP Registration
+  const [vitalsExpanded, setVitalsExpanded] = React.useState(false);
+  const [vSys, setVSys] = React.useState("");
+  const [vDia, setVDia] = React.useState("");
+  const [vPulse, setVPulse] = React.useState("");
+  const [vTemp, setVTemp] = React.useState("");
+  const [vSpo2, setVSpo2] = React.useState("");
+  const [vWeight, setVWeight] = React.useState("");
+  const [vHeight, setVHeight] = React.useState("");
+  const [vSugar, setVSugar] = React.useState("");
+
+  const [algInput, setAlgInput] = React.useState("");
+  const [algType, setAlgType] = React.useState<"drug" | "food" | "environmental" | "other">("drug");
+  const [algSeverity, setAlgSeverity] = React.useState<"mild" | "moderate" | "severe">("moderate");
+  const [algReaction, setAlgReaction] = React.useState("");
+  const [queuedAllergies, setQueuedAllergies] = React.useState<
+    { allergen: string; allergy_type: "drug" | "food" | "environmental" | "other"; severity: "mild" | "moderate" | "severe"; reaction: string }[]
+  >([]);
 
   const selectedDoctor = doctors.find((d) => d.id === selectedDoctorId) ?? null;
   const phoneDigits = phone.replace(/\D/g, "");
@@ -194,6 +219,18 @@ export function NewPatientForm({
     setCopiedRef(false);
     setPaymentStatus("paid");
     setPaymentMethod("cash");
+    setVSys("");
+    setVDia("");
+    setVPulse("");
+    setVTemp("");
+    setVSpo2("");
+    setVWeight("");
+    setVHeight("");
+    setVSugar("");
+    setAlgInput("");
+    setAlgReaction("");
+    setQueuedAllergies([]);
+    setVitalsExpanded(false);
     try {
       window.sessionStorage.removeItem(DRAFT_KEY);
     } catch {
@@ -248,6 +285,48 @@ export function NewPatientForm({
       } catch {
         // Ignore
       }
+
+      // Persist optional Initial Vitals & Allergies for this new visit & patient
+      const hasAnyVitals = Boolean(
+        vSys || vDia || vPulse || vTemp || vSpo2 || vWeight || vHeight || vSugar
+      );
+      if (hasAnyVitals) {
+        await supabase.from("patient_vitals").insert({
+          patient_id: payload.patient.id,
+          visit_id: payload.visit.id,
+          bp_systolic: vSys ? Number(vSys) : null,
+          bp_diastolic: vDia ? Number(vDia) : null,
+          pulse: vPulse ? Number(vPulse) : null,
+          temperature: vTemp ? Number(vTemp) : null,
+          spo2: vSpo2 ? Number(vSpo2) : null,
+          weight_kg: vWeight ? Number(vWeight) : null,
+          height_cm: vHeight ? Number(vHeight) : null,
+          blood_sugar: vSugar ? Number(vSugar) : null,
+        });
+      }
+
+      const allergiesToInsert = [...queuedAllergies];
+      if (algInput.trim()) {
+        allergiesToInsert.push({
+          allergen: algInput.trim(),
+          allergy_type: algType,
+          severity: algSeverity,
+          reaction: algReaction.trim(),
+        });
+      }
+      if (allergiesToInsert.length > 0) {
+        await supabase.from("patient_allergies").insert(
+          allergiesToInsert.map((a) => ({
+            patient_id: payload.patient.id,
+            allergen: a.allergen,
+            allergy_type: a.allergy_type,
+            severity: a.severity,
+            reaction: a.reaction,
+            is_active: true,
+          }))
+        );
+      }
+
       setResult(payload);
       toast.success(`Registered #${payload.patient.ref_no} — Bill ${payload.bill.bill_number} ready`);
       router.refresh();
@@ -626,6 +705,180 @@ export function NewPatientForm({
               ))}
             </div>
           </CardContent>
+        </Card>
+
+        {/* Optional Initial Vitals & Known Allergies */}
+        <Card>
+          <button
+            type="button"
+            onClick={() => setVitalsExpanded((v) => !v)}
+            aria-expanded={vitalsExpanded}
+            className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-muted/25 transition-colors cursor-pointer"
+          >
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <Activity className="h-4 w-4 text-brand-teal" />
+                Vitals &amp; Allergies (Optional)
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Record BP, Pulse, Temp, SpO2, Weight, Sugar &amp; drug/food allergies right at check-in.
+              </p>
+            </div>
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                vitalsExpanded && "rotate-180 text-brand-teal"
+              )}
+            />
+          </button>
+
+          {vitalsExpanded && (
+            <CardContent className="border-t border-border p-4 sm:p-5 space-y-5">
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold text-foreground">Vital Signs</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">BP Systolic</Label>
+                    <Input type="number" value={vSys} onChange={(e) => setVSys(e.target.value)} placeholder="120" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">BP Diastolic</Label>
+                    <Input type="number" value={vDia} onChange={(e) => setVDia(e.target.value)} placeholder="80" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Pulse (/min)</Label>
+                    <Input type="number" value={vPulse} onChange={(e) => setVPulse(e.target.value)} placeholder="76" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Temp (°F)</Label>
+                    <Input type="number" step="0.1" value={vTemp} onChange={(e) => setVTemp(e.target.value)} placeholder="98.6" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">SpO2 (%)</Label>
+                    <Input type="number" value={vSpo2} onChange={(e) => setVSpo2(e.target.value)} placeholder="98" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Weight (kg)</Label>
+                    <Input type="number" step="0.1" value={vWeight} onChange={(e) => setVWeight(e.target.value)} placeholder="65" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Height (cm)</Label>
+                    <Input type="number" step="0.5" value={vHeight} onChange={(e) => setVHeight(e.target.value)} placeholder="168" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Sugar (mg/dL)</Label>
+                    <Input type="number" value={vSugar} onChange={(e) => setVSugar(e.target.value)} placeholder="110" />
+                  </div>
+                </div>
+              </div>
+
+              <Separator />
+
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <ShieldAlert className="h-3.5 w-3.5 text-brand-orange" />
+                    Known Allergies
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {["Penicillin", "Sulfa drugs", "NSAIDs", "Seafood"].map((quickAlg) => (
+                      <button
+                        key={quickAlg}
+                        type="button"
+                        onClick={() => {
+                          if (queuedAllergies.some((x) => x.allergen.toLowerCase() === quickAlg.toLowerCase())) return;
+                          setQueuedAllergies((prev) => [
+                            ...prev,
+                            { allergen: quickAlg, allergy_type: quickAlg === "Seafood" ? "food" : "drug", severity: "moderate", reaction: "" },
+                          ]);
+                        }}
+                        className="rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                      >
+                        + {quickAlg}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {queuedAllergies.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {queuedAllergies.map((a, idx) => (
+                      <span
+                        key={`${a.allergen}-${idx}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-destructive/30 bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive"
+                      >
+                        {a.allergen} ({a.severity})
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setQueuedAllergies((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          aria-label="Remove allergy"
+                          className="cursor-pointer opacity-75 hover:opacity-100"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid gap-2.5 sm:grid-cols-[1.5fr_1fr_1fr_auto] items-end">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Allergen Name</Label>
+                    <Input
+                      value={algInput}
+                      onChange={(e) => setAlgInput(e.target.value)}
+                      placeholder="e.g. Amoxicillin, Dust"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Type</Label>
+                    <Select value={algType} onChange={(e) => setAlgType(e.target.value as typeof algType)}>
+                      <option value="drug">Drug</option>
+                      <option value="food">Food</option>
+                      <option value="environmental">Environmental</option>
+                      <option value="other">Other</option>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Severity</Label>
+                    <Select value={algSeverity} onChange={(e) => setAlgSeverity(e.target.value as typeof algSeverity)}>
+                      <option value="mild">Mild</option>
+                      <option value="moderate">Moderate</option>
+                      <option value="severe">Severe</option>
+                    </Select>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      if (!algInput.trim()) return;
+                      setQueuedAllergies((prev) => [
+                        ...prev,
+                        {
+                          allergen: algInput.trim(),
+                          allergy_type: algType,
+                          severity: algSeverity,
+                          reaction: algReaction.trim(),
+                        },
+                      ]);
+                      setAlgInput("");
+                      setAlgReaction("");
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add
+                  </Button>
+                </div>
+                <Input
+                  value={algReaction}
+                  onChange={(e) => setAlgReaction(e.target.value)}
+                  placeholder="Reaction notes (optional, e.g. skin rash, hives)"
+                  className="text-xs"
+                />
+              </div>
+            </CardContent>
+          )}
         </Card>
 
         {/* Consultant Doctor Cards */}

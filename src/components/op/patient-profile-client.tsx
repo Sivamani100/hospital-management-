@@ -192,6 +192,14 @@ export function PatientProfileClient({
   const [visitPayMethod, setVisitPayMethod] = React.useState<"cash" | "upi" | "card">("cash");
   const [creatingVisit, setCreatingVisit] = React.useState(false);
 
+  // Optional initial vitals when creating a repeat visit
+  const [rvSys, setRvSys] = React.useState("");
+  const [rvDia, setRvDia] = React.useState("");
+  const [rvPulse, setRvPulse] = React.useState("");
+  const [rvTemp, setRvTemp] = React.useState("");
+  const [rvSpo2, setRvSpo2] = React.useState("");
+  const [rvWeight, setRvWeight] = React.useState("");
+
   // IP dialog (strict Ward + Bed selection dropdowns, zero free typing)
   const firstWardWithBeds = wards.find((w) => w.beds.some((b) => b.status === "available")) ?? wards[0] ?? null;
   const [ipDialogOpen, setIpDialogOpen] = React.useState(false);
@@ -363,10 +371,28 @@ export function PatientProfileClient({
         p_payment_status: visitPayStatus,
       });
       if (error) { toast.error(error.message); return; }
-      const res = data as unknown as { bill: { bill_number: string }; visit: { token_no: number } };
+      const res = data as unknown as { bill: { bill_number: string }; visit: { id: string; token_no: number } };
+      if (res?.visit?.id && (rvSys || rvDia || rvPulse || rvTemp || rvSpo2 || rvWeight)) {
+        await supabase.from("patient_vitals").insert({
+          patient_id: patient.id,
+          visit_id: res.visit.id,
+          bp_systolic: rvSys ? Number(rvSys) : null,
+          bp_diastolic: rvDia ? Number(rvDia) : null,
+          pulse: rvPulse ? Number(rvPulse) : null,
+          temperature: rvTemp ? Number(rvTemp) : null,
+          spo2: rvSpo2 ? Number(rvSpo2) : null,
+          weight_kg: rvWeight ? Number(rvWeight) : null,
+        });
+      }
       toast.success(`New visit created — MR No #MR-${res.visit.token_no} · Bill ${res.bill.bill_number}`);
       setVisitDialogOpen(false);
       setVisitComplaint("");
+      setRvSys("");
+      setRvDia("");
+      setRvPulse("");
+      setRvTemp("");
+      setRvSpo2("");
+      setRvWeight("");
       router.refresh();
     } finally {
       setCreatingVisit(false);
@@ -639,13 +665,11 @@ export function PatientProfileClient({
                 <FileDown className="h-3.5 w-3.5" /> Full Case PDF
               </Link>
             </Button>
-            {activeAllergies.length === 0 && (
-              <Button size="sm" variant="ghost" onClick={() => setAllergyOpen(true)}>
-                <ShieldAlert className="h-3.5 w-3.5" /> Allergy
-              </Button>
-            )}
+            <Button size="sm" variant="outline" onClick={() => setAllergyOpen(true)}>
+              <ShieldAlert className="h-3.5 w-3.5 text-brand-orange" /> + Allergy
+            </Button>
             <Button size="sm" variant="outline" onClick={() => setVitalsOpen(true)}>
-              <Activity className="h-3.5 w-3.5" /> Vitals
+              <Activity className="h-3.5 w-3.5 text-brand-teal" /> + Vitals
             </Button>
             {latestVisit && (
               <Button asChild variant="outline" size="sm">
@@ -970,8 +994,48 @@ export function PatientProfileClient({
           )}
         </TabsContent>
 
-        {/* VITALS HISTORY */}
+        {/* VITALS & ALLERGIES HISTORY */}
         <TabsContent value="vitals" className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2.5">
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <ShieldAlert className="h-4 w-4 text-brand-orange" />
+                Patient Allergies ({activeAllergies.length})
+              </CardTitle>
+              <Button size="sm" variant="outline" onClick={() => setAllergyOpen(true)}>
+                <Plus className="h-3.5 w-3.5" /> Flag Allergy
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {activeAllergies.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No active allergies recorded for this patient.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {activeAllergies.map((a) => (
+                    <span
+                      key={a.id}
+                      className="inline-flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-xs"
+                    >
+                      <span className="font-semibold text-foreground">{a.allergen}</span>
+                      <Badge variant={a.severity === "severe" ? "destructive" : "orange"} className="text-[10px] capitalize">
+                        {a.severity} · {a.allergy_type}
+                      </Badge>
+                      {a.reaction && <span className="text-muted-foreground">({a.reaction})</span>}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveAllergy(a.id)}
+                        className="text-muted-foreground hover:text-destructive cursor-pointer"
+                        aria-label="Remove allergy"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           <div className="flex justify-end">
             <Button size="sm" onClick={() => setVitalsOpen(true)}><Plus className="h-3.5 w-3.5" /> Record Vitals</Button>
           </div>
@@ -1236,6 +1300,17 @@ export function PatientProfileClient({
               </Select>
             </div>
             <div className="space-y-1.5"><Label>Chief Complaint</Label><Textarea value={visitComplaint} onChange={(e) => setVisitComplaint(e.target.value)} /></div>
+            <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+              <p className="text-xs font-semibold text-foreground">Visit Vitals (optional)</p>
+              <div className="grid grid-cols-3 gap-2">
+                <Input type="number" value={rvSys} onChange={(e) => setRvSys(e.target.value)} placeholder="BP Sys (120)" className="h-8 text-xs bg-card" />
+                <Input type="number" value={rvDia} onChange={(e) => setRvDia(e.target.value)} placeholder="BP Dia (80)" className="h-8 text-xs bg-card" />
+                <Input type="number" value={rvPulse} onChange={(e) => setRvPulse(e.target.value)} placeholder="Pulse (76)" className="h-8 text-xs bg-card" />
+                <Input type="number" step="0.1" value={rvTemp} onChange={(e) => setRvTemp(e.target.value)} placeholder="Temp °F" className="h-8 text-xs bg-card" />
+                <Input type="number" value={rvSpo2} onChange={(e) => setRvSpo2(e.target.value)} placeholder="SpO2 %" className="h-8 text-xs bg-card" />
+                <Input type="number" step="0.1" value={rvWeight} onChange={(e) => setRvWeight(e.target.value)} placeholder="Wt kg" className="h-8 text-xs bg-card" />
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5"><Label>Status</Label><Select value={visitPayStatus} onChange={(e) => setVisitPayStatus(e.target.value as "paid" | "pending")}><option value="paid">Paid</option><option value="pending">Pending</option></Select></div>
               <div className="space-y-1.5"><Label>Method</Label><Select value={visitPayMethod} disabled={visitPayStatus === "pending"} onChange={(e) => setVisitPayMethod(e.target.value as "cash" | "upi" | "card")}><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option></Select></div>

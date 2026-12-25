@@ -434,9 +434,21 @@ export function DoctorQueueClient({
                         Print
                       </Link>
                     </Button>
-                    <Button asChild size="sm">
+                    <Button
+                      asChild
+                      size="sm"
+                      variant={
+                        latestRx && (latestRx.status === "active" || latestRx.status === "dispensed")
+                          ? "outline"
+                          : "default"
+                      }
+                    >
                       <Link href={`/doctor/consult/${v.id}`}>
-                        {latestRx ? "Edit Rx" : "Consult"}
+                        {latestRx
+                          ? latestRx.status === "draft"
+                            ? "Continue Draft"
+                            : "View Rx"
+                          : "Consult"}
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </Button>
