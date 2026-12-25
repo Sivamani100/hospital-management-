@@ -6,9 +6,12 @@ import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   FlaskConical,
+  Loader2,
+  RotateCcw,
   Search,
   Upload,
 } from "lucide-react";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -49,6 +52,26 @@ export function LabQueueClient({
   const { lang } = usePrefs();
   const [query, setQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("active");
+  const [reopeningId, setReopeningId] = React.useState<string | null>(null);
+
+  const handleReopenOrder = async (orderId: string) => {
+    setReopeningId(orderId);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("reopen_lab_order", {
+        p_lab_order_id: orderId,
+        p_reason: "Reopened from Lab Queue",
+      });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success("Lab order reopened — moved back to active queue");
+      router.refresh();
+    } finally {
+      setReopeningId(null);
+    }
+  };
 
   // Realtime sync whenever OP sends a new lab order!
   React.useEffect(() => {
@@ -208,11 +231,29 @@ export function LabQueueClient({
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1">
                     <PaymentStatusBadge status={o.payment_status} />
-                    <Button asChild size="sm" variant={o.status === "completed" ? "outline" : "default"}>
-                      <Link href={`/lab/orders/${o.id}`}>
-                        {o.status === "completed" ? "View / Upload" : "Process"}
-                      </Link>
-                    </Button>
+                    <div className="flex items-center gap-1.5">
+                      {o.status === "completed" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={reopeningId === o.id}
+                          onClick={() => handleReopenOrder(o.id)}
+                          title="Reopen mistakenly completed order"
+                        >
+                          {reopeningId === o.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          )}
+                          Reopen
+                        </Button>
+                      )}
+                      <Button asChild size="sm" variant={o.status === "completed" ? "outline" : "default"}>
+                        <Link href={`/lab/orders/${o.id}`}>
+                          {o.status === "completed" ? "View / Upload" : "Process"}
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
                 </li>
               ))}
@@ -260,11 +301,29 @@ export function LabQueueClient({
                         {o.lab_reports.length} uploaded
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button asChild size="sm" variant={o.status === "completed" ? "outline" : "default"}>
-                          <Link href={`/lab/orders/${o.id}`}>
-                            {o.status === "completed" ? (<>View / Upload<ArrowUpRight className="h-3.5 w-3.5" /></>) : (<><Upload className="h-3.5 w-3.5" />Process</>)}
-                          </Link>
-                        </Button>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {o.status === "completed" && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={reopeningId === o.id}
+                              onClick={() => handleReopenOrder(o.id)}
+                              title="Clicked Completed by mistake? Reopen order"
+                            >
+                              {reopeningId === o.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <RotateCcw className="h-3.5 w-3.5" />
+                              )}
+                              Reopen
+                            </Button>
+                          )}
+                          <Button asChild size="sm" variant={o.status === "completed" ? "outline" : "default"}>
+                            <Link href={`/lab/orders/${o.id}`}>
+                              {o.status === "completed" ? (<>View / Upload<ArrowUpRight className="h-3.5 w-3.5" /></>) : (<><Upload className="h-3.5 w-3.5" />Process</>)}
+                            </Link>
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

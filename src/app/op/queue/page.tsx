@@ -30,7 +30,7 @@ export default async function OpQueuePage({
       .order("token_no", { ascending: true }),
     supabase
       .from("doctors")
-      .select("id, name")
+      .select("id, name, specialization, consultation_fee")
       .eq("is_active", true)
       .order("sort_order", { ascending: true }),
   ]);

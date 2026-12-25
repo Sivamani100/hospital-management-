@@ -20,6 +20,7 @@ import {
   Pill,
   Plus,
   Printer,
+  RotateCcw,
   Save,
   Search,
   Send,
@@ -288,7 +289,28 @@ export function DoctorConsultClient({
   );
 
   const [savingMode, setSavingMode] = React.useState<"draft" | "active" | null>(null);
+  const [reopeningVisit, setReopeningVisit] = React.useState(false);
   const [amendMode, setAmendMode] = React.useState(false);
+
+  const handleReopenVisit = async () => {
+    setReopeningVisit(true);
+    try {
+      const supabase = createClient();
+      const targetStatus = labReports.length > 0 ? "reports_ready" : "registered";
+      const { error } = await supabase
+        .from("visits")
+        .update({ status: targetStatus })
+        .eq("id", visit.id);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success("Visit reopened — patient is back in your active queue");
+      router.refresh();
+    } finally {
+      setReopeningVisit(false);
+    }
+  };
 
   // FAQ-style open/close accordion for right-side visits list
   const [openVisitIds, setOpenVisitIds] = React.useState<Record<string, boolean>>(() => {
@@ -797,6 +819,22 @@ export function DoctorConsultClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {visit.status === "completed" && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={reopeningVisit}
+                  onClick={handleReopenVisit}
+                  title="Clicked Complete Visit by mistake? Reopen consultation"
+                >
+                  {reopeningVisit ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RotateCcw className="h-3.5 w-3.5 text-brand-orange" />
+                  )}
+                  Reopen Visit
+                </Button>
+              )}
               <Button size="sm" variant="outline" onClick={() => setVitalsOpen(true)}>
                 <Activity className="h-3.5 w-3.5 text-brand-teal" />
                 Vitals

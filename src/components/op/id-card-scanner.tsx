@@ -6,9 +6,11 @@ import {
   Camera,
   CheckCircle2,
   CreditCard,
+  Eye,
   Loader2,
   RotateCcw,
   ScanLine,
+  Sparkles,
   Upload,
   X,
 } from "lucide-react";
@@ -21,19 +23,48 @@ import {
   type ParsedIdData,
 } from "@/lib/id-card-parser";
 
-function preprocessToCanvas(img: HTMLImageElement): HTMLCanvasElement {
-  const maxDim = 1600;
-  const scale = Math.max(1, Math.min(2, maxDim / Math.max(img.naturalWidth || 800, img.naturalHeight || 600)));
-  const w = Math.max(1, Math.round((img.naturalWidth || 800) * scale));
-  const h = Math.max(1, Math.round((img.naturalHeight || 600) * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.drawImage(img, 0, 0, w, h);
+function createCanvasPair(img: HTMLImageElement): {
+  colorCanvas: HTMLCanvasElement;
+  ocrCanvas: HTMLCanvasElement;
+} {
+  const maxDim = 1800;
+  const srcW = img.naturalWidth || 900;
+  const srcH = img.naturalHeight || 600;
+  const scale = Math.max(1, Math.min(2.2, maxDim / Math.max(srcW, srcH)));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
+
+  const colorCanvas = document.createElement("canvas");
+  colorCanvas.width = w;
+  colorCanvas.height = h;
+  const colorCtx = colorCanvas.getContext("2d");
+  if (colorCtx) colorCtx.drawImage(img, 0, 0, w, h);
+
+  // High-contrast grayscale improves Tesseract accuracy dramatically on colored Aadhaar/PAN/Voter cards
+  const ocrCanvas = document.createElement("canvas");
+  ocrCanvas.width = w;
+  ocrCanvas.height = h;
+  const ocrCtx = ocrCanvas.getContext("2d");
+  if (ocrCtx) {
+    ocrCtx.filter = "grayscale(100%) contrast(1.42) brightness(1.06)";
+    ocrCtx.drawImage(img, 0, 0, w, h);
+    ocrCtx.filter = "none";
   }
-  return canvas;
+
+  return { colorCanvas, ocrCanvas };
+}
+
+function rotateCanvas90(source: HTMLCanvasElement): HTMLCanvasElement {
+  const rot = document.createElement("canvas");
+  rot.width = source.height;
+  rot.height = source.width;
+  const ctx = rot.getContext("2d");
+  if (ctx) {
+    ctx.translate(rot.width / 2, rot.height / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(source, -source.width / 2, -source.height / 2);
+  }
+  return rot;
 }
 
 async function decodeQrFromCanvas(canvas: HTMLCanvasElement): Promise<string | null> {
@@ -68,6 +99,14 @@ function loadImageFromSource(src: string): Promise<HTMLImageElement> {
   });
 }
 
+const SOURCE_LABELS: Record<ParsedIdData["source"], string> = {
+  qr: "QR Verified",
+  "qr+ocr": "QR + Sarvam AI",
+  sarvam_ai: "Sarvam AI + OCR",
+  sarvam_vision: "Sarvam Vision",
+  ocr: "Smart OCR",
+};
+
 export function IdCardScanner({
   onExtracted,
   onReset,
@@ -75,7 +114,8 @@ export function IdCardScanner({
   onExtracted: (data: ParsedIdData) => void;
   onReset?: () => void;
 }) {
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const uploadInputRef = React.useRef<HTMLInputElement>(null);
+  const cameraInputRef = React.useRef<HTMLInputElement>(null);
   const backFileInputRef = React.useRef<HTMLInputElement>(null);
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
@@ -86,6 +126,7 @@ export function IdCardScanner({
   const [cameraOpen, setCameraOpen] = React.useState(false);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [extracted, setExtracted] = React.useState<ParsedIdData | null>(null);
+  const [showRawText, setShowRawText] = React.useState(false);
 
   const stopCamera = React.useCallback(() => {
     if (streamRef.current) {
@@ -103,61 +144,25 @@ export function IdCardScanner({
     };
   }, []);
 
-  const processCanvas = async (canvas: HTMLCanvasElement, side: "front" | "back") => {
-    setScanning(true);
-    setProgress(15);
-    setStatusText("Checking QR / barcode...");
-
-    try {
-      // 1. Try QR decode first
-      const qrRaw = await decodeQrFromCanvas(canvas);
-      const qrParsed = qrRaw ? parseIdQrPayload(qrRaw) : null;
-
-      setProgress(35);
-      setStatusText(qrParsed ? "QR decoded! Verifying text..." : "Reading ID card text (OCR)...");
-
-      // 2. Run OCR with tesseract.js (skip heavy OCR only if QR already gave complete name + age + address)
-      let ocrParsed: ParsedIdData | null = null;
-      if (!qrParsed || !qrParsed.name || !qrParsed.address) {
-        const { createWorker } = await import("tesseract.js");
-        const worker = await createWorker("eng", undefined, {
-          logger: (m) => {
-            if (m.status === "recognizing text" && typeof m.progress === "number") {
-              setProgress(Math.min(96, 35 + Math.round(m.progress * 60)));
-            }
-          },
-        });
-        try {
-          const {
-            data: { text },
-          } = await worker.recognize(canvas);
-          ocrParsed = parseIdOcrText(text);
-        } finally {
-          await worker.terminate();
-        }
-      }
-
-      setProgress(100);
-
-      // Merge QR + OCR (or merge front + back side cleanly)
+  const finalizeParsed = React.useCallback(
+    (incoming: ParsedIdData, side: "front" | "back") => {
       const merged: ParsedIdData = {
-        idType: qrParsed?.idType ?? ocrParsed?.idType ?? extracted?.idType ?? "govt_id",
-        idLabel: qrParsed?.idLabel ?? ocrParsed?.idLabel ?? extracted?.idLabel ?? "Govt ID Card",
-        idNumberMasked:
-          qrParsed?.idNumberMasked || ocrParsed?.idNumberMasked || extracted?.idNumberMasked || "",
+        idType: incoming.idType || extracted?.idType || "govt_id",
+        idLabel: incoming.idLabel || extracted?.idLabel || "Govt ID Card",
+        idNumberMasked: incoming.idNumberMasked || extracted?.idNumberMasked || "",
         name:
           side === "back" && extracted?.name
             ? extracted.name
-            : qrParsed?.name || ocrParsed?.name || extracted?.name || "",
-        age: qrParsed?.age || ocrParsed?.age || extracted?.age || "",
-        gender: qrParsed?.gender || ocrParsed?.gender || extracted?.gender || "",
-        phone: qrParsed?.phone || ocrParsed?.phone || extracted?.phone || "",
+            : incoming.name || extracted?.name || "",
+        age: incoming.age || extracted?.age || "",
+        gender: incoming.gender || extracted?.gender || "",
+        phone: incoming.phone || extracted?.phone || "",
         address:
           side === "back"
-            ? ocrParsed?.address || qrParsed?.address || extracted?.address || ""
-            : qrParsed?.address || ocrParsed?.address || extracted?.address || "",
-        source: qrParsed && ocrParsed ? "qr+ocr" : qrParsed ? "qr" : "ocr",
-        rawText: ocrParsed?.rawText || qrParsed?.rawText || "",
+            ? incoming.address || extracted?.address || ""
+            : incoming.address || extracted?.address || "",
+        source: incoming.source,
+        rawText: incoming.rawText || extracted?.rawText || "",
       };
 
       setExtracted(merged);
@@ -174,10 +179,139 @@ export function IdCardScanner({
       if (filledFields.length > 0) {
         toast.success(`${merged.idLabel} scanned — filled: ${filledFields.join(", ")}`);
       } else {
-        toast.warning("Card image scanned, but text was unclear. Please verify or enter manually.");
+        toast.warning(
+          "Could not read fields clearly from this image. Try scanning the Aadhaar QR side or enter details below."
+        );
       }
+    },
+    [extracted, onExtracted]
+  );
+
+  const processInputs = async ({
+    colorCanvas,
+    ocrCanvas,
+    rawFile,
+    side,
+  }: {
+    colorCanvas?: HTMLCanvasElement;
+    ocrCanvas?: HTMLCanvasElement;
+    rawFile?: File;
+    side: "front" | "back";
+  }) => {
+    setScanning(true);
+    setProgress(12);
+    setStatusText("Checking Aadhaar / Health QR code...");
+
+    try {
+      // 1. Decode QR if image canvas exists (catches XML, JSON & numeric UIDAI Secure QR v2)
+      let qrRaw = "";
+      if (colorCanvas) {
+        qrRaw = (await decodeQrFromCanvas(colorCanvas)) ?? "";
+        if (!qrRaw && ocrCanvas) {
+          qrRaw = (await decodeQrFromCanvas(ocrCanvas)) ?? "";
+        }
+      }
+
+      const localQr = qrRaw ? parseIdQrPayload(qrRaw) : null;
+      const isNumericSecureQr = /^\d{80,}$/.test(qrRaw.trim());
+
+      // 2. Run browser OCR on preprocessed grayscale+contrast image (unless QR already complete or file is PDF)
+      let ocrText = "";
+      const isPdf =
+        Boolean(rawFile) &&
+        (rawFile?.type === "application/pdf" || /\.pdf$/i.test(rawFile?.name ?? ""));
+
+      if (ocrCanvas && !isPdf && !localQr?.name && !isNumericSecureQr) {
+        setProgress(28);
+        setStatusText("Reading text from ID card...");
+        const { createWorker } = await import("tesseract.js");
+        const worker = await createWorker("eng", undefined, {
+          logger: (m) => {
+            if (m.status === "recognizing text" && typeof m.progress === "number") {
+              setProgress(Math.min(75, 28 + Math.round(m.progress * 47)));
+            }
+          },
+        });
+        try {
+          const firstPass = await worker.recognize(ocrCanvas);
+          ocrText = firstPass.data.text ?? "";
+
+          // Retry 90° rotation if card photo was rotated sideways and returned minimal text
+          if (ocrText.replace(/\s+/g, "").length < 22) {
+            setStatusText("Retrying rotated ID orientation...");
+            const rotated = rotateCanvas90(ocrCanvas);
+            const secondPass = await worker.recognize(rotated);
+            if ((secondPass.data.text ?? "").length > ocrText.length) {
+              ocrText = secondPass.data.text ?? "";
+            }
+          }
+        } finally {
+          await worker.terminate();
+        }
+      }
+
+      // 3. Call Sarvam AI + Secure QR backend (/api/op/parse-id)
+      setProgress(84);
+      setStatusText(
+        isPdf
+          ? "Reading PDF via Sarvam Vision..."
+          : isNumericSecureQr
+            ? "Decoding UIDAI Secure Aadhaar QR..."
+            : "Extracting fields with Sarvam AI..."
+      );
+
+      let serverResult: ParsedIdData | null = null;
+      try {
+        const shouldSendFile =
+          Boolean(rawFile) &&
+          (isPdf || (!qrRaw && ocrText.replace(/\s+/g, "").length < 25));
+
+        let res: Response;
+        if (shouldSendFile && rawFile) {
+          const form = new FormData();
+          form.append("qrRaw", qrRaw);
+          form.append("ocrText", ocrText);
+          form.append("file", rawFile, rawFile.name);
+          res = await fetch("/api/op/parse-id", { method: "POST", body: form });
+        } else {
+          res = await fetch("/api/op/parse-id", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ qrRaw, ocrText }),
+          });
+        }
+
+        if (res.ok) {
+          serverResult = (await res.json()) as ParsedIdData;
+        }
+      } catch {
+        // Transparently fall back to local parser below
+      }
+
+      setProgress(100);
+
+      if (serverResult) {
+        finalizeParsed(serverResult, side);
+        return;
+      }
+
+      // Fallback if network offline
+      const localOcr = ocrText ? parseIdOcrText(ocrText) : null;
+      const fallback: ParsedIdData = {
+        idType: localQr?.idType ?? localOcr?.idType ?? "govt_id",
+        idLabel: localQr?.idLabel ?? localOcr?.idLabel ?? "Govt ID Card",
+        idNumberMasked: localQr?.idNumberMasked || localOcr?.idNumberMasked || "",
+        name: localQr?.name || localOcr?.name || "",
+        age: localQr?.age || localOcr?.age || "",
+        gender: localQr?.gender || localOcr?.gender || "",
+        phone: localQr?.phone || localOcr?.phone || "",
+        address: localQr?.address || localOcr?.address || "",
+        source: localQr && localOcr ? "qr+ocr" : localQr ? "qr" : "ocr",
+        rawText: ocrText || localQr?.rawText || "",
+      };
+      finalizeParsed(fallback, side);
     } catch {
-      toast.error("Could not scan ID card image. Try a brighter, clearer photo or enter manually.");
+      toast.error("Could not scan ID proof. Try a clearer photo or enter details below.");
     } finally {
       setScanning(false);
       setStatusText("");
@@ -191,60 +325,103 @@ export function IdCardScanner({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please select a JPG, PNG, or WebP photo of the ID card.");
+
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    const isImage =
+      file.type.startsWith("image/") || /\.(png|jpe?g|webp|heic)$/i.test(file.name);
+
+    if (!isImage && !isPdf) {
+      toast.error("Please select an ID image (JPG, PNG, WebP) or PDF (e-Aadhaar / DigiLocker).");
       return;
     }
 
-    const url = URL.createObjectURL(file);
-    if (side === "front") setPreviewUrl(url);
+    if (isPdf) {
+      if (side === "front") setPreviewUrl(null);
+      await processInputs({ rawFile: file, side });
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
     try {
-      const img = await loadImageFromSource(url);
-      const canvas = preprocessToCanvas(img);
-      await processCanvas(canvas, side);
+      const img = await loadImageFromSource(objectUrl);
+      const { colorCanvas, ocrCanvas } = createCanvasPair(img);
+      if (side === "front") {
+        setPreviewUrl(colorCanvas.toDataURL("image/jpeg", 0.85));
+      }
+      await processInputs({ colorCanvas, ocrCanvas, rawFile: file, side });
     } catch {
       toast.error("Failed to open image file.");
+    } finally {
+      URL.revokeObjectURL(objectUrl);
     }
   };
 
   const handleOpenCamera = async () => {
     if (!navigator.mediaDevices?.getUserMedia) {
-      toast.error("Camera API unavailable in this browser. Use Upload Photo instead.");
+      cameraInputRef.current?.click();
       return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: "environment", width: { ideal: 1600 }, height: { ideal: 1200 } },
+        audio: false,
       });
       streamRef.current = stream;
       setCameraOpen(true);
-      setTimeout(() => {
+      requestAnimationFrame(() => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           void videoRef.current.play();
         }
-      }, 60);
+      });
     } catch {
-      toast.error("Camera permission denied or unavailable. Please upload a photo instead.");
+      cameraInputRef.current?.click();
     }
   };
 
-  const handleCaptureCamera = async () => {
+  const handleCaptureCamera = () => {
     const video = videoRef.current;
-    if (!video) return;
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
-    const ctx = canvas.getContext("2d");
-    if (ctx) ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    setPreviewUrl(canvas.toDataURL("image/jpeg", 0.9));
+    if (!video || !video.videoWidth) return;
+
+    const rawCanvas = document.createElement("canvas");
+    rawCanvas.width = video.videoWidth;
+    rawCanvas.height = video.videoHeight;
+    const rawCtx = rawCanvas.getContext("2d");
+    if (!rawCtx) return;
+    rawCtx.drawImage(video, 0, 0, rawCanvas.width, rawCanvas.height);
+
+    const previewDataUrl = rawCanvas.toDataURL("image/jpeg", 0.9);
+    setPreviewUrl(previewDataUrl);
     stopCamera();
-    await processCanvas(canvas, "front");
+
+    rawCanvas.toBlob(
+      async (blob) => {
+        if (!blob) return;
+        const capturedFile = new File([blob], `id-proof-${Date.now()}.jpg`, {
+          type: "image/jpeg",
+        });
+        try {
+          const img = await loadImageFromSource(previewDataUrl);
+          const { colorCanvas, ocrCanvas } = createCanvasPair(img);
+          await processInputs({
+            colorCanvas,
+            ocrCanvas,
+            rawFile: capturedFile,
+            side: "front",
+          });
+        } catch {
+          toast.error("Failed to process captured ID photo.");
+        }
+      },
+      "image/jpeg",
+      0.9
+    );
   };
 
   const handleClearScan = () => {
     setExtracted(null);
     setPreviewUrl(null);
+    setShowRawText(false);
     setProgress(0);
     stopCamera();
     onReset?.();
@@ -258,11 +435,17 @@ export function IdCardScanner({
             <ScanLine className="h-4 w-4" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-foreground">
-              Scan Govt ID Card (Auto-Fill Patient Details)
+            <p className="text-sm font-semibold text-foreground flex flex-wrap items-center gap-1.5">
+              Scan Govt ID Proof (Auto-Fill Patient Details)
+              <Badge
+                variant="outline"
+                className="text-[10px] border-brand-teal/30 bg-card text-brand-teal"
+              >
+                <Sparkles className="h-2.5 w-2.5 mr-1" /> QR + Sarvam AI
+              </Badge>
             </p>
             <p className="text-xs text-muted-foreground">
-              Supports Aadhaar (QR + Photo), Voter ID, PAN, Driving Licence &amp; ABHA Health Card.
+              Supports Aadhaar (Secure QR, Photo &amp; e-Aadhaar PDF), Voter ID, PAN, Driving Licence &amp; ABHA.
             </p>
           </div>
         </div>
@@ -301,34 +484,52 @@ export function IdCardScanner({
         </div>
       )}
 
-      {/* Action Buttons */}
+      {/* Action Buttons — separate gallery/PDF upload from camera */}
       {!cameraOpen && (
         <div className="flex flex-wrap gap-2">
           <input
-            ref={fileInputRef}
+            ref={uploadInputRef}
+            type="file"
+            accept="image/*,application/pdf"
+            className="hidden"
+            onChange={(e) => void handleFileChange(e, "front")}
+          />
+          <input
+            ref={cameraInputRef}
             type="file"
             accept="image/*"
             capture="environment"
             className="hidden"
-            onChange={(e) => handleFileChange(e, "front")}
+            onChange={(e) => void handleFileChange(e, "front")}
           />
           <input
             ref={backFileInputRef}
             type="file"
-            accept="image/*"
-            capture="environment"
+            accept="image/*,application/pdf"
             className="hidden"
-            onChange={(e) => handleFileChange(e, "back")}
+            onChange={(e) => void handleFileChange(e, "back")}
           />
 
           <Button
             type="button"
             size="sm"
             disabled={scanning}
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => uploadInputRef.current?.click()}
           >
             {scanning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-            Upload / Take Card Photo
+            Upload Card Photo / PDF
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={scanning}
+            onClick={() => cameraInputRef.current?.click()}
+            className="bg-card"
+          >
+            <Camera className="h-3.5 w-3.5" />
+            Take Photo
           </Button>
 
           <Button
@@ -337,9 +538,10 @@ export function IdCardScanner({
             variant="outline"
             disabled={scanning}
             onClick={handleOpenCamera}
+            className="bg-card"
           >
-            <Camera className="h-3.5 w-3.5" />
-            Live Camera Scan
+            <ScanLine className="h-3.5 w-3.5 text-brand-teal" />
+            Live Scanner
           </Button>
 
           {extracted && (
@@ -349,8 +551,9 @@ export function IdCardScanner({
               variant="outline"
               disabled={scanning}
               onClick={() => backFileInputRef.current?.click()}
+              className="bg-card"
             >
-              <CreditCard className="h-3.5 w-3.5" />
+              <CreditCard className="h-3.5 w-3.5 text-brand-orange" />
               Scan Back Side (Address)
             </Button>
           )}
@@ -375,37 +578,66 @@ export function IdCardScanner({
 
       {/* Extracted Preview Summary */}
       {extracted && !scanning && (
-        <div className="rounded-lg border border-brand-teal/25 bg-card p-3.5 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
-              <span className="text-xs font-semibold text-foreground">
-                {extracted.idLabel}
-                {extracted.idNumberMasked ? ` · ${extracted.idNumberMasked}` : ""}
-              </span>
+        <div className="rounded-lg border border-brand-teal/25 bg-card p-3.5 space-y-2.5">
+          <div className="flex items-start gap-3">
+            {previewUrl && (
+              <img
+                src={previewUrl}
+                alt="Scanned ID card"
+                className="h-14 w-20 shrink-0 rounded border border-border object-cover"
+              />
+            )}
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-brand-teal shrink-0" />
+                  <span className="text-xs font-semibold text-foreground">
+                    {extracted.idLabel}
+                    {extracted.idNumberMasked ? ` · ${extracted.idNumberMasked}` : ""}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="outline" className="text-[10px]">
+                    {SOURCE_LABELS[extracted.source] ?? extracted.source}
+                  </Badge>
+                  {extracted.rawText && (
+                    <button
+                      type="button"
+                      onClick={() => setShowRawText((s) => !s)}
+                      className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      <Eye className="h-3 w-3" />
+                      {showRawText ? "Hide Text" : "Raw Text"}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="grid gap-1 text-xs sm:grid-cols-2 text-muted-foreground">
+                <p>
+                  Name: <strong className="text-foreground">{extracted.name || "Not detected"}</strong>
+                </p>
+                <p>
+                  Age / Gender:{" "}
+                  <strong className="text-foreground">
+                    {extracted.age || "—"} yrs · {extracted.gender || "—"}
+                  </strong>
+                </p>
+                <p>
+                  Phone: <strong className="text-foreground">{extracted.phone || "Enter below"}</strong>
+                </p>
+                <p className="truncate">
+                  Address:{" "}
+                  <strong className="text-foreground">{extracted.address || "Optional"}</strong>
+                </p>
+              </div>
             </div>
-            <Badge variant="outline" className="text-[10px] uppercase">
-              {extracted.source} extracted
-            </Badge>
           </div>
-          <div className="grid gap-1.5 text-xs sm:grid-cols-2 text-muted-foreground">
-            <p>
-              Name: <strong className="text-foreground">{extracted.name || "Not detected"}</strong>
-            </p>
-            <p>
-              Age / Gender:{" "}
-              <strong className="text-foreground">
-                {extracted.age || "—"} yrs · {extracted.gender || "—"}
-              </strong>
-            </p>
-            <p>
-              Phone: <strong className="text-foreground">{extracted.phone || "Enter below"}</strong>
-            </p>
-            <p className="truncate">
-              Address:{" "}
-              <strong className="text-foreground">{extracted.address || "Optional"}</strong>
-            </p>
-          </div>
+
+          {showRawText && extracted.rawText && (
+            <pre className="max-h-28 overflow-auto rounded-md border border-border bg-muted/40 p-2 text-[10px] text-muted-foreground whitespace-pre-wrap">
+              {extracted.rawText}
+            </pre>
+          )}
         </div>
       )}
     </div>

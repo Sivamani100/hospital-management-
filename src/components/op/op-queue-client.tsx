@@ -11,6 +11,8 @@ import {
   FileText,
   ListOrdered,
   Loader2,
+  Pencil,
+  RotateCcw,
   ShieldAlert,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -30,8 +32,15 @@ import {
 } from "@/components/ui/dialog";
 import { RefNoPill, VisitStatusBadge } from "@/components/status-badge";
 import { EmptyState } from "@/components/empty-state";
-import { cn, formatTime } from "@/lib/utils";
+import { cn, formatINR, formatTime } from "@/lib/utils";
 import type { PatientAllergy, PatientVitals } from "@/types/hospital";
+
+export interface QueueDoctorOption {
+  id: string;
+  name: string;
+  specialization?: string;
+  consultation_fee?: number;
+}
 
 export interface QueueVisitRow {
   id: string;
@@ -54,7 +63,7 @@ export function OpQueueClient({
   allergiesByPatient = {},
 }: {
   visits: QueueVisitRow[];
-  doctors: { id: string; name: string }[];
+  doctors: QueueDoctorOption[];
   initialDoctorFilter?: string;
   latestVitalsByPatient?: Record<string, PatientVitals>;
   allergiesByPatient?: Record<string, PatientAllergy[]>;
@@ -62,6 +71,56 @@ export function OpQueueClient({
   const router = useRouter();
   const [doctorFilter, setDoctorFilter] = React.useState(initialDoctorFilter || "all");
   const [busyId, setBusyId] = React.useState<string | null>(null);
+
+  // Edit / Reassign Doctor dialog per queued visit
+  const [editVisitTarget, setEditVisitTarget] = React.useState<QueueVisitRow | null>(null);
+  const [editDoctorId, setEditDoctorId] = React.useState("");
+  const [editComplaint, setEditComplaint] = React.useState("");
+  const [editStatus, setEditStatus] = React.useState("registered");
+  const [editReason, setEditReason] = React.useState("");
+  const [savingEditVisit, setSavingEditVisit] = React.useState(false);
+
+  const openEditVisit = (v: QueueVisitRow) => {
+    setEditVisitTarget(v);
+    setEditDoctorId(v.doctor_id);
+    setEditComplaint(v.chief_complaint ?? "");
+    setEditStatus(v.status);
+    setEditReason("");
+  };
+
+  const handleSaveEditVisit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editVisitTarget) return;
+    setSavingEditVisit(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("op_update_visit_details", {
+        p_visit_id: editVisitTarget.id,
+        p_doctor_id: editDoctorId || undefined,
+        p_chief_complaint: editComplaint,
+        p_status: editStatus,
+        p_reason: editReason.trim() || "Updated from OP Queue",
+      });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      const res = data as { doctor_changed?: boolean; new_doctor_name?: string; fee_difference?: number } | null;
+      if (res?.doctor_changed) {
+        const diffMsg =
+          res.fee_difference && res.fee_difference !== 0
+            ? ` (OP bill adjusted by ${res.fee_difference > 0 ? "+" : ""}${formatINR(res.fee_difference)})`
+            : "";
+        toast.success(`Reassigned to ${res.new_doctor_name ?? "selected doctor"}${diffMsg}`);
+      } else {
+        toast.success("Visit updated");
+      }
+      setEditVisitTarget(null);
+      router.refresh();
+    } finally {
+      setSavingEditVisit(false);
+    }
+  };
 
   // Vitals modal per queued patient
   const [vitalsTarget, setVitalsTarget] = React.useState<QueueVisitRow | null>(null);
@@ -103,16 +162,34 @@ export function OpQueueClient({
   const reportsReady = filtered.filter((v) => v.status === "reports_ready");
   const done = filtered.filter((v) => v.status === "completed");
 
-  const updateStatus = async (visitId: string, nextStatus: string) => {
+  const updateStatus = async (visitId: string, nextStatus: string, prevStatus?: string) => {
     setBusyId(visitId);
     try {
       const supabase = createClient();
-      const { error } = await supabase.from("visits").update({ status: nextStatus }).eq("id", visitId);
+      const { error } = await supabase.rpc("op_update_visit_details", {
+        p_visit_id: visitId,
+        p_status: nextStatus,
+        p_reason: prevStatus
+          ? `Changed status ${prevStatus} -> ${nextStatus} in OP Queue`
+          : "Updated from OP Queue",
+      });
       if (error) {
         toast.error(error.message);
         return;
       }
-      toast.success(`Queue updated to ${nextStatus.replace("_", " ")}`);
+      toast.success(
+        `Visit marked ${nextStatus.replace("_", " ")}`,
+        prevStatus
+          ? {
+              action: {
+                label: "Undo",
+                onClick: () => {
+                  void updateStatus(visitId, prevStatus);
+                },
+              },
+            }
+          : undefined
+      );
       router.refresh();
     } finally {
       setBusyId(null);
@@ -319,6 +396,16 @@ export function OpQueueClient({
                     >
                       <ShieldAlert className="h-3 w-3 text-brand-orange" /> Allergy
                     </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openEditVisit(v)}
+                      className="h-7 px-2 text-xs"
+                      title="Change assigned doctor, complaint, or status"
+                    >
+                      <Pencil className="h-3 w-3 text-brand-teal" /> Doctor / Edit
+                    </Button>
                     {v.patients && (
                       <Button asChild size="sm" variant="outline" className="h-7 px-2 text-xs">
                         <Link href={`/op/patient/${v.patients.ref_no}`}>
@@ -331,12 +418,12 @@ export function OpQueueClient({
                         <FileText className="h-3 w-3" /> Sheet
                       </Link>
                     </Button>
-                    {v.status !== "completed" && (
+                    {v.status !== "completed" && v.status !== "cancelled" ? (
                       <Button
                         size="sm"
                         variant="secondary"
                         disabled={busyId === v.id}
-                        onClick={() => updateStatus(v.id, "completed")}
+                        onClick={() => updateStatus(v.id, "completed", v.status)}
                         className="ml-auto h-7 px-2 text-xs"
                       >
                         {busyId === v.id ? (
@@ -345,6 +432,22 @@ export function OpQueueClient({
                           <CheckCircle2 className="h-3 w-3" />
                         )}
                         Done
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busyId === v.id}
+                        onClick={() => updateStatus(v.id, "registered", v.status)}
+                        className="ml-auto h-7 px-2 text-xs"
+                        title="Clicked Done by mistake? Reopen this visit"
+                      >
+                        {busyId === v.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <RotateCcw className="h-3 w-3" />
+                        )}
+                        Reopen
                       </Button>
                     )}
                   </div>
@@ -384,6 +487,86 @@ export function OpQueueClient({
               <Button type="submit" disabled={savingVitals}>
                 {savingVitals && <Loader2 className="h-4 w-4 animate-spin" />}
                 Save Vitals
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Visit / Reassign Consultant Doctor Dialog */}
+      <Dialog open={Boolean(editVisitTarget)} onOpenChange={(o) => !o && setEditVisitTarget(null)}>
+        <DialogContent onClose={() => setEditVisitTarget(null)}>
+          <DialogHeader>
+            <DialogTitle>Edit OP Visit / Reassign Doctor</DialogTitle>
+            <DialogDescription>
+              {editVisitTarget?.patients?.name} (#{editVisitTarget?.patients?.ref_no}) · {editVisitTarget?.visit_number}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveEditVisit} className="space-y-3.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="q-edit-doc">Consultant Doctor</Label>
+              <Select
+                id="q-edit-doc"
+                value={editDoctorId}
+                onChange={(e) => setEditDoctorId(e.target.value)}
+              >
+                {doctors.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                    {d.specialization ? ` (${d.specialization})` : ""}
+                    {d.consultation_fee !== undefined ? ` — ${formatINR(d.consultation_fee)}` : ""}
+                  </option>
+                ))}
+              </Select>
+              {editVisitTarget && editDoctorId !== editVisitTarget.doctor_id && (
+                <p className="text-[11px] text-brand-orange font-medium">
+                  Reassigning doctor issues the next MR number for that doctor today and updates the consultation fee on the linked OP bill.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="q-edit-status">Visit Status</Label>
+              <Select
+                id="q-edit-status"
+                value={editStatus}
+                onChange={(e) => setEditStatus(e.target.value)}
+              >
+                <option value="registered">Registered (Waiting for Doctor)</option>
+                <option value="lab_ordered">At Lab</option>
+                <option value="reports_ready">Reports Ready</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled (Mistaken Entry)</option>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="q-edit-comp">Chief Complaint / Remarks</Label>
+              <Input
+                id="q-edit-comp"
+                value={editComplaint}
+                onChange={(e) => setEditComplaint(e.target.value)}
+                placeholder="Reason for visit"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="q-edit-reason">Audit Note (optional)</Label>
+              <Input
+                id="q-edit-reason"
+                value={editReason}
+                onChange={(e) => setEditReason(e.target.value)}
+                placeholder="e.g. Wrong doctor selected at counter"
+              />
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditVisitTarget(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={savingEditVisit}>
+                {savingEditVisit && <Loader2 className="h-4 w-4 animate-spin" />}
+                Save Changes
               </Button>
             </DialogFooter>
           </form>

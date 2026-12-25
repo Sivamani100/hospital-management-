@@ -15,11 +15,13 @@ import {
   FlaskConical,
   Loader2,
   MessageCircle,
+  Pencil,
   Phone,
   Pill,
   Plus,
   Printer,
   ReceiptText,
+  RotateCcw,
   Search,
   Send,
   ShieldAlert,
@@ -199,6 +201,141 @@ export function PatientProfileClient({
   const [rvTemp, setRvTemp] = React.useState("");
   const [rvSpo2, setRvSpo2] = React.useState("");
   const [rvWeight, setRvWeight] = React.useState("");
+
+  // Edit Patient Personal Info Modal
+  const [editPatientOpen, setEditPatientOpen] = React.useState(false);
+  const [epName, setEpName] = React.useState(patient.name);
+  const [epAge, setEpAge] = React.useState(String(patient.age));
+  const [epGender, setEpGender] = React.useState(patient.gender);
+  const [epPhone, setEpPhone] = React.useState(patient.phone);
+  const [epAddress, setEpAddress] = React.useState(patient.address ?? "");
+  const [savingPatient, setSavingPatient] = React.useState(false);
+
+  const openEditPatient = () => {
+    setEpName(patient.name);
+    setEpAge(String(patient.age));
+    setEpGender(patient.gender);
+    setEpPhone(patient.phone);
+    setEpAddress(patient.address ?? "");
+    setEditPatientOpen(true);
+  };
+
+  const handleSavePatientInfo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const ageNum = Number(epAge);
+    if (!epName.trim() || !epPhone.trim() || !Number.isFinite(ageNum) || ageNum < 0) {
+      toast.error("Please enter valid name, age, and phone number");
+      return;
+    }
+    setSavingPatient(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("patients")
+        .update({
+          name: epName.trim(),
+          age: ageNum,
+          gender: epGender,
+          phone: epPhone.trim(),
+          address: epAddress.trim() || null,
+        })
+        .eq("id", patient.id);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success("Patient details updated");
+      setEditPatientOpen(false);
+      router.refresh();
+    } finally {
+      setSavingPatient(false);
+    }
+  };
+
+  // Edit Visit / Reassign Doctor Modal
+  const [editVisitTarget, setEditVisitTarget] = React.useState<PatientVisitRow | null>(null);
+  const [evDoctorId, setEvDoctorId] = React.useState("");
+  const [evComplaint, setEvComplaint] = React.useState("");
+  const [evStatus, setEvStatus] = React.useState("registered");
+  const [evReason, setEvReason] = React.useState("");
+  const [savingEditVisit, setSavingEditVisit] = React.useState(false);
+  const [busyVisitId, setBusyVisitId] = React.useState<string | null>(null);
+
+  const openEditVisitDialog = (v: PatientVisitRow) => {
+    setEditVisitTarget(v);
+    setEvDoctorId(v.doctor_id);
+    setEvComplaint(v.chief_complaint ?? "");
+    setEvStatus(v.status);
+    setEvReason("");
+  };
+
+  const handleSaveEditVisit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editVisitTarget) return;
+    setSavingEditVisit(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("op_update_visit_details", {
+        p_visit_id: editVisitTarget.id,
+        p_doctor_id: evDoctorId || undefined,
+        p_chief_complaint: evComplaint,
+        p_status: evStatus,
+        p_reason: evReason.trim() || "Updated from Patient Profile",
+      });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      const res = data as { doctor_changed?: boolean; new_doctor_name?: string; fee_difference?: number } | null;
+      if (res?.doctor_changed) {
+        const diffMsg =
+          res.fee_difference && res.fee_difference !== 0
+            ? ` (OP bill adjusted by ${res.fee_difference > 0 ? "+" : ""}${formatINR(res.fee_difference)})`
+            : "";
+        toast.success(`Reassigned to ${res.new_doctor_name ?? "selected doctor"}${diffMsg}`);
+      } else {
+        toast.success("Visit updated");
+      }
+      setEditVisitTarget(null);
+      router.refresh();
+    } finally {
+      setSavingEditVisit(false);
+    }
+  };
+
+  const handleQuickVisitStatus = async (visitId: string, nextStatus: string, prevStatus?: string) => {
+    setBusyVisitId(visitId);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("op_update_visit_details", {
+        p_visit_id: visitId,
+        p_status: nextStatus,
+        p_reason: prevStatus
+          ? `Changed status ${prevStatus} -> ${nextStatus} from Patient Profile`
+          : "Updated from Patient Profile",
+      });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success(
+        `Visit marked ${nextStatus.replace("_", " ")}`,
+        prevStatus
+          ? {
+              action: {
+                label: "Undo",
+                onClick: () => {
+                  void handleQuickVisitStatus(visitId, prevStatus);
+                },
+              },
+            }
+          : undefined
+      );
+      router.refresh();
+    } finally {
+      setBusyVisitId(null);
+    }
+  };
 
   // IP dialog (strict Ward + Bed selection dropdowns, zero free typing)
   const firstWardWithBeds = wards.find((w) => w.beds.some((b) => b.status === "available")) ?? wards[0] ?? null;
@@ -665,6 +802,9 @@ export function PatientProfileClient({
                 <FileDown className="h-3.5 w-3.5" /> Full Case PDF
               </Link>
             </Button>
+            <Button size="sm" variant="outline" onClick={openEditPatient}>
+              <Pencil className="h-3.5 w-3.5 text-brand-teal" /> Edit Patient
+            </Button>
             <Button size="sm" variant="outline" onClick={() => setAllergyOpen(true)}>
               <ShieldAlert className="h-3.5 w-3.5 text-brand-orange" /> + Allergy
             </Button>
@@ -689,6 +829,7 @@ export function PatientProfileClient({
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="lab-tests"><Plus className="h-3.5 w-3.5" /> {t(lang, "add_lab_tests")}</TabsTrigger>
+          <TabsTrigger value="visits"><Stethoscope className="h-3.5 w-3.5" /> Visits &amp; Doctor ({visits.length})</TabsTrigger>
           <TabsTrigger value="reports"><FlaskConical className="h-3.5 w-3.5" /> {t(lang, "lab_reports")} ({reports.length})</TabsTrigger>
           <TabsTrigger value="vitals"><Activity className="h-3.5 w-3.5" /> {t(lang, "vitals")} ({vitals.length})</TabsTrigger>
           <TabsTrigger value="medic"><Pill className="h-3.5 w-3.5" /> {t(lang, "medicines")} ({pharmacySales.length})</TabsTrigger>
@@ -1178,6 +1319,103 @@ export function PatientProfileClient({
           </Card>
         </TabsContent>
 
+        {/* VISITS & DOCTOR ASSIGNMENT */}
+        <TabsContent value="visits" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">
+              Change assigned doctor (automatically adjusts OP bill &amp; MR number), edit complaint, or reopen a completed visit.
+            </p>
+            <Button size="sm" variant="secondary" onClick={() => setVisitDialogOpen(true)}>
+              <Stethoscope className="h-3.5 w-3.5" /> New Visit
+            </Button>
+          </div>
+          {visits.length === 0 ? (
+            <EmptyState
+              icon={Stethoscope}
+              title="No OP visits recorded"
+              description="Create a visit to assign a consultant doctor and generate an OP sheet."
+            />
+          ) : (
+            <div className="space-y-3">
+              {visits.map((v) => (
+                <Card key={v.id}>
+                  <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {v.token_no != null && (
+                          <span className="rounded bg-brand-orange-soft border border-brand-orange/30 px-2 py-0.5 font-mono text-xs font-bold text-[#b53a07]">
+                            MR-{v.token_no}
+                          </span>
+                        )}
+                        <span className="font-mono text-xs font-semibold text-foreground">
+                          {v.visit_number}
+                        </span>
+                        <VisitStatusBadge status={v.status} />
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {formatDateTime(v.created_at)}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-foreground">
+                        {v.doctors?.name ?? "Unassigned Doctor"}
+                        {v.doctors?.specialization ? ` · ${v.doctors.specialization}` : ""}
+                        {v.doctors?.consultation_fee !== undefined ? ` · ${formatINR(v.doctors.consultation_fee)}` : ""}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        C/O: {v.chief_complaint || "General consultation"}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openEditVisitDialog(v)}
+                      >
+                        <Pencil className="h-3.5 w-3.5 text-brand-teal" />
+                        Change Doctor / Edit
+                      </Button>
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/print/op-sheet/${v.id}`}>
+                          <Printer className="h-3.5 w-3.5" />
+                          OP Sheet
+                        </Link>
+                      </Button>
+                      {v.status === "completed" || v.status === "cancelled" ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busyVisitId === v.id}
+                          onClick={() => handleQuickVisitStatus(v.id, "registered", v.status)}
+                        >
+                          {busyVisitId === v.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <RotateCcw className="h-3.5 w-3.5 text-brand-orange" />
+                          )}
+                          Reopen
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={busyVisitId === v.id}
+                          onClick={() => handleQuickVisitStatus(v.id, "completed", v.status)}
+                        >
+                          {busyVisitId === v.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          )}
+                          Done
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
         {/* IP DETAILS */}
         <TabsContent value="ip" className="space-y-4">
           <div className="flex items-center justify-between">
@@ -1369,6 +1607,156 @@ export function PatientProfileClient({
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setAllergyOpen(false)}>Cancel</Button>
               <Button type="submit" disabled={savingAlg}>{savingAlg && <Loader2 className="h-4 w-4 animate-spin" />}Save Allergy</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Patient Personal Details */}
+      <Dialog open={editPatientOpen} onOpenChange={setEditPatientOpen}>
+        <DialogContent onClose={() => setEditPatientOpen(false)}>
+          <DialogHeader>
+            <DialogTitle>Edit Patient Personal Info</DialogTitle>
+            <DialogDescription>
+              Ref #{patient.ref_no} · Updates reflect across OP, Lab, Doctor &amp; Printed Sheets.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSavePatientInfo} className="space-y-3.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="ep-name">Full Name *</Label>
+              <Input
+                id="ep-name"
+                value={epName}
+                onChange={(e) => setEpName(e.target.value)}
+                required
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="ep-age">Age *</Label>
+                <Input
+                  id="ep-age"
+                  type="number"
+                  min={0}
+                  max={130}
+                  value={epAge}
+                  onChange={(e) => setEpAge(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ep-gender">Gender *</Label>
+                <Select
+                  id="ep-gender"
+                  value={epGender}
+                  onChange={(e) => setEpGender(e.target.value)}
+                >
+                  <option value="M">Male</option>
+                  <option value="F">Female</option>
+                  <option value="O">Other</option>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ep-phone">Phone Number *</Label>
+              <Input
+                id="ep-phone"
+                value={epPhone}
+                onChange={(e) => setEpPhone(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ep-addr">Address / Village</Label>
+              <Input
+                id="ep-addr"
+                value={epAddress}
+                onChange={(e) => setEpAddress(e.target.value)}
+                placeholder="City / Village / Address"
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditPatientOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={savingPatient}>
+                {savingPatient && <Loader2 className="h-4 w-4 animate-spin" />}
+                Save Patient Details
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Visit / Change Consultant Doctor */}
+      <Dialog open={Boolean(editVisitTarget)} onOpenChange={(o) => !o && setEditVisitTarget(null)}>
+        <DialogContent onClose={() => setEditVisitTarget(null)}>
+          <DialogHeader>
+            <DialogTitle>Edit Visit / Reassign Consultant Doctor</DialogTitle>
+            <DialogDescription>
+              {patient.name} (#{patient.ref_no}) · {editVisitTarget?.visit_number}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveEditVisit} className="space-y-3.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="pp-edit-doc">Consultant Doctor</Label>
+              <Select
+                id="pp-edit-doc"
+                value={evDoctorId}
+                onChange={(e) => setEvDoctorId(e.target.value)}
+              >
+                {doctors.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} ({d.specialization}) — {formatINR(d.consultation_fee)}
+                  </option>
+                ))}
+              </Select>
+              {editVisitTarget && evDoctorId !== editVisitTarget.doctor_id && (
+                <p className="text-[11px] text-brand-orange font-medium">
+                  Changing doctor updates active prescriptions, OP consultation fee on the linked bill, and issues a fresh MR token for the selected doctor.
+                </p>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pp-edit-status">Visit Status</Label>
+              <Select
+                id="pp-edit-status"
+                value={evStatus}
+                onChange={(e) => setEvStatus(e.target.value)}
+              >
+                <option value="registered">Registered (Waiting for Doctor)</option>
+                <option value="lab_ordered">At Lab</option>
+                <option value="reports_ready">Reports Ready</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled (Mistaken Visit)</option>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pp-edit-comp">Chief Complaint / Notes</Label>
+              <Input
+                id="pp-edit-comp"
+                value={evComplaint}
+                onChange={(e) => setEvComplaint(e.target.value)}
+                placeholder="Reason for visit"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pp-edit-reason">Reason for Change (Audit Log)</Label>
+              <Input
+                id="pp-edit-reason"
+                value={evReason}
+                onChange={(e) => setEvReason(e.target.value)}
+                placeholder="e.g. Patient transferred to Dr. Rajeshwari"
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditVisitTarget(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={savingEditVisit}>
+                {savingEditVisit && <Loader2 className="h-4 w-4 animate-spin" />}
+                Save Visit Changes
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

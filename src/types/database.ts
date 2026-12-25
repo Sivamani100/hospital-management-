@@ -4910,6 +4910,16 @@ export type Database = {
         }
         Returns: Json
       }
+      op_update_visit_details: {
+        Args: {
+          p_chief_complaint?: string
+          p_doctor_id?: string
+          p_reason?: string
+          p_status?: string
+          p_visit_id: string
+        }
+        Returns: Json
+      }
       receive_pharmacy_stock: {
         Args: {
           p_batch_no?: string
@@ -4946,6 +4956,14 @@ export type Database = {
           p_payment_method?: string
           p_payment_status?: string
           p_phone: string
+        }
+        Returns: Json
+      }
+      reopen_lab_order: {
+        Args: {
+          p_item_id?: string
+          p_lab_order_id: string
+          p_reason?: string
         }
         Returns: Json
       }

@@ -12,14 +12,22 @@ import {
   FileText,
   ImagePlus,
   Loader2,
+  Pencil,
   Plus,
   Printer,
+  RotateCcw,
   ScanLine,
+  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import {
+  getCombinedLabTemplate,
+  getLabTemplateForTest,
+  inferLabFlag,
+} from "@/lib/lab-parameter-templates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -78,11 +86,35 @@ export function LabOrderDetailClient({
       ? `${order.lab_order_items[0].test_code_snapshot} — ${order.lab_order_items[0].test_name_snapshot}`
       : "Diagnostic Lab Report"
   );
-  const [structuredResults, setStructuredResults] = React.useState<LabResultEntry[]>([]);
-  const [clinicalSummary, setClinicalSummary] = React.useState("");
+  const [structuredResults, setStructuredResults] = React.useState<LabResultEntry[]>(() => {
+    const first = order.lab_order_items[0];
+    if (first) {
+      return getLabTemplateForTest(
+        first.test_code_snapshot,
+        first.test_name_snapshot,
+        order.patients?.gender
+      ).entries;
+    }
+    return getCombinedLabTemplate(order.lab_order_items, order.patients?.gender).entries;
+  });
+  const [clinicalSummary, setClinicalSummary] = React.useState(() => {
+    const first = order.lab_order_items[0];
+    if (first) {
+      return (
+        getLabTemplateForTest(
+          first.test_code_snapshot,
+          first.test_name_snapshot,
+          order.patients?.gender
+        ).defaultSummary ?? ""
+      );
+    }
+    return "";
+  });
   const [extractionSource, setExtractionSource] = React.useState<
     "ocr_sarvam" | "ocr_local" | "manual" | null
-  >(null);
+  >("manual");
+  const [editingReportId, setEditingReportId] = React.useState<string | null>(null);
+  const [reopeningId, setReopeningId] = React.useState<string | null>(null);
   const [notes, setNotes] = React.useState("");
   const [isCritical, setIsCritical] = React.useState(false);
   const [collectingSample, setCollectingSample] = React.useState(false);
@@ -92,6 +124,7 @@ export function LabOrderDetailClient({
   const [deleteTarget, setDeleteTarget] = React.useState<ReportWithUrl | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const cameraInputRef = React.useRef<HTMLInputElement>(null);
+  const reportFormRef = React.useRef<HTMLDivElement>(null);
 
   const orderedTestContext = React.useMemo(
     () =>
@@ -120,6 +153,57 @@ export function LabOrderDetailClient({
     }
   };
 
+  const activeItem = React.useMemo(
+    () => order.lab_order_items.find((x) => x.id === selectedItemId) ?? null,
+    [order.lab_order_items, selectedItemId]
+  );
+
+  const applyTemplateForSelection = React.useCallback(
+    (itemId: string) => {
+      const it = order.lab_order_items.find((x) => x.id === itemId);
+      if (it) {
+        const tpl = getLabTemplateForTest(
+          it.test_code_snapshot,
+          it.test_name_snapshot,
+          order.patients?.gender
+        );
+        setStructuredResults(tpl.entries);
+        setClinicalSummary(tpl.defaultSummary ?? "");
+      } else {
+        const combined = getCombinedLabTemplate(
+          order.lab_order_items,
+          order.patients?.gender
+        );
+        setStructuredResults(combined.entries);
+        setClinicalSummary(combined.defaultSummary ?? "");
+      }
+      setExtractionSource("manual");
+    },
+    [order.lab_order_items, order.patients?.gender]
+  );
+
+  const handleReopenCompletion = async (itemId?: string) => {
+    setReopeningId(itemId ?? "all");
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("reopen_lab_order", {
+        p_lab_order_id: order.id,
+        p_item_id: itemId ?? undefined,
+        p_reason: itemId ? "Reopened individual test from Lab view" : "Reopened completed lab order",
+      });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success(
+        itemId ? "Test reopened to pending" : "Lab order reopened — you can edit & re-complete"
+      );
+      router.refresh();
+    } finally {
+      setReopeningId(null);
+    }
+  };
+
   const handleMarkCompleted = async (itemId?: string) => {
     setCompletingId(itemId ?? "all");
     try {
@@ -135,8 +219,16 @@ export function LabOrderDetailClient({
       setShowUploadPanel(true);
       toast.success(
         itemId
-          ? "Test marked completed — scan diagnosis slip or enter values below"
-          : "All tests completed — scan slip or send structured report to OP"
+          ? "Test marked completed — enter test parameters or scan slip"
+          : "All tests completed — enter results or scan slip",
+        {
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void handleReopenCompletion(itemId);
+            },
+          },
+        }
       );
       router.refresh();
     } finally {
@@ -152,6 +244,45 @@ export function LabOrderDetailClient({
     } else {
       setTitle("Combined Diagnostic Lab Report");
     }
+    const hasEnteredAnyValue = structuredResults.some((r) => r.value.trim().length > 0);
+    if (!hasEnteredAnyValue && !editingReportId) {
+      applyTemplateForSelection(itemId);
+    }
+  };
+
+  const startEditReport = (report: ReportWithUrl) => {
+    setEditingReportId(report.id);
+    setSelectedItemId(report.lab_order_item_id ?? "");
+    setTitle(report.title);
+    setClinicalSummary(report.clinical_summary ?? "");
+    setNotes(report.notes ?? "");
+    setIsCritical(report.is_critical);
+    const parsed = parseStructuredLabResults(report.structured_results);
+    if (parsed.length > 0) {
+      setStructuredResults(parsed);
+    } else if (report.lab_order_item_id) {
+      applyTemplateForSelection(report.lab_order_item_id);
+    } else {
+      setStructuredResults([]);
+    }
+    setExtractionSource("manual");
+    setShowUploadPanel(true);
+    reportFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const cancelEditReport = () => {
+    setEditingReportId(null);
+    const first = order.lab_order_items[0];
+    setSelectedItemId(first?.id ?? "");
+    setTitle(
+      first
+        ? `${first.test_code_snapshot} — ${first.test_name_snapshot}`
+        : "Diagnostic Lab Report"
+    );
+    applyTemplateForSelection(first?.id ?? "");
+    setNotes("");
+    setIsCritical(false);
+    setFiles([]);
   };
 
   const handleSlipExtracted = (payload: ScannedSlipPayload) => {
@@ -188,8 +319,20 @@ export function LabOrderDetailClient({
     patch: Partial<LabResultEntry>
   ) => {
     setStructuredResults((prev) => {
-      const next = prev.map((row, i) => (i === index ? { ...row, ...patch } : row));
-      if (patch.flag === "critical") setIsCritical(true);
+      const next = prev.map((row, i) => {
+        if (i !== index) return row;
+        const merged = { ...row, ...patch };
+        if (patch.value !== undefined && patch.flag === undefined) {
+          merged.flag = inferLabFlag(merged.parameter, patch.value, {
+            testCode: activeItem?.test_code_snapshot,
+            testName: activeItem?.test_name_snapshot,
+            patientGender: order.patients?.gender,
+            refRange: merged.reference_range,
+          });
+        }
+        return merged;
+      });
+      if (next.some((r) => r.flag === "critical")) setIsCritical(true);
       return next;
     });
     if (!extractionSource) setExtractionSource("manual");
@@ -243,6 +386,75 @@ export function LabOrderDetailClient({
       const supabase = createClient();
       let lastInsertedReportId: string | null = null;
       let uploadedCount = 0;
+
+      if (editingReportId) {
+        let updatedPath: string | undefined;
+        let updatedFileName: string | undefined;
+        let updatedMime: string | undefined;
+        let updatedSize: number | undefined;
+
+        if (files.length > 0 && order.patients) {
+          const file = files[0];
+          const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const path = `${order.patients.id}/${order.id}/${Date.now()}-${safeName}`;
+          const { error: uploadErr } = await supabase.storage
+            .from("lab-reports")
+            .upload(path, file, {
+              contentType: file.type || (ext === "pdf" ? "application/pdf" : "image/jpeg"),
+              upsert: false,
+            });
+          if (uploadErr) {
+            toast.error(`File upload failed: ${uploadErr.message}`);
+            return;
+          }
+          updatedPath = path;
+          updatedFileName = file.name;
+          updatedMime = file.type || (ext === "pdf" ? "application/pdf" : "image/jpeg");
+          updatedSize = file.size;
+        }
+
+        const { error: updErr } = await supabase
+          .from("lab_reports")
+          .update({
+            lab_order_item_id: selectedItemId || null,
+            title: title.trim() || "Diagnostic Lab Report",
+            notes: notes.trim() || null,
+            clinical_summary: clinicalSummary.trim() || null,
+            structured_results:
+              cleanStructured.length > 0
+                ? (cleanStructured as unknown as import("@/types/database").Json)
+                : null,
+            extraction_source: extractionSource ?? "manual",
+            is_critical:
+              isCritical || cleanStructured.some((r) => r.flag === "critical"),
+            ...(updatedPath
+              ? {
+                  file_path: updatedPath,
+                  file_name: updatedFileName,
+                  mime_type: updatedMime,
+                  file_size: updatedSize,
+                }
+              : {}),
+          })
+          .eq("id", editingReportId);
+
+        if (updErr) {
+          toast.error(`Could not update report: ${updErr.message}`);
+          return;
+        }
+
+        toast.success("Diagnostic report updated", {
+          action: {
+            label: "Open Print Sheet",
+            onClick: () =>
+              openPdfSheet(`/print/report/${editingReportId}`, title.trim() || "Lab Report Sheet"),
+          },
+        });
+        cancelEditReport();
+        router.refresh();
+        return;
+      }
 
       if (files.length === 0 && cleanStructured.length > 0) {
         // Pure digital structured report sheet (no image attachment needed)
@@ -351,9 +563,7 @@ export function LabOrderDetailClient({
             : undefined
         );
         setFiles([]);
-        setStructuredResults([]);
-        setClinicalSummary("");
-        setExtractionSource(null);
+        applyTemplateForSelection(selectedItemId);
         setNotes("");
         setIsCritical(false);
         router.refresh();
@@ -453,33 +663,50 @@ export function LabOrderDetailClient({
                 Mark tests completed to unlock report photo upload.
               </p>
             </div>
-            {order.status !== "completed" && (
-              <div className="flex items-center gap-2">
-                {!order.sample_collected_at && (
+            <div className="flex flex-wrap items-center gap-2">
+              {order.status !== "completed" ? (
+                <>
+                  {!order.sample_collected_at && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={collectingSample}
+                      onClick={handleCollectSample}
+                    >
+                      {collectingSample && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      Sample Collected
+                    </Button>
+                  )}
                   <Button
                     size="sm"
-                    variant="outline"
-                    disabled={collectingSample}
-                    onClick={handleCollectSample}
+                    disabled={completingId !== null}
+                    onClick={() => handleMarkCompleted()}
                   >
-                    {collectingSample && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    Sample Collected
+                    {completingId === "all" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    )}
+                    Completed
                   </Button>
-                )}
+                </>
+              ) : (
                 <Button
                   size="sm"
-                  disabled={completingId !== null}
-                  onClick={() => handleMarkCompleted()}
+                  variant="outline"
+                  disabled={reopeningId !== null}
+                  onClick={() => handleReopenCompletion()}
+                  title="Clicked Completed by mistake? Reopen this order"
                 >
-                  {completingId === "all" ? (
+                  {reopeningId === "all" ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <RotateCcw className="h-3.5 w-3.5" />
                   )}
-                  Completed
+                  Reopen Order
                 </Button>
-              </div>
-            )}
+              )}
+            </div>
           </CardHeader>
 
           <CardContent className="p-0">
@@ -521,7 +748,7 @@ export function LabOrderDetailClient({
                       <Button
                         size="sm"
                         variant="outline"
-                        disabled={completingId !== null}
+                        disabled={completingId !== null || reopeningId !== null}
                         onClick={() => handleMarkCompleted(it.id)}
                       >
                         {completingId === it.id ? (
@@ -531,7 +758,24 @@ export function LabOrderDetailClient({
                         )}
                       </Button>
                     ) : (
-                      <Badge variant="default">Done</Badge>
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant="default">Done</Badge>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                          disabled={reopeningId !== null}
+                          onClick={() => handleReopenCompletion(it.id)}
+                          title="Undo Done & reopen this test"
+                        >
+                          {reopeningId === it.id ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <RotateCcw className="h-3 w-3" />
+                          )}
+                          Reopen
+                        </Button>
+                      </div>
                     )}
                   </li>
                 );
@@ -541,14 +785,29 @@ export function LabOrderDetailClient({
         </Card>
 
         {/* Right: Scan Diagnosis Slip / Structured Results & Upload Panel */}
-        <Card className={showUploadPanel ? "border-brand-teal/40" : ""}>
+        <Card ref={reportFormRef} className={showUploadPanel ? "border-brand-teal/40" : ""}>
           <CardHeader className="pb-3 border-b border-border bg-muted/30">
-            <CardTitle className="flex items-center gap-2">
-              <ScanLine className="h-4 w-4 text-brand-teal" />
-              Scan Diagnosis Slip &amp; Send Report Sheet
-            </CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2">
+                <ScanLine className="h-4 w-4 text-brand-teal" />
+                {editingReportId
+                  ? "Edit Saved Diagnostic Report"
+                  : "Enter Test Values / Scan Slip & Send to OP"}
+              </CardTitle>
+              {editingReportId && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={cancelEditReport}
+                  className="h-7 px-2.5 text-xs"
+                >
+                  Cancel Edit
+                </Button>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground">
-              Scan the diagnosis slip with your phone to auto-extract test parameters into a clean printable OP Report Sheet.
+              Parameters, units, and gender reference ranges automatically adjust per test ({activeItem ? activeItem.test_code_snapshot : "Combined"}). Values auto-flag High / Low / Critical.
             </p>
           </CardHeader>
 
@@ -612,21 +871,36 @@ export function LabOrderDetailClient({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-xs font-semibold text-foreground">
-                        Extracted Printable Test Values ({structuredResults.length})
+                        Test Parameters ({structuredResults.length})
                       </p>
                       <p className="text-[11px] text-muted-foreground">
-                        Printed cleanly as a formal Swetha Hospitals table on the OP report sheet.
+                        {activeItem
+                          ? `Template: ${activeItem.test_code_snapshot} (${activeItem.test_name_snapshot})`
+                          : "Combined order parameters"}{" "}
+                        · Flags update automatically from values.
                       </p>
                     </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={addParameterRow}
-                      className="h-7 px-2.5 text-xs"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add Parameter
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => applyTemplateForSelection(selectedItemId)}
+                        className="h-7 px-2.5 text-xs"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 text-brand-teal" />
+                        Load {activeItem ? activeItem.test_code_snapshot : "Combined"} Template
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={addParameterRow}
+                        className="h-7 px-2.5 text-xs"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Parameter
+                      </Button>
+                    </div>
                   </div>
 
                   {structuredResults.length > 0 && (
@@ -823,12 +1097,16 @@ export function LabOrderDetailClient({
                   {uploading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Generating Report Sheet &amp; Sending to OP...
+                      {editingReportId
+                        ? "Updating Diagnostic Report..."
+                        : "Generating Report Sheet & Sending to OP..."}
                     </>
                   ) : (
                     <>
                       <Upload className="h-4 w-4" />
-                      Save Report Sheet &amp; Send to OP
+                      {editingReportId
+                        ? "Update Report Sheet"
+                        : "Save Report Sheet & Send to OP"}
                     </>
                   )}
                 </Button>
@@ -943,6 +1221,15 @@ export function LabOrderDetailClient({
                             <Printer className="h-3.5 w-3.5" />
                             Sheet PDF
                           </Link>
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => startEditReport(r)}
+                          title="Edit report values & remarks"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
                         </Button>
                         {r.signed_url && fileName && (
                           <Button asChild variant="outline" size="sm" title="Download original file">
