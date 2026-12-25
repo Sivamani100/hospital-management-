@@ -15,8 +15,8 @@ export interface LabReportArchiveRow {
   id: string;
   lab_order_id: string;
   title: string;
-  file_name: string;
-  mime_type: string;
+  file_name: string | null;
+  mime_type: string | null;
   is_critical: boolean;
   report_date: string;
   patients: { ref_no: string; name: string; phone: string } | null;

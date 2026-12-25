@@ -291,7 +291,7 @@ export default async function AdminPatientChartPage({
                     <TableRow><TableCell colSpan={4} className="py-8 text-center text-xs text-muted-foreground">No uploaded reports yet.</TableCell></TableRow>
                   ) : reports.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell className="font-mono text-xs truncate max-w-[180px]">{r.file_name}</TableCell>
+                      <TableCell className="font-mono text-xs truncate max-w-[180px]">{r.file_name ?? "Digital Sheet"}</TableCell>
                       <TableCell className="text-xs font-medium">
                         {r.title}
                         {r.is_critical && <Badge variant="orange" className="ml-2 text-[10px]">Critical</Badge>}

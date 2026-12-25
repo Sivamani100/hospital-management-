@@ -121,7 +121,7 @@ export default async function PrintPatientDossierPage({
       time: r.report_date,
       category: "LAB REPORT",
       title: `${r.title}${r.is_critical ? " [CRITICAL]" : ""}`,
-      detail: `File: ${r.file_name}${r.notes ? ` · ${r.notes}` : ""}`,
+      detail: `${r.file_name ? `File: ${r.file_name}` : "Structured Diagnostic Sheet"}${r.clinical_summary ? ` · ${r.clinical_summary}` : r.notes ? ` · ${r.notes}` : ""}`,
     })),
     ...sales.map((s) => ({
       time: s.created_at,

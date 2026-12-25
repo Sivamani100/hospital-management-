@@ -71,22 +71,23 @@ import {
   formatINR,
   GENDER_LABELS,
 } from "@/lib/utils";
-import type {
-  Bed,
-  Bill,
-  BillItem,
-  Doctor,
-  HospitalSettings,
-  IpAdmission,
-  LabOrderItem,
-  LabPackage,
-  LabReport,
-  LabTest,
-  Patient,
-  PatientAllergy,
-  PatientVitals,
-  Visit,
-  Ward,
+import {
+  parseStructuredLabResults,
+  type Bed,
+  type Bill,
+  type BillItem,
+  type Doctor,
+  type HospitalSettings,
+  type IpAdmission,
+  type LabOrderItem,
+  type LabPackage,
+  type LabReport,
+  type LabTest,
+  type Patient,
+  type PatientAllergy,
+  type PatientVitals,
+  type Visit,
+  type Ward,
 } from "@/types/hospital";
 
 export type WardWithBeds = Ward & { beds: Bed[] };
@@ -882,14 +883,25 @@ export function PatientProfileClient({
           {reports.length === 0 ? (
             <EmptyState icon={FlaskConical} title="No lab reports uploaded yet" description="Uploaded photos from Lab appear here automatically for individual printing." />
           ) : (
-            reports.map((r, index) => (
+            reports.map((r, index) => {
+              const mime = r.mime_type ?? "";
+              const fname = r.file_name ?? "";
+              const isPdf = mime === "application/pdf" || /\.pdf$/i.test(fname);
+              const parsedRows = parseStructuredLabResults(r.structured_results);
+
+              return (
               <Card key={r.id} className={r.is_critical ? "border-brand-orange/50" : ""}>
                 <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-4 min-w-0">
                     <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40">
-                      {r.signed_url && r.mime_type.startsWith("image/") ? (
+                      {parsedRows.length > 0 ? (
+                        <div className="flex flex-col items-center text-brand-teal">
+                          <FileText className="h-5 w-5" />
+                          <span className="text-[9px] font-bold">{parsedRows.length} vals</span>
+                        </div>
+                      ) : r.signed_url && mime.startsWith("image/") ? (
                         <img src={r.signed_url} alt={r.title} className="h-full w-full object-cover" />
-                      ) : r.mime_type === "application/pdf" || /\.pdf$/i.test(r.file_name) ? (
+                      ) : isPdf ? (
                         <div className="flex flex-col items-center text-brand-orange">
                           <FileText className="h-5 w-5" />
                           <span className="text-[9px] font-bold">PDF</span>
@@ -906,15 +918,45 @@ export function PatientProfileClient({
                         )}
                         <p className="truncate text-sm font-semibold text-foreground">{r.title}</p>
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground tabular-nums">Received {formatDateTime(r.report_date)} · {r.file_name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                        Received {formatDateTime(r.report_date)}{fname ? ` · ${fname}` : " · Scanned Diagnostic Sheet"}
+                      </p>
+                      {parsedRows.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {parsedRows.slice(0, 4).map((row, idx) => (
+                            <span
+                              key={idx}
+                              className={cn(
+                                "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-mono",
+                                row.flag === "critical"
+                                  ? "border-destructive/40 bg-destructive/10 text-destructive font-semibold"
+                                  : row.flag !== "normal"
+                                    ? "border-brand-orange/40 bg-brand-orange-soft text-[#b53a07] font-semibold"
+                                    : "border-border bg-muted/40 text-foreground"
+                              )}
+                            >
+                              {row.parameter}: {row.value}
+                              {row.unit ? ` ${row.unit}` : ""}
+                            </span>
+                          ))}
+                          {parsedRows.length > 4 && (
+                            <span className="text-[11px] text-muted-foreground">
+                              +{parsedRows.length - 4} more
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {r.clinical_summary && (
+                        <p className="mt-1 text-xs text-brand-teal font-medium">{r.clinical_summary}</p>
+                      )}
                       {r.notes && <p className="mt-1 text-xs text-brand-graphite">Note: {r.notes}</p>}
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <Button variant="outline" size="sm" onClick={() => setPreviewReport(r)}><Eye className="h-3.5 w-3.5" /> View</Button>
-                    {r.signed_url && (
+                    {r.signed_url && fname && (
                       <Button asChild variant="outline" size="sm">
-                        <a href={r.signed_url} download={r.file_name}>
+                        <a href={r.signed_url} download={fname}>
                           <Download className="h-3.5 w-3.5" /> File
                         </a>
                       </Button>
@@ -923,7 +965,8 @@ export function PatientProfileClient({
                   </div>
                 </div>
               </Card>
-            ))
+              );
+            })
           )}
         </TabsContent>
 
@@ -1106,20 +1149,68 @@ export function PatientProfileClient({
             <DialogTitle>{previewReport?.title}</DialogTitle>
             <DialogDescription>#{patient.ref_no} · {patient.name} · {previewReport ? formatDateTime(previewReport.report_date) : ""}</DialogDescription>
           </DialogHeader>
-          {previewReport?.signed_url ? (
-            previewReport.mime_type === "application/pdf" || /\.pdf$/i.test(previewReport.file_name) ? (
-              <object data={previewReport.signed_url} type="application/pdf" className="h-[62vh] w-full rounded-md border border-border bg-white">
-                <iframe src={previewReport.signed_url} className="h-[62vh] w-full rounded-md border border-border" title={previewReport.title} />
-              </object>
-            ) : (
-              <div className="max-h-[65vh] overflow-auto rounded-md border border-border bg-muted/30 p-2">
-                <img src={previewReport.signed_url} alt={previewReport.title} className="mx-auto max-h-[62vh] w-auto object-contain rounded" />
+          {(() => {
+            if (!previewReport) return null;
+            const parsedRows = parseStructuredLabResults(previewReport.structured_results);
+            const fname = previewReport.file_name ?? "report";
+            const mime = previewReport.mime_type ?? "";
+            const isPdf = mime === "application/pdf" || /\.pdf$/i.test(fname);
+            return (
+              <div className="space-y-3 max-h-[65vh] overflow-auto">
+                {parsedRows.length > 0 && (
+                  <div className="overflow-hidden rounded-md border border-border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Parameter</TableHead>
+                          <TableHead className="text-right">Value</TableHead>
+                          <TableHead>Unit</TableHead>
+                          <TableHead>Reference Range</TableHead>
+                          <TableHead>Flag</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {parsedRows.map((row, idx) => (
+                          <TableRow key={idx}>
+                            <TableCell className="text-xs font-medium">{row.parameter}</TableCell>
+                            <TableCell className="text-right font-mono text-xs font-semibold tabular-nums">{row.value}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{row.unit || "—"}</TableCell>
+                            <TableCell className="text-xs font-mono text-muted-foreground">{row.reference_range || "—"}</TableCell>
+                            <TableCell>
+                              <Badge variant={row.flag === "normal" ? "default" : "orange"} className="text-[10px] uppercase">
+                                {row.flag}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                    {previewReport.clinical_summary && (
+                      <p className="border-t border-border bg-brand-teal-soft/40 px-3 py-2 text-xs text-brand-ink">
+                        <strong className="text-brand-teal">Summary:</strong> {previewReport.clinical_summary}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {previewReport.signed_url ? (
+                  isPdf ? (
+                    <object data={previewReport.signed_url} type="application/pdf" className="h-[54vh] w-full rounded-md border border-border bg-white">
+                      <iframe src={previewReport.signed_url} className="h-[54vh] w-full rounded-md border border-border" title={previewReport.title} />
+                    </object>
+                  ) : (
+                    <div className="rounded-md border border-border bg-muted/30 p-2">
+                      <img src={previewReport.signed_url} alt={previewReport.title} className="mx-auto max-h-[54vh] w-auto object-contain rounded" />
+                    </div>
+                  )
+                ) : parsedRows.length === 0 ? (
+                  <p className="py-12 text-center text-xs text-muted-foreground">Unable to load report preview.</p>
+                ) : null}
               </div>
-            )
-          ) : <p className="py-12 text-center text-xs text-muted-foreground">Unable to load report preview.</p>}
+            );
+          })()}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPreviewReport(null)}>Close</Button>
-            {previewReport?.signed_url && (
+            {previewReport?.signed_url && previewReport.file_name && (
               <Button asChild variant="outline">
                 <a href={previewReport.signed_url} download={previewReport.file_name}>
                   <Download className="h-4 w-4" /> Download File

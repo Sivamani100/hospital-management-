@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  FileDown,
+  FileText,
   Loader2,
   Printer,
   ReceiptText,
@@ -23,13 +25,47 @@ import { BillTypeBadge, PaymentStatusBadge } from "@/components/status-badge";
 import { cn, formatDateTime, formatINRStrict, GENDER_LABELS } from "@/lib/utils";
 import type { BillPayment, BillWithItems, HospitalSettings } from "@/types/hospital";
 
+type PdfSheetKind = "report" | "op-sheet" | "patient" | "discharge" | "staff";
+
+interface PdfSheetState {
+  url: string;
+  kind: PdfSheetKind;
+  title: string;
+  subtitle: string;
+}
+
+const PDF_SHEET_META: Record<PdfSheetKind, { title: string; subtitle: string }> = {
+  report: {
+    title: "Diagnostic Lab Report Sheet",
+    subtitle: "Swetha Hospitals Laboratory · Verified Printable PDF",
+  },
+  "op-sheet": {
+    title: "OP Consultation Sheet",
+    subtitle: "Single-Page Case & Prescription Sheet",
+  },
+  patient: {
+    title: "Complete Patient Case Dossier PDF",
+    subtitle: "OP, Lab, Pharmacy, Vitals & Action Ledger",
+  },
+  discharge: {
+    title: "IP Discharge Summary PDF",
+    subtitle: "Verified Hospital Inpatient Summary",
+  },
+  staff: {
+    title: "Staff 360° Profile & Attendance PDF",
+    subtitle: "HR Attendance, Leave & Activity Sheet",
+  },
+};
+
 interface BillDrawerContextValue {
   openBill: (billId: string) => void;
+  openPdfSheet: (href: string, title?: string) => void;
   closeBill: () => void;
 }
 
 const BillDrawerContext = React.createContext<BillDrawerContextValue>({
   openBill: () => {},
+  openPdfSheet: () => {},
   closeBill: () => {},
 });
 
@@ -47,6 +83,9 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
   const pathname = usePathname();
   const router = useRouter();
   const [billId, setBillId] = React.useState<string | null>(null);
+  const [pdfSheet, setPdfSheet] = React.useState<PdfSheetState | null>(null);
+  const [pdfLoading, setPdfLoading] = React.useState(false);
+  const pdfIframeRef = React.useRef<HTMLIFrameElement>(null);
   const [loading, setLoading] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [bill, setBill] = React.useState<BillWithItems | null>(null);
@@ -100,6 +139,7 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
 
   const openBill = React.useCallback(
     (id: string) => {
+      setPdfSheet(null);
       setBillId(id);
       setBill(null);
       setPayments([]);
@@ -110,16 +150,36 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
     [fetchBillDetails]
   );
 
+  const openPdfSheet = React.useCallback((href: string, customTitle?: string) => {
+    const cleanHref = href.split("#")[0];
+    const kindMatch = cleanHref.match(/^\/print\/(report|op-sheet|patient|discharge|staff)\//);
+    const kind = (kindMatch?.[1] as PdfSheetKind | undefined) ?? "report";
+    const meta = PDF_SHEET_META[kind];
+    setBillId(null);
+    setBill(null);
+    setPayments([]);
+    setPdfLoading(true);
+    setPdfSheet({
+      url: cleanHref,
+      kind,
+      title: customTitle || meta.title,
+      subtitle: meta.subtitle,
+    });
+  }, []);
+
   const closeBill = React.useCallback(() => {
     setBillId(null);
+    setPdfSheet(null);
+    setPdfLoading(false);
     setBill(null);
     setPayments([]);
   }, []);
 
-  // Intercept normal clicks on any /print/bill/[id] link across the app so bills open in this Right Sidebar
+  // Intercept normal clicks on any /print/(bill|report|op-sheet|patient|discharge|staff)/... link across the app
+  // so every bill and PDF sheet slides open cleanly from the Right Side.
   React.useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
-      if (pathname?.startsWith("/print/bill")) return;
+      if (pathname?.startsWith("/print")) return;
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
         return;
       }
@@ -129,21 +189,28 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
       if (anchor.target === "_blank" || anchor.dataset.billFullpage === "true") return;
 
       const rawHref = anchor.getAttribute("href") ?? "";
-      const match = rawHref.match(/^\/print\/bill\/([0-9a-fA-F-]{8,})(?:[?#].*)?$/);
+      const match = rawHref.match(
+        /^\/print\/(bill|report|op-sheet|patient|discharge|staff)\/([^/?#]+)(?:[?#].*)?$/
+      );
       if (!match) return;
 
       e.preventDefault();
       e.stopPropagation();
-      openBill(match[1]);
+
+      if (match[1] === "bill") {
+        openBill(match[2]);
+      } else {
+        openPdfSheet(rawHref);
+      }
     };
 
     document.addEventListener("click", onDocClick, true);
     return () => document.removeEventListener("click", onDocClick, true);
-  }, [pathname, openBill]);
+  }, [pathname, openBill, openPdfSheet]);
 
-  // Escape key & scroll lock while open
+  // Escape key & scroll lock while drawer is open
   React.useEffect(() => {
-    if (!billId) return;
+    if (!billId && !pdfSheet) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeBill();
     };
@@ -154,7 +221,17 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [billId, closeBill]);
+  }, [billId, pdfSheet, closeBill]);
+
+  const handlePrintPdfDrawer = () => {
+    const frameWin = pdfIframeRef.current?.contentWindow;
+    if (frameWin) {
+      frameWin.focus();
+      frameWin.print();
+    } else if (pdfSheet) {
+      window.open(pdfSheet.url, "_blank", "noopener,noreferrer");
+    }
+  };
 
   const handlePrintFromDrawer = () => {
     document.body.dataset.printingBillDrawer = "true";
@@ -203,8 +280,110 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
   const isThermal = format === "thermal";
 
   return (
-    <BillDrawerContext.Provider value={{ openBill, closeBill }}>
+    <BillDrawerContext.Provider value={{ openBill, openPdfSheet, closeBill }}>
       {children}
+
+      {pdfSheet && (
+        <div
+          id="pdf-sheet-drawer-portal"
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label={pdfSheet.title}
+        >
+          <div
+            className="fixed inset-0 bg-[#060606]/45 backdrop-blur-[2px] no-print"
+            onClick={closeBill}
+          />
+          <aside className="bill-drawer-enter relative z-10 flex h-full w-full sm:w-[760px] lg:w-[900px] max-w-[96vw] flex-col border-l border-border bg-background shadow-2xl">
+            <header className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-teal-soft text-brand-teal">
+                  <FileText className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold text-foreground truncate">
+                    {pdfSheet.title}
+                  </h2>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {pdfSheet.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="orange"
+                  onClick={handlePrintPdfDrawer}
+                >
+                  <FileDown className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Save PDF / Print</span>
+                  <span className="sm:hidden">PDF</span>
+                </Button>
+                <Link
+                  href={pdfSheet.url}
+                  data-bill-fullpage="true"
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Open in full tab"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={closeBill}
+                  aria-label="Close document sidebar"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </header>
+
+            <div className="relative flex-1 bg-[#f2f4f4] dark:bg-[#0d1212] overflow-hidden">
+              {pdfLoading && (
+                <div className="absolute inset-0 z-10 p-5 space-y-4 bg-background/95">
+                  <div className="flex items-center justify-between">
+                    <Skeleton className="h-6 w-48 rounded" />
+                    <Skeleton className="h-6 w-28 rounded" />
+                  </div>
+                  <div className="mx-auto max-w-[720px] rounded-xl border border-border bg-card p-6 space-y-4">
+                    <Skeleton className="h-14 w-full rounded" />
+                    <Skeleton className="h-20 w-full rounded" />
+                    <Skeleton className="h-44 w-full rounded" />
+                    <Skeleton className="h-32 w-full rounded" />
+                  </div>
+                </div>
+              )}
+              <iframe
+                ref={pdfIframeRef}
+                src={`${pdfSheet.url}${pdfSheet.url.includes("?") ? "&" : "?"}drawer=1`}
+                title={pdfSheet.title}
+                onLoad={() => setPdfLoading(false)}
+                className="h-full w-full border-0 bg-white"
+              />
+            </div>
+
+            <footer className="flex items-center justify-between gap-2 border-t border-border bg-card px-4 py-3 shrink-0">
+              <span className="text-[11px] text-muted-foreground truncate">
+                Swetha Hospitals · Printable Document Preview
+              </span>
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="ghost" size="sm" onClick={closeBill}>
+                  Close
+                </Button>
+                <Button type="button" size="sm" onClick={handlePrintPdfDrawer}>
+                  <Printer className="h-3.5 w-3.5" />
+                  Print / Save PDF
+                </Button>
+              </div>
+            </footer>
+          </aside>
+        </div>
+      )}
 
       {billId && (
         <div

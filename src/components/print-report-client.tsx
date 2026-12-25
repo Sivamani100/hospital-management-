@@ -1,21 +1,30 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Download, ExternalLink, FileText, Layers } from "lucide-react";
+import { AlertTriangle, Download, ExternalLink, FileText, Image as ImageIcon, Layers } from "lucide-react";
 import { PrintToolbar } from "@/components/print-toolbar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime, GENDER_LABELS } from "@/lib/utils";
-import type {
-  HospitalSettings,
-  LabOrderItem,
-  LabReport,
-  Patient,
+import {
+  parseStructuredLabResults,
+  type HospitalSettings,
+  type LabOrderItem,
+  type LabReport,
+  type LabResultFlag,
+  type Patient,
 } from "@/types/hospital";
 
 export interface ReportSheetItem extends LabReport {
   signed_url: string | null;
 }
+
+const FLAG_PRINT_BADGE: Record<LabResultFlag, string> = {
+  normal: "bg-[#eef4f4] text-[#17504f] border-[#17504f]/30",
+  high: "bg-[#fdf2ed] text-[#b53a07] border-[#e24b0e]/40 font-semibold",
+  low: "bg-amber-50 text-amber-800 border-amber-400/50 font-semibold",
+  critical: "bg-red-50 text-red-700 border-red-500/60 font-bold",
+};
 
 export function PrintReportClient({
   primaryReport,
@@ -43,6 +52,7 @@ export function PrintReportClient({
   const [mode, setMode] = React.useState<"single" | "full_order">(
     allOrderReports.length > 1 ? "full_order" : "single"
   );
+  const [includeScannedImage, setIncludeScannedImage] = React.useState(false);
 
   const visibleReports =
     mode === "full_order" && allOrderReports.length > 0
@@ -50,7 +60,11 @@ export function PrintReportClient({
       : [primaryReport];
 
   const isPdfFile = (r: ReportSheetItem) =>
-    r.mime_type === "application/pdf" || /\.pdf$/i.test(r.file_name);
+    r.mime_type === "application/pdf" || /\.pdf$/i.test(r.file_name ?? "");
+
+  const hasAnyStructuredWithAttachment = visibleReports.some(
+    (r) => parseStructuredLabResults(r.structured_results).length > 0 && Boolean(r.signed_url)
+  );
 
   return (
     <div className="min-h-screen bg-[#f2f4f4] print:bg-white">
@@ -86,7 +100,18 @@ export function PrintReportClient({
                 </button>
               </div>
             )}
-            {primaryReport.signed_url && (
+            {hasAnyStructuredWithAttachment && (
+              <Button
+                type="button"
+                size="sm"
+                variant={includeScannedImage ? "default" : "outline"}
+                onClick={() => setIncludeScannedImage((v) => !v)}
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                {includeScannedImage ? "Hide Original Slip" : "Show Original Slip"}
+              </Button>
+            )}
+            {primaryReport.signed_url && primaryReport.file_name && (
               <Button asChild size="sm" variant="outline">
                 <a
                   href={primaryReport.signed_url}
@@ -106,6 +131,10 @@ export function PrintReportClient({
       <div className="mx-auto my-5 max-w-[210mm] px-3 sm:px-4 print:my-0 print:px-0 space-y-6 print:space-y-0">
         {visibleReports.map((rep, idx) => {
           const isPdf = isPdfFile(rep);
+          const structuredRows = parseStructuredLabResults(rep.structured_results);
+          const hasStructured = structuredRows.length > 0;
+          const fileName = rep.file_name ?? "report-attachment";
+
           return (
             <article
               key={rep.id}
@@ -190,67 +219,140 @@ export function PrintReportClient({
                   </div>
                 )}
 
-                {/* Report Content: Image OR PDF */}
-                <div className="mt-3 flex-1 flex flex-col items-center justify-center rounded border border-border/70 bg-[#fafafa] p-2">
-                  {rep.signed_url ? (
-                    isPdf ? (
-                      <div className="w-full flex flex-col gap-3">
-                        {/* Interactive PDF Viewer on Screen */}
-                        <div className="no-print w-full">
-                          <object
-                            data={rep.signed_url}
-                            type="application/pdf"
-                            className="h-[205mm] w-full rounded border border-border bg-white"
-                          >
-                            <iframe
-                              src={rep.signed_url}
+                {/* Report Content: Structured Extracted Table AND/OR Image/PDF */}
+                {hasStructured ? (
+                  <div className="mt-4 flex-1 space-y-4">
+                    <div className="overflow-hidden rounded-lg border border-border">
+                      <table className="w-full border-collapse text-xs">
+                        <thead>
+                          <tr className="border-b border-brand-teal/30 bg-[#eef4f4] text-left text-[10px] font-semibold uppercase tracking-wider text-brand-teal">
+                            <th className="px-3.5 py-2.5">Investigation / Parameter</th>
+                            <th className="px-3.5 py-2.5 text-right">Observed Value</th>
+                            <th className="px-3.5 py-2.5">Unit</th>
+                            <th className="px-3.5 py-2.5">Reference Range</th>
+                            <th className="px-3.5 py-2.5 text-center">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                          {structuredRows.map((row, rowIdx) => (
+                            <tr key={rowIdx} className={row.flag !== "normal" ? "bg-[#fdf9f6]" : ""}>
+                              <td className="px-3.5 py-2.5 font-medium text-brand-ink">
+                                {row.parameter}
+                              </td>
+                              <td
+                                className={`px-3.5 py-2.5 text-right font-mono tabular-nums ${
+                                  row.flag === "critical"
+                                    ? "font-bold text-red-700"
+                                    : row.flag !== "normal"
+                                      ? "font-bold text-[#b53a07]"
+                                      : "font-semibold text-brand-ink"
+                                }`}
+                              >
+                                {row.value}
+                              </td>
+                              <td className="px-3.5 py-2.5 text-brand-graphite">
+                                {row.unit || "—"}
+                              </td>
+                              <td className="px-3.5 py-2.5 font-mono text-[11px] text-brand-graphite tabular-nums">
+                                {row.reference_range || "—"}
+                              </td>
+                              <td className="px-3.5 py-2.5 text-center">
+                                <span
+                                  className={`inline-block rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wide ${FLAG_PRINT_BADGE[row.flag]}`}
+                                >
+                                  {row.flag}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {rep.clinical_summary && (
+                      <div className="rounded-lg border border-brand-teal/25 bg-[#f7fafa] px-4 py-3 text-xs">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-teal">
+                          Clinical Impression / Diagnostic Summary
+                        </p>
+                        <p className="mt-1 text-brand-ink leading-relaxed whitespace-pre-wrap">
+                          {rep.clinical_summary}
+                        </p>
+                      </div>
+                    )}
+
+                    {includeScannedImage && rep.signed_url && !isPdf && (
+                      <div className="rounded-lg border border-border bg-[#fafafa] p-3 text-center">
+                        <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          Original Scanned Slip Reference ({fileName})
+                        </p>
+                        <img
+                          src={rep.signed_url}
+                          alt={`Original slip for ${rep.title}`}
+                          className="mx-auto max-h-[115mm] w-auto max-w-full object-contain rounded border border-border"
+                        />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-3 flex-1 flex flex-col items-center justify-center rounded border border-border/70 bg-[#fafafa] p-2">
+                    {rep.signed_url ? (
+                      isPdf ? (
+                        <div className="w-full flex flex-col gap-3">
+                          <div className="no-print w-full">
+                            <object
+                              data={rep.signed_url}
+                              type="application/pdf"
                               className="h-[205mm] w-full rounded border border-border bg-white"
-                              title={rep.title}
-                            />
-                          </object>
-                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-brand-teal/25 bg-brand-teal-soft/50 px-3 py-2 text-xs">
-                            <span className="text-brand-teal font-medium">
-                              PDF Attachment: {rep.file_name}
-                            </span>
-                            <div className="flex gap-2">
-                              <Button asChild size="sm" variant="outline">
-                                <a href={rep.signed_url} target="_blank" rel="noopener noreferrer">
-                                  <ExternalLink className="h-3.5 w-3.5" /> Open Full PDF Tab
-                                </a>
-                              </Button>
-                              <Button asChild size="sm">
-                                <a href={rep.signed_url} download={rep.file_name}>
-                                  <Download className="h-3.5 w-3.5" /> Download PDF File
-                                </a>
-                              </Button>
+                            >
+                              <iframe
+                                src={rep.signed_url}
+                                className="h-[205mm] w-full rounded border border-border bg-white"
+                                title={rep.title}
+                              />
+                            </object>
+                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-brand-teal/25 bg-brand-teal-soft/50 px-3 py-2 text-xs">
+                              <span className="text-brand-teal font-medium">
+                                PDF Attachment: {fileName}
+                              </span>
+                              <div className="flex gap-2">
+                                <Button asChild size="sm" variant="outline">
+                                  <a href={rep.signed_url} target="_blank" rel="noopener noreferrer">
+                                    <ExternalLink className="h-3.5 w-3.5" /> Open Full PDF Tab
+                                  </a>
+                                </Button>
+                                <Button asChild size="sm">
+                                  <a href={rep.signed_url} download={fileName}>
+                                    <Download className="h-3.5 w-3.5" /> Download PDF File
+                                  </a>
+                                </Button>
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        {/* Clean Print Fallback Card when saving cover sheet as PDF */}
-                        <div className="hidden print:flex flex-col items-center justify-center py-16 text-center space-y-2 border border-dashed border-brand-teal/40 rounded p-6">
-                          <FileText className="h-10 w-10 text-brand-teal" />
-                          <p className="text-sm font-semibold text-brand-ink">
-                            Attached Lab PDF Report: {rep.file_name}
-                          </p>
-                          <p className="text-xs text-brand-graphite max-w-md">
-                            This diagnostic report was uploaded as a multi-page PDF document ({rep.title}). Print or attach the original PDF file alongside this verified cover sheet.
-                          </p>
+                          <div className="hidden print:flex flex-col items-center justify-center py-16 text-center space-y-2 border border-dashed border-brand-teal/40 rounded p-6">
+                            <FileText className="h-10 w-10 text-brand-teal" />
+                            <p className="text-sm font-semibold text-brand-ink">
+                              Attached Lab PDF Report: {fileName}
+                            </p>
+                            <p className="text-xs text-brand-graphite max-w-md">
+                              This diagnostic report was uploaded as a multi-page PDF document ({rep.title}). Print or attach the original PDF file alongside this verified cover sheet.
+                            </p>
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        <img
+                          src={rep.signed_url}
+                          alt={rep.title}
+                          className="max-h-[205mm] w-auto max-w-full object-contain rounded"
+                        />
+                      )
                     ) : (
-                      <img
-                        src={rep.signed_url}
-                        alt={rep.title}
-                        className="max-h-[205mm] w-auto max-w-full object-contain rounded"
-                      />
-                    )
-                  ) : (
-                    <p className="py-20 text-sm text-muted-foreground">
-                      Report file could not be loaded. Please try refreshing.
-                    </p>
-                  )}
-                </div>
+                      <p className="py-20 text-sm text-muted-foreground">
+                        Report file could not be loaded. Please try refreshing.
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {rep.notes && (
                   <p className="mt-2.5 rounded border border-border bg-[#f7f9f9] px-3 py-1.5 text-[11px] text-brand-graphite">

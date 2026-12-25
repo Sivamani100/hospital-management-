@@ -2446,59 +2446,68 @@ export type Database = {
       }
       lab_reports: {
         Row: {
+          clinical_summary: string | null
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
-          file_name: string
-          file_path: string
+          extraction_source: string | null
+          file_name: string | null
+          file_path: string | null
           file_size: number | null
           id: string
           is_critical: boolean
           lab_order_id: string
           lab_order_item_id: string | null
-          mime_type: string
+          mime_type: string | null
           notes: string | null
           patient_id: string
           report_date: string
+          structured_results: Json | null
           title: string
           uploaded_by: string | null
           version: number
         }
         ComputedFields: never
         Insert: {
+          clinical_summary?: string | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
-          file_name: string
-          file_path: string
+          extraction_source?: string | null
+          file_name?: string | null
+          file_path?: string | null
           file_size?: number | null
           id?: string
           is_critical?: boolean
           lab_order_id: string
           lab_order_item_id?: string | null
-          mime_type: string
+          mime_type?: string | null
           notes?: string | null
           patient_id: string
           report_date?: string
+          structured_results?: Json | null
           title: string
           uploaded_by?: string | null
           version?: number
         }
         Update: {
+          clinical_summary?: string | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
-          file_name?: string
-          file_path?: string
+          extraction_source?: string | null
+          file_name?: string | null
+          file_path?: string | null
           file_size?: number | null
           id?: string
           is_critical?: boolean
           lab_order_id?: string
           lab_order_item_id?: string | null
-          mime_type?: string
+          mime_type?: string | null
           notes?: string | null
           patient_id?: string
           report_date?: string
+          structured_results?: Json | null
           title?: string
           uploaded_by?: string | null
           version?: number

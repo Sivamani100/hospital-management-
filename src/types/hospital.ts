@@ -20,7 +20,42 @@ export type LabPackage = Tables<"lab_packages">;
 export type LabPackageItem = Tables<"lab_package_items">;
 export type LabOrder = Tables<"lab_orders">;
 export type LabOrderItem = Tables<"lab_order_items">;
+export type LabResultFlag = "normal" | "high" | "low" | "critical";
+
+export interface LabResultEntry {
+  parameter: string;
+  value: string;
+  unit: string;
+  reference_range: string;
+  flag: LabResultFlag;
+}
+
 export type LabReport = Tables<"lab_reports">;
+
+export function parseStructuredLabResults(raw: unknown): LabResultEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item): LabResultEntry | null => {
+      if (!item || typeof item !== "object") return null;
+      const obj = item as Record<string, unknown>;
+      const parameter = String(obj.parameter ?? "").trim();
+      const value = String(obj.value ?? "").trim();
+      if (!parameter && !value) return null;
+      const rawFlag = String(obj.flag ?? "normal").toLowerCase();
+      const flag: LabResultFlag =
+        rawFlag === "high" || rawFlag === "low" || rawFlag === "critical"
+          ? rawFlag
+          : "normal";
+      return {
+        parameter: parameter || "Parameter",
+        value,
+        unit: String(obj.unit ?? "").trim(),
+        reference_range: String(obj.reference_range ?? "").trim(),
+        flag,
+      };
+    })
+    .filter((x): x is LabResultEntry => Boolean(x));
+}
 export type Medicine = Tables<"medicines">;
 export type Supplier = Tables<"suppliers">;
 export type MedicineStockMovement = Tables<"medicine_stock_movements">;

@@ -8,6 +8,19 @@ import { usePrefs } from "@/components/theme-provider";
 import { t } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
 
+const emptySubscribe = () => () => {};
+
+function getEmbeddedSnapshot(): boolean {
+  try {
+    return (
+      window.self !== window.top ||
+      new URLSearchParams(window.location.search).get("drawer") === "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function PrintToolbar({
   title,
   backHref,
@@ -25,6 +38,11 @@ export function PrintToolbar({
 }) {
   const router = useRouter();
   const { lang } = usePrefs();
+  const inDrawer = React.useSyncExternalStore(
+    emptySubscribe,
+    getEmbeddedSnapshot,
+    () => false
+  );
 
   React.useEffect(() => {
     const prev = document.title;
@@ -39,6 +57,40 @@ export function PrintToolbar({
     const timer = setTimeout(() => window.print(), 350);
     return () => clearTimeout(timer);
   }, [autoPrint]);
+
+  if (inDrawer) {
+    if (!format && !extraActions) return null;
+    return (
+      <div className="no-print sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-xs">
+        <div className="mx-auto flex flex-wrap max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-4">
+          {format && onFormatChange ? (
+            <div className="inline-flex items-center rounded-md border border-border bg-muted/60 p-0.5">
+              {(["thermal", "a5", "a4"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => onFormatChange(f)}
+                  className={cn(
+                    "rounded px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                    format === f
+                      ? "bg-card text-foreground border border-border/80"
+                      : "text-muted-foreground hover:text-foreground border border-transparent"
+                  )}
+                >
+                  {f === "thermal" ? "80mm Thermal" : f.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="text-xs font-medium text-muted-foreground truncate">
+              {title}
+            </span>
+          )}
+          {extraActions && <div className="flex flex-wrap items-center gap-2">{extraActions}</div>}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="no-print sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-xs">

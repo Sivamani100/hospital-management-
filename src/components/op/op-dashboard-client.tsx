@@ -52,7 +52,7 @@ export interface ReadyReportRow {
   id: string;
   title: string;
   report_date: string;
-  file_name: string;
+  file_name: string | null;
   patients: {
     ref_no: string;
     name: string;

@@ -46,19 +46,21 @@ export default async function PrintReportPage({
   const reportsToSign = rawSiblings.length > 0 ? rawSiblings : [report];
 
   const signedMap = new Map<string, string>();
-  const { data: signedList } = await supabase.storage
-    .from("lab-reports")
-    .createSignedUrls(
-      reportsToSign.map((r) => r.file_path),
-      3600
-    );
-  for (const s of signedList ?? []) {
-    if (s.path && s.signedUrl) signedMap.set(s.path, s.signedUrl);
+  const signablePaths = reportsToSign
+    .map((r) => r.file_path)
+    .filter((p): p is string => Boolean(p));
+  if (signablePaths.length > 0) {
+    const { data: signedList } = await supabase.storage
+      .from("lab-reports")
+      .createSignedUrls(signablePaths, 3600);
+    for (const s of signedList ?? []) {
+      if (s.path && s.signedUrl) signedMap.set(s.path, s.signedUrl);
+    }
   }
 
   const allOrderReports: ReportSheetItem[] = reportsToSign.map((r) => ({
     ...r,
-    signed_url: signedMap.get(r.file_path) ?? null,
+    signed_url: r.file_path ? signedMap.get(r.file_path) ?? null : null,
   }));
   const primaryReport =
     allOrderReports.find((r) => r.id === report.id) ?? allOrderReports[0];

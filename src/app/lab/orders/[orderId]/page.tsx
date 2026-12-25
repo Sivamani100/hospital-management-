@@ -35,13 +35,13 @@ export default async function LabOrderDetailPage({
   );
 
   const signedMap = new Map<string, string>();
-  if (rawReports.length > 0) {
+  const paths = rawReports
+    .map((r) => r.file_path)
+    .filter((p): p is string => Boolean(p));
+  if (paths.length > 0) {
     const { data: signedList } = await supabase.storage
       .from("lab-reports")
-      .createSignedUrls(
-        rawReports.map((r) => r.file_path),
-        3600
-      );
+      .createSignedUrls(paths, 3600);
     for (const item of signedList ?? []) {
       if (item.path && item.signedUrl) {
         signedMap.set(item.path, item.signedUrl);
@@ -51,7 +51,7 @@ export default async function LabOrderDetailPage({
 
   const reportsWithUrls = rawReports.map((r) => ({
     ...r,
-    signed_url: signedMap.get(r.file_path) ?? null,
+    signed_url: r.file_path ? signedMap.get(r.file_path) ?? null : null,
   }));
 
   return (
