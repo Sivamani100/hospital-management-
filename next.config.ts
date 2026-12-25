@@ -6,40 +6,52 @@ const scriptSrc = isDev
   ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
   : "script-src 'self' 'unsafe-inline'";
 
-const securityHeaders = [
-  { key: "X-Frame-Options", value: "DENY" },
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-DNS-Prefetch-Control", value: "off" },
-  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
-  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  {
-    key: "Permissions-Policy",
-    value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
-  },
-  {
-    key: "Strict-Transport-Security",
-    value: "max-age=63072000; includeSubDomains; preload",
-  },
-  {
-    key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      scriptSrc,
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://*.supabase.co",
-      "font-src 'self' data:",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-      "frame-src 'self' https://*.supabase.co blob:",
-      "object-src 'none'",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-      ...(process.env.VERCEL === "1" ? ["upgrade-insecure-requests"] : []),
-    ].join("; "),
-  },
-];
+function buildSecurityHeaders(options: { allowSameOriginFrame: boolean }) {
+  const frameDirective = options.allowSameOriginFrame
+    ? "frame-ancestors 'self'"
+    : "frame-ancestors 'none'";
+
+  return [
+    {
+      key: "X-Frame-Options",
+      value: options.allowSameOriginFrame ? "SAMEORIGIN" : "DENY",
+    },
+    { key: "X-Content-Type-Options", value: "nosniff" },
+    { key: "X-DNS-Prefetch-Control", value: "off" },
+    { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+    { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+    { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    {
+      key: "Permissions-Policy",
+      value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+    },
+    {
+      key: "Strict-Transport-Security",
+      value: "max-age=63072000; includeSubDomains; preload",
+    },
+    {
+      key: "Content-Security-Policy",
+      value: [
+        "default-src 'self'",
+        scriptSrc,
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob: https://*.supabase.co",
+        "font-src 'self' data:",
+        "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+        "frame-src 'self' https://*.supabase.co blob:",
+        "object-src 'self' https://*.supabase.co blob:",
+        frameDirective,
+        "base-uri 'self'",
+        "form-action 'self'",
+        ...(process.env.VERCEL === "1" ? ["upgrade-insecure-requests"] : []),
+      ].join("; "),
+    },
+  ];
+}
+
+const strictSecurityHeaders = buildSecurityHeaders({ allowSameOriginFrame: false });
+const printFrameHeaders = buildSecurityHeaders({ allowSameOriginFrame: true });
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: [
@@ -54,8 +66,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/(.*)",
-        headers: securityHeaders,
+        source: "/((?!print(?:/|$)).*)",
+        headers: strictSecurityHeaders,
+      },
+      {
+        source: "/print/:path*",
+        headers: printFrameHeaders,
       },
     ];
   },
