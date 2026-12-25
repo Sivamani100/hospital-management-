@@ -12,6 +12,7 @@ import {
   ListOrdered,
   Loader2,
   ShieldAlert,
+  Tv,
 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
@@ -61,6 +62,9 @@ export function OpQueueClient({
 }) {
   const router = useRouter();
   const [doctorFilter, setDoctorFilter] = React.useState(initialDoctorFilter || "all");
+  const [mobileStatus, setMobileStatus] = React.useState<
+    "all" | "registered" | "lab_ordered" | "reports_ready" | "completed"
+  >("all");
   const [busyId, setBusyId] = React.useState<string | null>(null);
 
   // Vitals modal per queued patient
@@ -102,6 +106,8 @@ export function OpQueueClient({
   const atLab = filtered.filter((v) => v.status === "lab_ordered");
   const reportsReady = filtered.filter((v) => v.status === "reports_ready");
   const done = filtered.filter((v) => v.status === "completed");
+  const mobileFiltered =
+    mobileStatus === "all" ? filtered : filtered.filter((v) => v.status === mobileStatus);
 
   const updateStatus = async (visitId: string, nextStatus: string) => {
     setBusyId(visitId);
@@ -189,6 +195,230 @@ export function OpQueueClient({
 
   return (
     <div className="space-y-5">
+      {/* ===================== MOBILE NATIVE OP QUEUE (< 1024px) ===================== */}
+      <div className="lg:hidden space-y-4 pb-6">
+        {/* Curved Teal Header with Underlined Status Tabs */}
+        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-3.5 pb-0 rounded-b-[26px] shadow-sm">
+          <div className="flex items-center justify-between gap-2 pb-3">
+            <div>
+              <p className="text-[11px] font-medium text-white/75 uppercase tracking-wider">
+                Live Counter
+              </p>
+              <h2 className="text-lg font-bold tracking-tight">
+                Today&apos;s OP Queue ({filtered.length})
+              </h2>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                href="/display/tokens"
+                className="inline-flex h-9 items-center gap-1 rounded-full bg-white/15 border border-white/25 px-3 text-xs font-semibold text-white"
+              >
+                <Tv className="h-3.5 w-3.5" />
+                TV
+              </Link>
+              <Link
+                href="/op/new"
+                className="inline-flex h-9 items-center gap-1 rounded-full bg-brand-orange px-3.5 text-xs font-semibold text-white shadow-xs"
+              >
+                + New OP
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 overflow-x-auto no-scrollbar text-[11px] font-semibold tracking-wide">
+            {([
+              { id: "all" as const, label: `ALL (${filtered.length})` },
+              { id: "registered" as const, label: `WAITING (${waiting.length})` },
+              { id: "lab_ordered" as const, label: `LAB (${atLab.length})` },
+              { id: "reports_ready" as const, label: `READY (${reportsReady.length})` },
+              { id: "completed" as const, label: `DONE (${done.length})` },
+            ]).map((tab) => {
+              const active = mobileStatus === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setMobileStatus(tab.id)}
+                  className={cn(
+                    "shrink-0 pb-2.5 border-b-2 transition-colors cursor-pointer",
+                    active
+                      ? "border-white text-white"
+                      : "border-transparent text-white/70 hover:text-white"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Scrollable Doctor Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+          <button
+            type="button"
+            onClick={() => setDoctorFilter("all")}
+            className={cn(
+              "shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold border cursor-pointer transition-colors",
+              doctorFilter === "all"
+                ? "border-[#17504f] bg-[#17504f] text-white"
+                : "border-border bg-card text-foreground"
+            )}
+          >
+            All Doctors ({visits.length})
+          </button>
+          {doctors.map((d) => {
+            const cnt = visits.filter((v) => v.doctor_id === d.id).length;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => setDoctorFilter(d.id)}
+                className={cn(
+                  "shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold border cursor-pointer transition-colors",
+                  doctorFilter === d.id
+                    ? "border-[#17504f] bg-[#17504f] text-white"
+                    : "border-border bg-card text-foreground"
+                )}
+              >
+                {d.name} ({cnt})
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Mobile Queue Cards */}
+        {mobileFiltered.length === 0 ? (
+          <EmptyState
+            icon={ListOrdered}
+            title="No patients in this view"
+            description="Switch filter or register a new OP visit."
+            action={
+              <Button asChild size="sm" className="rounded-full">
+                <Link href="/op/new">New Patient</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <div className="space-y-3">
+            {mobileFiltered.map((v) => {
+              const vit = latestVitalsByPatient[v.patient_id];
+              const algs = allergiesByPatient[v.patient_id] ?? [];
+              return (
+                <div
+                  key={v.id}
+                  className={cn(
+                    "rounded-2xl border bg-card p-3.5 shadow-xs space-y-3",
+                    v.status === "reports_ready" ? "border-[#17504f]/50" : "border-border"
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="flex h-10 min-w-[3.25rem] px-2 shrink-0 items-center justify-center rounded-xl bg-brand-orange-soft border border-brand-orange/30 font-mono text-xs font-bold text-[#b53a07] tabular-nums">
+                        {v.token_no ? `MR-${v.token_no}` : "—"}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-foreground">
+                          {v.patients?.name ?? "—"}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                          {v.patients && (
+                            <RefNoPill refNo={v.patients.ref_no} className="text-[10px] px-1.5 py-0 rounded-full" />
+                          )}
+                          {v.patients && (
+                            <span className="text-[11px] text-muted-foreground">
+                              {v.patients.gender}/{v.patients.age}
+                            </span>
+                          )}
+                          <span className="text-[11px] text-muted-foreground tabular-nums">
+                            · {formatTime(v.created_at)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <VisitStatusBadge status={v.status} />
+                  </div>
+
+                  <div className="rounded-xl bg-muted/40 px-3 py-2 text-xs space-y-1">
+                    <p className="font-semibold text-foreground">{v.doctors?.name ?? "—"}</p>
+                    {v.chief_complaint && (
+                      <p className="text-muted-foreground truncate">C/O: {v.chief_complaint}</p>
+                    )}
+                    {vit && (
+                      <p className="text-[11px] text-[#17504f] dark:text-[#7ad1d0] font-medium tabular-nums">
+                        Vitals:{" "}
+                        {vit.bp_systolic && vit.bp_diastolic ? `BP ${vit.bp_systolic}/${vit.bp_diastolic}` : "BP —"}
+                        {vit.temperature ? ` · ${vit.temperature}°F` : ""}
+                        {vit.spo2 ? ` · SpO2 ${vit.spo2}%` : ""}
+                        {vit.weight_kg ? ` · ${vit.weight_kg}kg` : ""}
+                      </p>
+                    )}
+                    {algs.length > 0 && (
+                      <p className="flex items-center gap-1 text-[11px] font-semibold text-destructive">
+                        <AlertTriangle className="h-3 w-3 shrink-0" />
+                        Allergy: {algs.map((a) => a.allergen).join(", ")}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setVitalsTarget(v)}
+                      className="inline-flex h-10 items-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground cursor-pointer"
+                    >
+                      <Activity className="h-3.5 w-3.5 text-[#17504f]" />
+                      Vitals
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAllergyTarget(v)}
+                      className="inline-flex h-10 items-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground cursor-pointer"
+                    >
+                      <ShieldAlert className="h-3.5 w-3.5 text-brand-orange" />
+                      Allergy
+                    </button>
+                    {v.patients && (
+                      <Link
+                        href={`/op/patient/${v.patients.ref_no}`}
+                        className="inline-flex h-10 items-center gap-1 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground"
+                      >
+                        Profile
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
+                    <Link
+                      href={`/print/op-sheet/${v.id}`}
+                      className="inline-flex h-10 items-center gap-1 rounded-full bg-muted px-3 text-xs font-semibold text-foreground"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      Sheet
+                    </Link>
+                    {v.status !== "completed" && (
+                      <button
+                        type="button"
+                        disabled={busyId === v.id}
+                        onClick={() => updateStatus(v.id, "completed")}
+                        className="ml-auto inline-flex h-10 items-center gap-1 rounded-full bg-[#17504f] px-3.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+                      >
+                        {busyId === v.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        )}
+                        Done
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* ===================== DESKTOP LAYOUT (>= 1024px) UNTOUCHED ===================== */}
+      <div className="hidden lg:block space-y-5">
       {/* KPI strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-lg border border-border bg-card p-4">
@@ -354,6 +584,7 @@ export function OpQueueClient({
           })}
         </div>
       )}
+      </div>
 
       {/* Record Vitals Dialog */}
       <Dialog open={Boolean(vitalsTarget)} onOpenChange={(o) => !o && setVitalsTarget(null)}>

@@ -159,6 +159,148 @@ export function AppointmentsClient({
 
   return (
     <div className="space-y-4">
+      {/* ===================== MOBILE NATIVE APPOINTMENTS (< 1024px) ===================== */}
+      <div className="lg:hidden space-y-4 pb-6">
+        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-3.5 pb-0 rounded-b-[26px] shadow-sm">
+          <div className="flex items-center justify-between gap-2 pb-3">
+            <div>
+              <p className="text-[11px] font-medium text-white/75 uppercase tracking-wider">
+                OP Scheduling
+              </p>
+              <h2 className="text-lg font-bold tracking-tight">
+                Appointments ({visible.length})
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="inline-flex h-9 items-center gap-1 rounded-full bg-brand-orange px-3.5 text-xs font-semibold text-white shadow-xs cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Book
+            </button>
+          </div>
+
+          <div className="flex items-center gap-5 text-[11px] font-semibold tracking-wide">
+            {(["scheduled", "all"] as const).map((f) => {
+              const active = filter === f;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFilter(f)}
+                  className={`pb-2.5 border-b-2 transition-colors cursor-pointer ${
+                    active ? "border-white text-white" : "border-transparent text-white/70"
+                  }`}
+                >
+                  {f === "scheduled" ? "UPCOMING / SCHEDULED" : "ALL HISTORY"}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {visible.length === 0 ? (
+          <div className="rounded-2xl border border-border bg-card p-6">
+            <EmptyState
+              icon={CalendarClock}
+              title="No appointments scheduled"
+              description="Book follow-up consultations or advance slots and check patients in with 1 click."
+              action={
+                <Button size="sm" onClick={() => setOpen(true)} className="rounded-full">
+                  <Plus className="h-3.5 w-3.5" />
+                  Book Appointment
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {visible.map((a) => (
+              <div
+                key={a.id}
+                className="rounded-2xl border border-border bg-card p-4 shadow-2xs space-y-3 text-xs"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {a.patients ? (
+                        <>
+                          <RefNoPill refNo={a.patients.ref_no} className="rounded-full text-[10px]" />
+                          <Link
+                            href={`/op/patient/${a.patients.ref_no}`}
+                            className="font-bold text-sm text-foreground hover:text-[#17504f]"
+                          >
+                            {a.patients.name}
+                          </Link>
+                        </>
+                      ) : (
+                        <span className="font-bold text-sm text-foreground">{a.walk_in_name}</span>
+                      )}
+                    </div>
+                    {!a.patients && a.walk_in_phone && (
+                      <p className="text-[11px] text-muted-foreground tabular-nums">
+                        New · {a.walk_in_phone}
+                      </p>
+                    )}
+                    <p className="text-muted-foreground tabular-nums">
+                      {formatDate(a.scheduled_date)} · {a.scheduled_time.slice(0, 5)} ·{" "}
+                      <span className="font-semibold text-foreground">{a.doctors?.name ?? "—"}</span>
+                      {a.doctors ? ` (${formatINR(a.doctors.consultation_fee)})` : ""}
+                    </p>
+                    {a.reason && (
+                      <p className="text-muted-foreground truncate">Reason: {a.reason}</p>
+                    )}
+                  </div>
+                  <Badge
+                    variant={
+                      a.status === "checked_in" || a.status === "completed"
+                        ? "default"
+                        : a.status === "scheduled"
+                          ? "orange"
+                          : "outline"
+                    }
+                    className="capitalize rounded-full shrink-0"
+                  >
+                    {a.status.replace("_", " ")}
+                  </Badge>
+                </div>
+
+                {a.status === "scheduled" && (
+                  <div className="flex gap-2 pt-1">
+                    <Button
+                      size="sm"
+                      className="flex-1 h-10 rounded-full bg-[#17504f] hover:bg-[#134241]"
+                      disabled={busyId === a.id}
+                      onClick={() => setCheckInTarget(a)}
+                    >
+                      {busyId === a.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      )}
+                      Check In
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-10 rounded-full px-4 text-destructive"
+                      disabled={busyId === a.id}
+                      onClick={() => setCancelTarget(a)}
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      Cancel
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ===================== DESKTOP LAYOUT (>= 1024px) UNTOUCHED ===================== */}
+      <div className="hidden lg:block space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-lg border border-border bg-muted/60 p-1">
           {(["scheduled", "all"] as const).map((f) => (
@@ -327,6 +469,7 @@ export function AppointmentsClient({
           </>
         )}
       </Card>
+      </div>
 
       {/* Check-In Payment Dialog */}
       <Dialog open={Boolean(checkInTarget)} onOpenChange={(o) => !o && setCheckInTarget(null)}>

@@ -572,12 +572,13 @@ export function AppShell({
 
       <nav
         aria-label="Mobile navigation"
-        className="mobile-bottom-nav fixed bottom-0 inset-x-0 z-30 border-t border-border bg-card/95 backdrop-blur-md lg:hidden no-print pb-[env(safe-area-inset-bottom)]"
+        className="mobile-bottom-nav fixed bottom-0 inset-x-0 z-30 border-t border-border/80 bg-white/95 dark:bg-card/95 backdrop-blur-md lg:hidden no-print pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid h-[68px] grid-flow-col auto-cols-fr">
+        <div className="grid h-[64px] grid-flow-col auto-cols-fr items-center px-1">
           {bottomNavItems.map((item) => {
             const active = isActive(item);
             const Icon = item.icon;
+            const isPrimaryCreate = item.href === "/op/new";
             return (
               <Link
                 key={item.href}
@@ -585,21 +586,29 @@ export function AppShell({
                 prefetch={true}
                 onClick={() => markNav(item.href)}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium active:scale-95 transition-transform min-h-[48px]",
-                  active ? "text-brand-teal dark:text-[#7ad1d0] font-semibold" : "text-muted-foreground"
+                  "flex flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium active:scale-95 transition-transform min-h-[48px]",
+                  active ? "text-foreground font-semibold" : "text-muted-foreground"
                 )}
               >
-                <span
-                  className={cn(
-                    "relative flex h-7 w-12 items-center justify-center rounded-full transition-colors",
-                    active && "bg-brand-teal-soft"
-                  )}
-                >
-                  <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.25 : 1.75} />
-                  {active && (
-                    <span className="absolute -top-0.5 right-2 h-1.5 w-1.5 rounded-full bg-brand-orange" />
-                  )}
-                </span>
+                {isPrimaryCreate ? (
+                  <span
+                    className={cn(
+                      "flex h-8 w-8 items-center justify-center rounded-full shadow-xs transition-colors",
+                      active ? "bg-brand-orange text-white" : "bg-[#0c1212] text-white dark:bg-brand-teal"
+                    )}
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={2.25} />
+                  </span>
+                ) : (
+                  <span
+                    className={cn(
+                      "relative flex h-7 w-11 items-center justify-center rounded-full transition-colors",
+                      active && "bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0]"
+                    )}
+                  >
+                    <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.25 : 1.75} />
+                  </span>
+                )}
                 <span className="truncate max-w-full leading-none">{t(lang, `nav.${item.href}.short`, item.shortLabel)}</span>
               </Link>
             );

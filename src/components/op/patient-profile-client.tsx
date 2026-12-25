@@ -527,6 +527,187 @@ export function PatientProfileClient({
         </div>
       )}
 
+      {/* ===================== MOBILE NATIVE PATIENT HEADER (< 1024px) ===================== */}
+      <div className="lg:hidden space-y-3">
+        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-3.5 pb-5 rounded-b-[28px] shadow-sm space-y-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#17504f] text-lg font-bold uppercase shadow-xs">
+                {patient.name?.trim()?.charAt(0) || "P"}
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="rounded-full bg-white/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
+                    #{patient.ref_no}
+                  </span>
+                  {latestVisit?.token_no != null && (
+                    <span className="rounded-full bg-brand-orange px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
+                      MR-{latestVisit.token_no}
+                    </span>
+                  )}
+                </div>
+                <h2 className="mt-1 truncate text-lg font-bold tracking-tight">
+                  {patient.name}
+                </h2>
+                <p className="text-xs text-white/80 tabular-nums">
+                  {GENDER_LABELS[patient.gender] ?? patient.gender} · {patient.age} yrs · {patient.phone}
+                </p>
+              </div>
+            </div>
+            {latestVisit && <VisitStatusBadge status={latestVisit.status} />}
+          </div>
+
+          {/* Quick section switches */}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab("reports")}
+              className={cn(
+                "rounded-2xl px-3 py-2 text-left transition-colors cursor-pointer",
+                activeTab === "reports"
+                  ? "bg-white text-[#17504f]"
+                  : "bg-white/12 text-white hover:bg-white/20"
+              )}
+            >
+              <p className="text-[10px] font-medium opacity-80">Lab Reports</p>
+              <p className="text-sm font-bold tabular-nums">{reports.length}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("medic")}
+              className={cn(
+                "rounded-2xl px-3 py-2 text-left transition-colors cursor-pointer",
+                activeTab === "medic"
+                  ? "bg-white text-[#17504f]"
+                  : "bg-white/12 text-white hover:bg-white/20"
+              )}
+            >
+              <p className="text-[10px] font-medium opacity-80">Pharmacy</p>
+              <p className="text-sm font-bold tabular-nums">{pharmacySales.length}</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("ip")}
+              className={cn(
+                "rounded-2xl px-3 py-2 text-left transition-colors cursor-pointer",
+                activeTab === "ip"
+                  ? "bg-white text-[#17504f]"
+                  : activeAdmission
+                    ? "bg-brand-orange text-white"
+                    : "bg-white/12 text-white hover:bg-white/20"
+              )}
+            >
+              <p className="text-[10px] font-medium opacity-80">IP Status</p>
+              <p className="text-xs font-bold truncate mt-0.5">
+                {ipAdmissions.length > 0 ? (activeAdmission ? "Admitted" : `${ipAdmissions.length} stays`) : "OP Only"}
+              </p>
+            </button>
+          </div>
+        </div>
+
+        {/* Consulting Doctor + Clinical Strip (Full Desktop Parity) */}
+        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-2xs space-y-2.5">
+          {headerDoctor && (
+            <div className="flex items-start justify-between gap-2 pb-2 border-b border-border/70">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {settings.hospital_name}
+                </p>
+                <p className="text-sm font-bold text-foreground truncate">{headerDoctor.name}</p>
+                <p className="text-[11px] text-muted-foreground truncate">
+                  {headerDoctor.qualifications || headerDoctor.specialization}
+                </p>
+              </div>
+              {headerDoctor.registration_no && (
+                <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 font-mono text-[10px] font-semibold text-foreground">
+                  Reg: {headerDoctor.registration_no}
+                </span>
+              )}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            {latestVisit ? (
+              <span className="tabular-nums">
+                Latest visit: <strong className="text-foreground">{formatDate(latestVisit.visit_date)}</strong>
+              </span>
+            ) : (
+              <span>No OP visits yet</span>
+            )}
+            {latestVitals && (
+              <span className="font-mono font-medium text-[#17504f] dark:text-[#7ad1d0] tabular-nums">
+                BP {latestVitals.bp_systolic ?? "—"}/{latestVitals.bp_diastolic ?? "—"} · SpO2 {latestVitals.spo2 ?? "—"}%
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Scrollable Quick Action Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+          <button
+            type="button"
+            onClick={() => setVitalsOpen(true)}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs cursor-pointer"
+          >
+            <Activity className="h-3.5 w-3.5 text-[#17504f]" />
+            + Vitals
+          </button>
+          <button
+            type="button"
+            onClick={() => setAllergyOpen(true)}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs cursor-pointer"
+          >
+            <ShieldAlert className="h-3.5 w-3.5 text-brand-orange" />
+            + Allergy
+          </button>
+          <button
+            type="button"
+            onClick={() => setVisitDialogOpen(true)}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#17504f] px-3.5 text-xs font-semibold text-white shadow-xs cursor-pointer"
+          >
+            <Stethoscope className="h-3.5 w-3.5" />
+            New Visit
+          </button>
+          {latestVisit && (
+            <Link
+              href={`/print/op-sheet/${latestVisit.id}`}
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              OP Sheet
+            </Link>
+          )}
+          <Link
+            href={`/print/patient/${patient.ref_no}`}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-brand-orange px-3.5 text-xs font-semibold text-white shadow-xs"
+          >
+            <FileDown className="h-3.5 w-3.5" />
+            Case PDF
+          </Link>
+          {patient.phone && (
+            <>
+              <a
+                href={`tel:${patient.phone}`}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs"
+              >
+                <Phone className="h-3.5 w-3.5 text-[#17504f]" />
+                Call
+              </a>
+              <a
+                href={`https://wa.me/${patient.phone.replace(/\D/g, "").length === 10 ? "91" + patient.phone.replace(/\D/g, "") : patient.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hello ${patient.name}, greetings from ${settings.hospital_name} (Ref #${patient.ref_no}).`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground shadow-xs"
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-brand-orange" />
+                WhatsApp
+              </a>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* ===================== DESKTOP LETTERHEAD (>= 1024px) UNTOUCHED ===================== */}
+      <div className="hidden lg:block">
       {/* EXACT VIDEO-SKETCHED OP LETTERHEAD & PATIENT HEADER STRIP */}
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-4 border-b border-border bg-card px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
@@ -684,6 +865,7 @@ export function PatientProfileClient({
           </div>
         </div>
       </Card>
+      </div>
 
       {/* Main Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
