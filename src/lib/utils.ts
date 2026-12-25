@@ -97,13 +97,14 @@ export function formatTime(value: string | Date | null | undefined): string {
   return format(d, "hh:mm a");
 }
 
-export type StaffRole = "admin" | "op_staff" | "lab_tech" | "pharmacist";
+export type StaffRole = "admin" | "op_staff" | "lab_tech" | "pharmacist" | "doctor";
 
 export const ROLE_LABELS: Record<StaffRole, string> = {
   admin: "Administrator",
   op_staff: "OP Reception",
   lab_tech: "Laboratory",
   pharmacist: "Pharmacy",
+  doctor: "Doctor",
 };
 
 export const ROLE_HOME: Record<StaffRole, string> = {
@@ -111,6 +112,7 @@ export const ROLE_HOME: Record<StaffRole, string> = {
   op_staff: "/op",
   lab_tech: "/lab",
   pharmacist: "/pharmacy",
+  doctor: "/doctor",
 };
 
 export const GENDER_LABELS: Record<string, string> = {

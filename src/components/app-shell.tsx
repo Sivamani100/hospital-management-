@@ -164,15 +164,18 @@ export function AppShell({
   const homeHref =
     staff.role === "admin"
       ? "/admin"
-      : staff.role === "op_staff"
-        ? "/op"
-        : staff.role === "lab_tech"
-          ? "/lab"
-          : "/pharmacy";
+      : staff.role === "doctor"
+        ? "/doctor"
+        : staff.role === "op_staff"
+          ? "/op"
+          : staff.role === "lab_tech"
+            ? "/lab"
+            : "/pharmacy";
 
   const isActive = (item: NavItemConfig) => {
     if (item.exact) return pathname === item.href;
     if (item.href === "/op/patients" && pathname.startsWith("/op/patient/")) return true;
+    if (item.href === "/doctor/patients" && (pathname.startsWith("/doctor/patient") || pathname.startsWith("/doctor/consult"))) return true;
     return pathname === item.href || pathname.startsWith(item.href + "/");
   };
 
@@ -196,6 +199,9 @@ export function AppShell({
 
     if (staff.role === "admin") {
       return pick(["/admin", "/admin/analytics", "/admin/patients", "/admin/ip"]);
+    }
+    if (staff.role === "doctor") {
+      return pick(["/doctor", "/doctor/patients", "/doctor/prescriptions", "/doctor/ip", "/doctor/schedules"]);
     }
     if (staff.role === "op_staff") {
       return pick(["/op", "/op/new", "/op/patients", "/op/queue", "/shift"]);
@@ -631,6 +637,8 @@ export function AppShell({
                 router.push(`/pharmacy?ref=${p.ref_no}`);
               } else if (staff.role === "admin") {
                 router.push(`/admin/patients/${p.ref_no}`);
+              } else if (staff.role === "doctor") {
+                router.push(`/doctor/patients/${p.ref_no}`);
               } else {
                 router.push(`/op/patient/${p.ref_no}`);
               }

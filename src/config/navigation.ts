@@ -30,6 +30,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sliders,
+  Stethoscope,
   TestTube2,
   Trash2,
   Truck,
@@ -46,12 +47,13 @@ export interface NavItemConfig {
   href: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   roles: StaffRole[];
-  section: "OP" | "LAB" | "PHARMACY" | "ADMIN_MAIN" | "ADMIN_OPS" | "ADMIN_GOV" | "DESK";
+  section: "DOCTOR" | "OP" | "LAB" | "PHARMACY" | "ADMIN_MAIN" | "ADMIN_OPS" | "ADMIN_GOV" | "DESK";
   exact?: boolean;
   badgeTone?: "teal" | "orange";
 }
 
 export const NAV_SECTIONS: Record<NavItemConfig["section"], string> = {
+  DOCTOR: "Doctor Console",
   OP: "Outpatient (OP)",
   LAB: "Laboratory",
   PHARMACY: "Pharmacy",
@@ -64,12 +66,19 @@ export const NAV_SECTIONS: Record<NavItemConfig["section"], string> = {
 /**
  * STRICT ROLE SEPARATION:
  * Each role sees ONLY the screens belonging to its own department.
- * - admin      -> Admin suite only (zero OP/Lab/Pharmacy counter links)
+ * - admin      -> Admin suite only (zero OP/Lab/Pharmacy/Doctor counter links)
+ * - doctor     -> Doctor clinical console only (own queue, patients, prescriptions, IP, schedule)
  * - op_staff   -> OP reception suite only
  * - lab_tech   -> Laboratory suite only
  * - pharmacist -> Pharmacy suite only
  */
 export const NAV_ITEMS: NavItemConfig[] = [
+  // ================= DOCTOR CONSOLE ONLY =================
+  { label: "Consultation Queue", shortLabel: "Queue", href: "/doctor", icon: Stethoscope, roles: ["doctor"], section: "DOCTOR", exact: true, badgeTone: "orange" },
+  { label: "My Patients", shortLabel: "Patients", href: "/doctor/patients", icon: Users, roles: ["doctor"], section: "DOCTOR", badgeTone: "teal" },
+  { label: "Prescriptions (Rx)", shortLabel: "Rx", href: "/doctor/prescriptions", icon: ClipboardList, roles: ["doctor"], section: "DOCTOR", badgeTone: "teal" },
+  { label: "IP Rounds & Discharge", shortLabel: "IP Beds", href: "/doctor/ip", icon: BedDouble, roles: ["doctor"], section: "DOCTOR", badgeTone: "orange" },
+  { label: "My Schedule & Leave", shortLabel: "Schedule", href: "/doctor/schedules", icon: CalendarClock, roles: ["doctor"], section: "DOCTOR", badgeTone: "teal" },
   // ================= OP RECEPTION ONLY =================
   { label: "OP Desk", shortLabel: "Desk", href: "/op", icon: ClipboardList, roles: ["op_staff"], section: "OP", exact: true },
   { label: "New Patient", shortLabel: "New", href: "/op/new", icon: UserPlus, roles: ["op_staff"], section: "OP", exact: true },
@@ -96,12 +105,12 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { label: "Reorder & PO", shortLabel: "Reorder", href: "/pharmacy/reorder", icon: PackagePlus, roles: ["pharmacist"], section: "PHARMACY", badgeTone: "orange" },
   { label: "Suppliers", shortLabel: "Suppliers", href: "/pharmacy/suppliers", icon: Truck, roles: ["pharmacist"], section: "PHARMACY", badgeTone: "teal" },
 
-  // ================= COUNTER WORKSPACE (Non-Admin Staff) =================
-  { label: "Alerts Center", shortLabel: "Alerts", href: "/notifications", icon: Bell, roles: ["op_staff", "lab_tech", "pharmacist"], section: "DESK", badgeTone: "orange" },
-  { label: "Messages & Bulletins", shortLabel: "Messages", href: "/messages", icon: MessageSquareText, roles: ["op_staff", "lab_tech", "pharmacist"], section: "DESK", badgeTone: "teal" },
+  // ================= COUNTER & DOCTOR WORKSPACE (Non-Admin) =================
+  { label: "Alerts Center", shortLabel: "Alerts", href: "/notifications", icon: Bell, roles: ["op_staff", "lab_tech", "pharmacist", "doctor"], section: "DESK", badgeTone: "orange" },
+  { label: "Messages & Bulletins", shortLabel: "Messages", href: "/messages", icon: MessageSquareText, roles: ["op_staff", "lab_tech", "pharmacist", "doctor"], section: "DESK", badgeTone: "teal" },
   { label: "Counter Shift", shortLabel: "Shift", href: "/shift", icon: Clock, roles: ["op_staff", "lab_tech", "pharmacist"], section: "DESK" },
-  { label: "Saved Items", shortLabel: "Saved", href: "/saved", icon: Bookmark, roles: ["op_staff", "lab_tech", "pharmacist"], section: "DESK" },
-  { label: "My Activity", shortLabel: "History", href: "/history", icon: History, roles: ["op_staff", "lab_tech", "pharmacist"], section: "DESK" },
+  { label: "Saved Items", shortLabel: "Saved", href: "/saved", icon: Bookmark, roles: ["op_staff", "lab_tech", "pharmacist", "doctor"], section: "DESK" },
+  { label: "My Activity", shortLabel: "History", href: "/history", icon: History, roles: ["op_staff", "lab_tech", "pharmacist", "doctor"], section: "DESK" },
 
   // ================= ADMIN SUITE ONLY =================
   { label: "Overview", shortLabel: "Home", href: "/admin", icon: LayoutDashboard, roles: ["admin"], section: "ADMIN_MAIN", exact: true },

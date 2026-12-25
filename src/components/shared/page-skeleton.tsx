@@ -5,7 +5,7 @@ import { Activity, Menu } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-export type ShellVariant = "op" | "lab" | "pharmacy" | "admin" | "desk";
+export type ShellVariant = "op" | "lab" | "pharmacy" | "admin" | "doctor" | "desk";
 
 const SIDEBAR_GROUPS: Record<ShellVariant, { labelWidth: string; rows: number }[]> = {
   op: [
@@ -25,6 +25,10 @@ const SIDEBAR_GROUPS: Record<ShellVariant, { labelWidth: string; rows: number }[
     { labelWidth: "w-28", rows: 7 },
     { labelWidth: "w-32", rows: 7 },
   ],
+  doctor: [
+    { labelWidth: "w-24", rows: 5 },
+    { labelWidth: "w-16", rows: 4 },
+  ],
   desk: [
     { labelWidth: "w-20", rows: 6 },
     { labelWidth: "w-16", rows: 4 },
@@ -36,6 +40,7 @@ const BOTTOM_TAB_COUNT: Record<ShellVariant, number> = {
   lab: 4,
   pharmacy: 5,
   admin: 5,
+  doctor: 5,
   desk: 5,
 };
 
@@ -1013,6 +1018,179 @@ export function CenteredBrandSkeleton() {
       <div className="w-48 space-y-2">
         <Skeleton className="h-2 w-full rounded-full" />
         <Skeleton className="h-2 w-2/3 mx-auto rounded-full" />
+      </div>
+    </div>
+  );
+}
+
+/** Doctor Consultation Queue dashboard skeleton */
+export function DoctorQueueSkeleton() {
+  return (
+    <div className="space-y-5">
+      {/* Doctor Identity Card */}
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <Skeleton className="h-12 w-12 rounded-xl shrink-0" />
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-5 w-44 rounded" />
+              <Skeleton className="h-5 w-24 rounded-full" />
+            </div>
+            <Skeleton className="h-3 w-56 rounded" />
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Skeleton className="h-8 w-32 rounded-md" />
+          <Skeleton className="h-8 w-28 rounded-md" />
+        </div>
+      </div>
+
+      {/* 4 Clinical KPI Cards */}
+      <KpiGridSkeleton count={4} />
+
+      {/* Filter Tabs + Search Card */}
+      <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-8 w-28 rounded-md" />
+            ))}
+          </div>
+          <Skeleton className="h-8 w-40 rounded-md" />
+        </div>
+        <Skeleton className="h-9 w-full rounded-md" />
+      </div>
+
+      {/* Queue Rows */}
+      <div className="space-y-3">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div
+            key={i}
+            className="rounded-xl border border-border bg-card p-4 sm:p-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
+          >
+            <div className="space-y-2 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Skeleton className="h-5 w-14 rounded-full" />
+                <Skeleton className="h-5 w-16 rounded-full" />
+                <Skeleton className="h-5 w-40 rounded" />
+                <Skeleton className="h-5 w-24 rounded-full" />
+              </div>
+              <Skeleton className="h-3.5 w-72 max-w-full rounded" />
+              <Skeleton className="h-3 w-52 rounded" />
+            </div>
+            <div className="flex gap-2 shrink-0">
+              <Skeleton className="h-8 w-24 rounded-md" />
+              <Skeleton className="h-8 w-28 rounded-md" />
+              <Skeleton className="h-8 w-36 rounded-md" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Doctor Consultation & Prescription Workbench skeleton */
+export function DoctorConsultSkeleton() {
+  return (
+    <div className="space-y-5">
+      {/* Patient Safety Header + Vitals + History Counts */}
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-6 w-16 rounded-full" />
+              <Skeleton className="h-6 w-16 rounded-full" />
+              <Skeleton className="h-6 w-48 rounded" />
+              <Skeleton className="h-5 w-24 rounded-full" />
+            </div>
+            <Skeleton className="h-3.5 w-80 max-w-full rounded" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-8 w-20 rounded-md" />
+            <Skeleton className="h-8 w-24 rounded-md" />
+            <Skeleton className="h-8 w-28 rounded-md" />
+            <Skeleton className="h-8 w-36 rounded-md" />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-3 rounded-lg border border-border bg-muted/25 px-3.5 py-2.5">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-4 w-24 rounded" />
+          ))}
+        </div>
+      </div>
+
+      {/* Left Rx Editor + Right Clinical History Split */}
+      <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr] items-start">
+        {/* Left: Rx Workbench */}
+        <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+            <div className="space-y-1.5">
+              <Skeleton className="h-5 w-60 rounded" />
+              <Skeleton className="h-3 w-72 rounded" />
+            </div>
+            <div className="flex gap-1.5">
+              <Skeleton className="h-7 w-20 rounded-md" />
+              <Skeleton className="h-7 w-24 rounded-md" />
+              <Skeleton className="h-7 w-20 rounded-md" />
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Skeleton className="h-14 w-full rounded-md" />
+            <Skeleton className="h-14 w-full rounded-md" />
+          </div>
+          <Skeleton className="h-16 w-full rounded-md" />
+
+          {/* Medicine Picker + Lines */}
+          <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-3">
+            <Skeleton className="h-4 w-44 rounded" />
+            <Skeleton className="h-9 w-full rounded-md" />
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div key={i} className="rounded-lg border border-border bg-card p-3 space-y-2">
+                <Skeleton className="h-4 w-48 rounded" />
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <Skeleton className="h-8 w-full rounded" />
+                  <Skeleton className="h-8 w-full rounded" />
+                  <Skeleton className="h-8 w-full rounded" />
+                  <Skeleton className="h-8 w-full rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <Skeleton className="h-14 w-full rounded-md" />
+          <Skeleton className="h-20 w-full rounded-md" />
+          <div className="flex justify-between pt-2 border-t border-border">
+            <Skeleton className="h-9 w-28 rounded-md" />
+            <div className="flex gap-2">
+              <Skeleton className="h-9 w-40 rounded-md" />
+              <Skeleton className="h-9 w-44 rounded-md" />
+            </div>
+          </div>
+        </div>
+
+        {/* Right: History, Past Rx, Labs, Vitals */}
+        <div className="space-y-4">
+          <div className="grid grid-cols-4 gap-1.5 rounded-lg border border-border bg-card p-1">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-8 w-full rounded-md" />
+            ))}
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+            <Skeleton className="h-4 w-48 rounded" />
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="rounded-lg border border-border p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-4 w-28 rounded" />
+                  <Skeleton className="h-4 w-20 rounded" />
+                </div>
+                <Skeleton className="h-3.5 w-full rounded" />
+                <Skeleton className="h-3 w-3/4 rounded" />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

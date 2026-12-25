@@ -50,8 +50,8 @@ export async function getOperationalAlertsForStaff(
     });
   }
 
-  // 2. Critical Lab Reports (admin, op_staff, lab_tech)
-  if (role === "admin" || role === "op_staff" || role === "lab_tech") {
+  // 2. Critical Lab Reports (admin, op_staff, lab_tech, doctor)
+  if (role === "admin" || role === "op_staff" || role === "lab_tech" || role === "doctor") {
     tasks.push(
       (async () => {
         const { data } = await supabase

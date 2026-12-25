@@ -5,6 +5,8 @@ export type PermissionKey =
   | "patients.archive"
   | "patients.merge"
   | "visits.create"
+  | "prescriptions.view"
+  | "prescriptions.write"
   | "vitals.record"
   | "allergies.manage"
   | "appointments.manage"
@@ -38,12 +40,12 @@ export type PermissionKey =
   | "recycle_bin.manage"
   | "imports.manage";
 
-export type AppRole = "admin" | "op_staff" | "lab_tech" | "pharmacist";
+export type AppRole = "admin" | "op_staff" | "lab_tech" | "pharmacist" | "doctor";
 
 export const ROLE_PERMISSIONS: Record<AppRole, PermissionKey[]> = {
   admin: [
     "patients.view", "patients.create", "patients.edit", "patients.archive", "patients.merge",
-    "visits.create", "vitals.record", "allergies.manage", "appointments.manage",
+    "visits.create", "prescriptions.view", "prescriptions.write", "vitals.record", "allergies.manage", "appointments.manage",
     "lab.orders.create", "lab.orders.send", "lab.orders.process", "lab.reports.upload",
     "lab.reports.view", "lab.reports.archive",
     "pharmacy.dispense", "pharmacy.inventory.view", "pharmacy.grn.receive", "pharmacy.stock.adjust",
@@ -55,7 +57,7 @@ export const ROLE_PERMISSIONS: Record<AppRole, PermissionKey[]> = {
   ],
   op_staff: [
     "patients.view", "patients.create", "patients.edit",
-    "visits.create", "vitals.record", "allergies.manage", "appointments.manage",
+    "visits.create", "prescriptions.view", "vitals.record", "allergies.manage", "appointments.manage",
     "lab.orders.create", "lab.orders.send", "lab.reports.view",
     "bills.view", "bills.collect", "ip.manage", "shifts.operate",
   ],
@@ -64,9 +66,15 @@ export const ROLE_PERMISSIONS: Record<AppRole, PermissionKey[]> = {
     "bills.view", "shifts.operate",
   ],
   pharmacist: [
-    "patients.view", "allergies.manage",
+    "patients.view", "allergies.manage", "prescriptions.view",
     "pharmacy.dispense", "pharmacy.inventory.view", "pharmacy.grn.receive", "pharmacy.stock.adjust",
     "bills.view", "bills.collect", "shifts.operate",
+  ],
+  doctor: [
+    "patients.view", "prescriptions.view", "prescriptions.write",
+    "vitals.record", "allergies.manage",
+    "lab.orders.create", "lab.reports.view",
+    "pharmacy.inventory.view", "ip.manage",
   ],
 };
 

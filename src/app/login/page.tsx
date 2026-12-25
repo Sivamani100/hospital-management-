@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { ClipboardList, FlaskConical, Pill } from "lucide-react";
+import { ClipboardList, FlaskConical, Pill, Stethoscope } from "lucide-react";
 import { getCurrentStaff } from "@/lib/auth";
 import { ROLE_HOME } from "@/lib/utils";
 import { LoginForm } from "@/components/login-form";
@@ -53,6 +53,16 @@ export default async function LoginPage() {
               <div>
                 <p className="font-medium leading-tight">Laboratory</p>
                 <p className="text-xs text-muted-foreground">Live incoming queue and instant multi-photo report uploads</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 text-sm text-foreground">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-card text-brand-teal">
+                <Stethoscope className="h-4 w-4" strokeWidth={1.75} />
+              </div>
+              <div>
+                <p className="font-medium leading-tight">Doctor Consultation</p>
+                <p className="text-xs text-muted-foreground">Live patient queue, prescriptions (Rx), lab reports &amp; IP rounds</p>
               </div>
             </div>
 

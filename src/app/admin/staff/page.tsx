@@ -5,7 +5,7 @@ import {
   AdminStaffClient,
   type AuditRow,
 } from "@/components/admin/admin-staff-client";
-import type { Notice, StaffProfile } from "@/types/hospital";
+import type { Doctor, Notice, StaffProfile } from "@/types/hospital";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +13,9 @@ export default async function AdminStaffPage() {
   const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
-  const [staffRes, noticeRes, auditRes] = await Promise.all([
+  const [staffRes, doctorsRes, noticeRes, auditRes] = await Promise.all([
     supabase.from("staff_profiles").select("*").order("role", { ascending: true }),
+    supabase.from("doctors").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
     supabase.from("notices").select("*").order("created_at", { ascending: false }).limit(50),
     supabase
       .from("audit_logs")
@@ -28,6 +29,7 @@ export default async function AdminStaffPage() {
       <AdminStaffClient
         currentAdminId={staff.id}
         staffList={(staffRes.data ?? []) as StaffProfile[]}
+        doctors={(doctorsRes.data ?? []) as Doctor[]}
         notices={(noticeRes.data ?? []) as Notice[]}
         auditLogs={(auditRes.data ?? []) as unknown as AuditRow[]}
       />

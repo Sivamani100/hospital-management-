@@ -7,7 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { formatDate, GENDER_LABELS } from "@/lib/utils";
-import type { Doctor, HospitalSettings, Patient, PatientVitals, Visit } from "@/types/hospital";
+import type {
+  Doctor,
+  HospitalSettings,
+  Patient,
+  PatientVitals,
+  PrescriptionWithItems,
+  Visit,
+} from "@/types/hospital";
 
 interface ExtraOpPage {
   id: string;
@@ -22,12 +29,14 @@ export function PrintOpSheetClient({
   settings,
   latestVitals,
   activeAllergies,
+  prescription = null,
   backHref,
 }: {
   visit: Visit & { patients: Patient; doctors: Doctor };
   settings: HospitalSettings;
   latestVitals: PatientVitals | null;
   activeAllergies: { allergen: string; severity: string }[];
+  prescription?: PrescriptionWithItems | null;
   backHref: string;
 }) {
   const [extraPages, setExtraPages] = React.useState<ExtraOpPage[]>([]);
@@ -253,22 +262,108 @@ export function PrintOpSheetClient({
                   <p className="text-[10px] font-bold uppercase tracking-wider text-brand-orange mb-2">
                     Lab / Investigations
                   </p>
-                  <div className="space-y-5 pt-1">
-                    <div className="border-b border-dotted border-muted-foreground/40" />
-                    <div className="border-b border-dotted border-muted-foreground/40" />
-                    <div className="border-b border-dotted border-muted-foreground/40" />
-                    <div className="border-b border-dotted border-muted-foreground/40" />
-                    <div className="border-b border-dotted border-muted-foreground/40" />
-                  </div>
+                  {prescription?.lab_advice ? (
+                    <p className="whitespace-pre-wrap text-[10px] text-brand-ink leading-relaxed">
+                      {prescription.lab_advice}
+                    </p>
+                  ) : (
+                    <div className="space-y-5 pt-1">
+                      <div className="border-b border-dotted border-muted-foreground/40" />
+                      <div className="border-b border-dotted border-muted-foreground/40" />
+                      <div className="border-b border-dotted border-muted-foreground/40" />
+                      <div className="border-b border-dotted border-muted-foreground/40" />
+                      <div className="border-b border-dotted border-muted-foreground/40" />
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Right Rx Area */}
               <div className="flex flex-col">
-                <span className="text-3xl font-serif font-bold italic text-brand-teal leading-none select-none">
-                  ℞
-                </span>
-                <div className="flex-1 mt-4" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-3xl font-serif font-bold italic text-brand-teal leading-none select-none">
+                    ℞
+                  </span>
+                  {prescription?.rx_number && (
+                    <span className="rounded border border-brand-teal/30 bg-brand-teal-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-brand-teal">
+                      {prescription.rx_number}
+                    </span>
+                  )}
+                </div>
+
+                {prescription ? (
+                  <div className="mt-2.5 flex-1 flex flex-col justify-between space-y-3 text-[11px]">
+                    <div className="space-y-2.5">
+                      {(prescription.diagnosis || prescription.clinical_notes) && (
+                        <div className="rounded border border-border bg-[#f7f9f9] px-3 py-2 space-y-1">
+                          {prescription.diagnosis && (
+                            <p className="text-brand-ink">
+                              <strong className="text-brand-teal">Diagnosis:</strong> {prescription.diagnosis}
+                            </p>
+                          )}
+                          {prescription.clinical_notes && (
+                            <p className="text-[10px] text-brand-graphite whitespace-pre-wrap">
+                              <strong>Clinical Notes:</strong> {prescription.clinical_notes}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {prescription.prescription_items.length > 0 && (
+                        <table className="w-full border-collapse text-[10px]">
+                          <thead>
+                            <tr className="border-b border-brand-teal/40 text-left text-[9px] uppercase tracking-wider text-brand-teal">
+                              <th className="py-1 pr-2 font-semibold">#</th>
+                              <th className="py-1 pr-2 font-semibold">Medicine</th>
+                              <th className="py-1 pr-2 font-semibold">Dose &amp; Timing</th>
+                              <th className="py-1 pr-2 text-center font-semibold">Days</th>
+                              <th className="py-1 text-right font-semibold">Qty</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border/70">
+                            {prescription.prescription_items.map((med, i) => (
+                              <tr key={med.id}>
+                                <td className="py-1.5 pr-2 text-muted-foreground tabular-nums">{i + 1}</td>
+                                <td className="py-1.5 pr-2">
+                                  <p className="font-semibold text-brand-ink">
+                                    {med.dosage_form ? `${med.dosage_form}. ` : ""}
+                                    {med.medicine_name} {med.strength}
+                                  </p>
+                                  {med.instructions && (
+                                    <p className="text-[9px] text-brand-graphite">{med.instructions}</p>
+                                  )}
+                                </td>
+                                <td className="py-1.5 pr-2 font-medium text-brand-ink">
+                                  {med.dose_regimen} · <span className="text-brand-graphite font-normal">{med.timing}</span>
+                                </td>
+                                <td className="py-1.5 pr-2 text-center tabular-nums">{med.duration_days}d</td>
+                                <td className="py-1.5 text-right font-semibold tabular-nums">{med.quantity}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+
+                    {(prescription.advice || prescription.follow_up_date) && (
+                      <div className="rounded border border-brand-teal/25 bg-[#f7fafa] px-3 py-2 text-[10px] space-y-1">
+                        {prescription.advice && (
+                          <p className="text-brand-graphite whitespace-pre-wrap">
+                            <strong className="text-brand-ink">Advice:</strong> {prescription.advice}
+                          </p>
+                        )}
+                        {prescription.follow_up_date && (
+                          <p className="font-semibold text-brand-teal tabular-nums">
+                            Follow-Up: {formatDate(prescription.follow_up_date)}
+                            {prescription.follow_up_notes ? ` — ${prescription.follow_up_notes}` : ""}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex-1 mt-4" />
+                )}
               </div>
             </div>
           </div>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   CheckCircle2,
+  ClipboardList,
   FileDown,
   Loader2,
   Minus,
@@ -14,6 +15,7 @@ import {
   Printer,
   RotateCcw,
   Search,
+  Sparkles,
   Trash2,
   User,
 } from "lucide-react";
@@ -55,7 +57,13 @@ import {
   formatINRStrict,
   GENDER_LABELS,
 } from "@/lib/utils";
-import type { Medicine, Patient, PatientAllergy } from "@/types/hospital";
+import type {
+  Medicine,
+  Patient,
+  PatientAllergy,
+  PrescriptionItem,
+  PrescriptionWithItems,
+} from "@/types/hospital";
 
 interface CartItem {
   medicine: Medicine;
@@ -89,6 +97,8 @@ export function PharmacyClient({
   const [allergies, setAllergies] = React.useState<PatientAllergy[]>([]);
   const [latestDoctor, setLatestDoctor] = React.useState<string>("");
   const [latestVisitId, setLatestVisitId] = React.useState<string | null>(null);
+  const [activeRx, setActiveRx] = React.useState<PrescriptionWithItems | null>(null);
+  const [loadingRxIntoCart, setLoadingRxIntoCart] = React.useState(false);
 
   // Medicine autocomplete search state
   const [medQuery, setMedQuery] = React.useState("");
@@ -190,12 +200,13 @@ export function PharmacyClient({
     return () => document.removeEventListener("mousedown", onDocClick);
   }, []);
 
-  // Load latest visit, doctor, and ACTIVE ALLERGIES when patient is selected
+  // Load latest visit, doctor, active doctor Rx, and ACTIVE ALLERGIES when patient is selected
   const handleSelectPatient = React.useCallback(async (p: Patient) => {
     setPatient(p);
     setLastBill(null);
+    setActiveRx(null);
     const supabase = createClient();
-    const [{ data }, { data: alg }] = await Promise.all([
+    const [{ data }, { data: alg }, { data: rxData }] = await Promise.all([
       supabase
         .from("visits")
         .select("id, doctors(name)")
@@ -208,13 +219,89 @@ export function PharmacyClient({
         .select("*")
         .eq("patient_id", p.id)
         .eq("is_active", true),
+      supabase
+        .from("prescriptions")
+        .select("*, doctors(id, name, qualifications, specialization, registration_no), prescription_items(*)")
+        .eq("patient_id", p.id)
+        .eq("status", "active")
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
     const visit = data as unknown as { id: string; doctors: { name: string } | null } | null;
     setLatestVisitId(visit?.id ?? null);
     setLatestDoctor(visit?.doctors?.name ?? "");
     setAllergies((alg ?? []) as PatientAllergy[]);
+    if (rxData) {
+      const typedRx = rxData as unknown as PrescriptionWithItems;
+      typedRx.prescription_items = ([...(typedRx.prescription_items ?? [])] as PrescriptionItem[]).sort(
+        (a, b) => a.sort_order - b.sort_order
+      );
+      setActiveRx(typedRx);
+      if (typedRx.doctors?.name) setLatestDoctor(typedRx.doctors.name);
+    }
     setTimeout(() => medInputRef.current?.focus(), 60);
   }, []);
+
+  const handleLoadRxIntoCart = async () => {
+    if (!activeRx || activeRx.prescription_items.length === 0) return;
+    setLoadingRxIntoCart(true);
+    try {
+      const supabase = createClient();
+      const ids = activeRx.prescription_items
+        .map((it) => it.medicine_id)
+        .filter((x): x is string => Boolean(x));
+
+      const medById = new Map<string, Medicine>();
+      if (ids.length > 0) {
+        const { data } = await supabase
+          .from("medicines")
+          .select("*")
+          .in("id", ids)
+          .eq("is_active", true);
+        for (const m of (data ?? []) as Medicine[]) {
+          medById.set(m.id, m);
+        }
+      }
+
+      let added = 0;
+      const missing: string[] = [];
+      for (const rxItem of activeRx.prescription_items) {
+        let med = rxItem.medicine_id ? medById.get(rxItem.medicine_id) : undefined;
+        if (!med) {
+          const { data: fallbackList } = await supabase.rpc("search_medicines", {
+            p_query: rxItem.medicine_name.slice(0, 12),
+          });
+          med = ((fallbackList ?? []) as Medicine[])[0];
+        }
+        if (!med || med.stock_qty <= 0 || isExpired(med.expiry_date)) {
+          missing.push(rxItem.medicine_name);
+          continue;
+        }
+        const desiredQty = Math.min(med.stock_qty, Math.max(1, rxItem.quantity));
+        setCart((prev) => {
+          const existing = prev.find((c) => c.medicine.id === med!.id);
+          if (existing) {
+            return prev.map((c) =>
+              c.medicine.id === med!.id ? { ...c, quantity: desiredQty } : c
+            );
+          }
+          return [...prev, { medicine: med!, quantity: desiredQty }];
+        });
+        added++;
+      }
+
+      if (added > 0) {
+        toast.success(`Loaded ${added} prescribed medicine(s) from ${activeRx.rx_number}`);
+      }
+      if (missing.length > 0) {
+        toast.warning(`Unavailable/custom Rx items: ${missing.join(", ")}`);
+      }
+    } finally {
+      setLoadingRxIntoCart(false);
+    }
+  };
 
   React.useEffect(() => {
     if (!initialRefNo) return;
@@ -342,6 +429,15 @@ export function PharmacyClient({
       setCart([]);
       setDiscount("0");
       setNotes("");
+      if (activeRx) {
+        const supabase = createClient();
+        await supabase
+          .from("prescriptions")
+          .update({ status: "dispensed" })
+          .eq("id", activeRx.id);
+        setActiveRx(null);
+      }
+
       toast.success(`Pharmacy Bill ${payload.bill.bill_number} created`);
       router.refresh();
     } finally {
@@ -459,12 +555,51 @@ export function PharmacyClient({
                       onClick={() => {
                         setPatient(null);
                         setAllergies([]);
+                        setActiveRx(null);
                         setLatestDoctor("");
                         setLatestVisitId(null);
                       }}
                     >
                       Change
                     </Button>
+                  </div>
+                </div>
+              )}
+              {patient && activeRx && (
+                <div className="mt-3 rounded-lg border border-brand-teal/35 bg-brand-teal-soft/50 p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <ClipboardList className="h-4 w-4 text-brand-teal" />
+                      <span className="font-semibold text-brand-teal">
+                        Doctor Prescription Ready ({activeRx.rx_number})
+                      </span>
+                      {activeRx.diagnosis && (
+                        <span className="text-muted-foreground">· {activeRx.diagnosis}</span>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={loadingRxIntoCart}
+                      onClick={handleLoadRxIntoCart}
+                    >
+                      {loadingRxIntoCart ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      Load All Rx into Bill ({activeRx.prescription_items.length})
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeRx.prescription_items.map((it) => (
+                      <Badge key={it.id} variant="outline" className="bg-card text-[11px] font-normal">
+                        <strong className="font-medium mr-1">{it.medicine_name}</strong>
+                        <span className="text-muted-foreground">
+                          {it.dose_regimen} × {it.duration_days}d (Qty {it.quantity})
+                        </span>
+                      </Badge>
+                    ))}
                   </div>
                 </div>
               )}

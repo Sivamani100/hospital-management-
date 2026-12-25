@@ -13,7 +13,7 @@ export default async function PrintDischargePage({
   params: Promise<{ admissionId: string }>;
 }) {
   const { admissionId } = await params;
-  const { staff, settings } = await requireStaff(["admin", "op_staff"]);
+  const { staff, settings } = await requireStaff(["admin", "op_staff", "doctor"]);
   const supabase = await createClient();
 
   const { data } = await supabase

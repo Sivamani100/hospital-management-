@@ -40,7 +40,7 @@ import {
 } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { formatDateTime, ROLE_LABELS, type StaffRole } from "@/lib/utils";
-import type { AuditLog, Notice, StaffProfile } from "@/types/hospital";
+import type { AuditLog, Doctor, Notice, StaffProfile } from "@/types/hospital";
 
 export type AuditRow = AuditLog & {
   staff_profiles: { full_name: string; role: string } | null;
@@ -49,11 +49,13 @@ export type AuditRow = AuditLog & {
 export function AdminStaffClient({
   currentAdminId,
   staffList,
+  doctors = [],
   notices,
   auditLogs,
 }: {
   currentAdminId?: string;
   staffList: StaffProfile[];
+  doctors?: Doctor[];
   notices: Notice[];
   auditLogs: AuditRow[];
 }) {
@@ -89,13 +91,30 @@ export function AdminStaffClient({
     const supabase = createClient();
     const { error } = await supabase
       .from("staff_profiles")
-      .update({ role })
+      .update({
+        role,
+        ...(role !== "doctor" ? { doctor_id: null } : {}),
+      })
       .eq("id", s.id);
     if (error) {
       toast.error(error.message);
       return;
     }
     toast.success(`${s.full_name} role updated to ${ROLE_LABELS[role]}`);
+    router.refresh();
+  };
+
+  const handleLinkDoctor = async (s: StaffProfile, doctorId: string) => {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("staff_profiles")
+      .update({ doctor_id: doctorId || null })
+      .eq("id", s.id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success(`Updated linked doctor profile for ${s.full_name}`);
     router.refresh();
   };
 
@@ -196,16 +215,33 @@ export function AdminStaffClient({
                   <TableCell className="font-medium text-sm">{s.full_name}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">{s.email}</TableCell>
                   <TableCell>
-                    <Select
-                      value={s.role}
-                      onChange={(e) => handleChangeRole(s, e.target.value as StaffRole)}
-                      className="h-8 w-40 text-xs"
-                    >
-                      <option value="admin">Administrator</option>
-                      <option value="op_staff">OP Reception</option>
-                      <option value="lab_tech">Laboratory</option>
-                      <option value="pharmacist">Pharmacy</option>
-                    </Select>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Select
+                        value={s.role}
+                        onChange={(e) => handleChangeRole(s, e.target.value as StaffRole)}
+                        className="h-8 w-36 text-xs"
+                      >
+                        <option value="admin">Administrator</option>
+                        <option value="doctor">Doctor</option>
+                        <option value="op_staff">OP Reception</option>
+                        <option value="lab_tech">Laboratory</option>
+                        <option value="pharmacist">Pharmacy</option>
+                      </Select>
+                      {s.role === "doctor" && (
+                        <Select
+                          value={s.doctor_id ?? ""}
+                          onChange={(e) => handleLinkDoctor(s, e.target.value)}
+                          className="h-8 w-44 text-xs"
+                        >
+                          <option value="">Link Doctor Profile...</option>
+                          {doctors.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.name}
+                            </option>
+                          ))}
+                        </Select>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="inline-flex items-center justify-end gap-2">
@@ -341,6 +377,7 @@ export function AdminStaffClient({
                 <Label>Audience</Label>
                 <Select value={nRole} onChange={(e) => setNRole(e.target.value)}>
                   <option value="all">All Staff</option>
+                  <option value="doctor">Doctors</option>
                   <option value="op_staff">OP Reception</option>
                   <option value="lab_tech">Laboratory</option>
                   <option value="pharmacist">Pharmacy</option>

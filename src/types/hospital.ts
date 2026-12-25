@@ -12,6 +12,12 @@ export type Patient = Tables<"patients">;
 export type PatientVitals = Tables<"patient_vitals">;
 export type PatientAllergy = Tables<"patient_allergies">;
 export type Visit = Tables<"visits">;
+export type Prescription = Tables<"prescriptions">;
+export type PrescriptionItem = Tables<"prescription_items">;
+export type PrescriptionWithItems = Prescription & {
+  prescription_items: PrescriptionItem[];
+  doctors?: Pick<Doctor, "id" | "name" | "qualifications" | "specialization" | "registration_no"> | null;
+};
 export type Bill = Tables<"bills">;
 export type BillItem = Tables<"bill_items">;
 export type BillPayment = Tables<"bill_payments">;

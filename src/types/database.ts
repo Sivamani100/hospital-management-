@@ -3705,6 +3705,156 @@ export type Database = {
           },
         ]
       }
+      prescription_items: {
+        Row: {
+          created_at: string
+          dosage_form: string
+          dose_regimen: string
+          duration_days: number
+          id: string
+          instructions: string | null
+          medicine_id: string | null
+          medicine_name: string
+          prescription_id: string
+          quantity: number
+          sort_order: number
+          strength: string
+          timing: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dosage_form?: string
+          dose_regimen?: string
+          duration_days?: number
+          id?: string
+          instructions?: string | null
+          medicine_id?: string | null
+          medicine_name: string
+          prescription_id: string
+          quantity?: number
+          sort_order?: number
+          strength?: string
+          timing?: string
+        }
+        Update: {
+          created_at?: string
+          dosage_form?: string
+          dose_regimen?: string
+          duration_days?: number
+          id?: string
+          instructions?: string | null
+          medicine_id?: string | null
+          medicine_name?: string
+          prescription_id?: string
+          quantity?: number
+          sort_order?: number
+          strength?: string
+          timing?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prescription_items_medicine_id_fkey"
+            columns: ["medicine_id"]
+            isOneToOne: false
+            referencedRelation: "medicines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescription_items_prescription_id_fkey"
+            columns: ["prescription_id"]
+            isOneToOne: false
+            referencedRelation: "prescriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prescriptions: {
+        Row: {
+          advice: string | null
+          clinical_notes: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          diagnosis: string | null
+          doctor_id: string
+          follow_up_date: string | null
+          follow_up_notes: string | null
+          id: string
+          lab_advice: string | null
+          patient_id: string
+          rx_number: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+          visit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          advice?: string | null
+          clinical_notes?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          diagnosis?: string | null
+          doctor_id: string
+          follow_up_date?: string | null
+          follow_up_notes?: string | null
+          id?: string
+          lab_advice?: string | null
+          patient_id: string
+          rx_number: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          visit_id: string
+        }
+        Update: {
+          advice?: string | null
+          clinical_notes?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          diagnosis?: string | null
+          doctor_id?: string
+          follow_up_date?: string | null
+          follow_up_notes?: string | null
+          id?: string
+          lab_advice?: string | null
+          patient_id?: string
+          rx_number?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          visit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prescriptions_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "doctors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roles: {
         Row: {
           code: string
@@ -4040,6 +4190,7 @@ export type Database = {
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
+          doctor_id: string | null
           email: string
           full_name: string
           id: string
@@ -4057,6 +4208,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
+          doctor_id?: string | null
           email: string
           full_name: string
           id: string
@@ -4073,6 +4225,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
+          doctor_id?: string | null
           email?: string
           full_name?: string
           id?: string
@@ -4143,6 +4296,7 @@ export type Database = {
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
+          doctor_id: string | null
           email: string
           gstin: string
           id: string
@@ -4159,6 +4313,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
+          doctor_id?: string | null
           email?: string
           gstin?: string
           id?: string
@@ -4174,6 +4329,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
+          doctor_id?: string | null
           email?: string
           gstin?: string
           id?: string
@@ -4623,6 +4779,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      doctor_save_prescription: {
+        Args: {
+          p_advice?: string
+          p_chief_complaint?: string
+          p_clinical_notes?: string
+          p_diagnosis?: string
+          p_follow_up_date?: string
+          p_follow_up_notes?: string
+          p_items?: Json
+          p_lab_advice?: string
+          p_prescription_id?: string
+          p_status?: string
+          p_visit_id: string
+          p_visit_status?: string
+        }
+        Returns: Json
+      }
       adjust_pharmacy_stock: {
         Args: {
           p_medicine_id: string

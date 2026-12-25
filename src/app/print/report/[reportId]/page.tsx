@@ -15,7 +15,7 @@ export default async function PrintReportPage({
   params: Promise<{ reportId: string }>;
 }) {
   const { reportId } = await params;
-  const { staff, settings } = await requireStaff(["op_staff", "lab_tech", "admin"]);
+  const { staff, settings } = await requireStaff(["op_staff", "lab_tech", "admin", "doctor"]);
   const supabase = await createClient();
 
   const { data } = await supabase

@@ -23,7 +23,8 @@ const DEFAULT_SETTINGS: HospitalSettings = {
 
 async function computeRoleNavCounts(
   role: StaffRole,
-  noticeCount: number
+  noticeCount: number,
+  doctorId?: string | null
 ): Promise<Record<string, number>> {
   const supabase = await createClient();
   const todayStr = getISTDateStr();
@@ -124,6 +125,41 @@ async function computeRoleNavCounts(
       counts["/pharmacy/sales"] = salesRes.count ?? 0;
       counts["/pharmacy/suppliers"] = supRes.count ?? 0;
       counts["/notifications"] = noticeCount + expAlerts;
+    } else if (role === "doctor" && doctorId) {
+      const [queueRes, visitsRes, rxRes, ipRes, critRes] = await Promise.all([
+        supabase
+          .from("visits")
+          .select("id", { count: "exact", head: true })
+          .eq("doctor_id", doctorId)
+          .eq("visit_date", todayStr)
+          .in("status", ["registered", "lab_ordered", "reports_ready"]),
+        supabase
+          .from("visits")
+          .select("patient_id")
+          .eq("doctor_id", doctorId)
+          .limit(500),
+        supabase
+          .from("prescriptions")
+          .select("id", { count: "exact", head: true })
+          .eq("doctor_id", doctorId)
+          .is("deleted_at", null),
+        supabase
+          .from("ip_admissions")
+          .select("id", { count: "exact", head: true })
+          .eq("doctor_id", doctorId)
+          .eq("status", "admitted"),
+        supabase
+          .from("lab_reports")
+          .select("id", { count: "exact", head: true })
+          .eq("is_critical", true)
+          .gte("report_date", sevenDaysAgo),
+      ]);
+      const uniquePatients = new Set((visitsRes.data ?? []).map((v) => v.patient_id)).size;
+      counts["/doctor"] = queueRes.count ?? 0;
+      counts["/doctor/patients"] = uniquePatients;
+      counts["/doctor/prescriptions"] = rxRes.count ?? 0;
+      counts["/doctor/ip"] = ipRes.count ?? 0;
+      counts["/notifications"] = noticeCount + (critRes.count ?? 0);
     } else if (role === "admin") {
       const [pendRes, billsRes, patRes, ipRes, schedRes, shiftRes, staffRes, rosterRes, voidRes] =
         await Promise.all([
@@ -213,7 +249,11 @@ const loadAuthContext = cache(
       (n) => n.target_role === "all" || n.target_role === staff.role || staff.role === "admin"
     );
 
-    const navCounts = await computeRoleNavCounts(staff.role, filteredNotices.length);
+    const navCounts = await computeRoleNavCounts(
+      staff.role,
+      filteredNotices.length,
+      staff.doctor_id
+    );
 
     return {
       staff,
