@@ -7,7 +7,7 @@
 --   5. Doctor leave / unavailability calendar (doctor_leaves)
 --   6. High-scale composite B-tree + pg_trgm GIN indexes for 100k+ rows
 
-create extension if not exists pg_trgm;
+create extension if not exists pg_trgm with schema extensions;
 
 -- ============================================================
 -- 1. DISTRIBUTED SERVERLESS RATE LIMITER (private schema)
@@ -72,6 +72,7 @@ create table if not exists public.staff_messages (
 
 alter table public.staff_messages enable row level security;
 revoke all on public.staff_messages from anon;
+grant select, insert, update, delete on public.staff_messages to authenticated;
 
 create policy "staff_read_messages" on public.staff_messages
   for select to authenticated
@@ -109,6 +110,7 @@ create table if not exists public.alert_acknowledgements (
 
 alter table public.alert_acknowledgements enable row level security;
 revoke all on public.alert_acknowledgements from anon;
+grant select, insert, update, delete on public.alert_acknowledgements to authenticated;
 
 create policy "own_alert_acks" on public.alert_acknowledgements
   for all to authenticated
@@ -134,6 +136,7 @@ create table if not exists public.patient_followups (
 
 alter table public.patient_followups enable row level security;
 revoke all on public.patient_followups from anon;
+grant select, insert, update, delete on public.patient_followups to authenticated;
 
 create policy "op_admin_manage_followups" on public.patient_followups
   for all to authenticated
@@ -157,23 +160,32 @@ create table if not exists public.doctor_leaves (
 
 alter table public.doctor_leaves enable row level security;
 revoke all on public.doctor_leaves from anon;
+grant select, insert, update, delete on public.doctor_leaves to authenticated;
 
 create policy "staff_read_doctor_leaves" on public.doctor_leaves
   for select to authenticated
   using ((select private.has_staff_role(array['admin', 'op_staff'])));
 
-create policy "admin_manage_doctor_leaves" on public.doctor_leaves
-  for all to authenticated
+create policy "admin_insert_doctor_leaves" on public.doctor_leaves
+  for insert to authenticated
+  with check ((select private.has_staff_role(array['admin'])));
+
+create policy "admin_update_doctor_leaves" on public.doctor_leaves
+  for update to authenticated
   using ((select private.has_staff_role(array['admin'])))
   with check ((select private.has_staff_role(array['admin'])));
+
+create policy "admin_delete_doctor_leaves" on public.doctor_leaves
+  for delete to authenticated
+  using ((select private.has_staff_role(array['admin'])));
 
 -- ============================================================
 -- 6. SCALABLE COMPOSITE & TRIGRAM SEARCH INDEXES (100k+ rows)
 -- ============================================================
 create index if not exists idx_patients_created_id on public.patients (created_at desc, id desc);
-create index if not exists idx_patients_name_trgm on public.patients using gin (name gin_trgm_ops);
-create index if not exists idx_patients_phone_trgm on public.patients using gin (phone gin_trgm_ops);
-create index if not exists idx_patients_ref_trgm on public.patients using gin (ref_no gin_trgm_ops);
+create index if not exists idx_patients_name_trgm on public.patients using gin (name extensions.gin_trgm_ops);
+create index if not exists idx_patients_phone_trgm on public.patients using gin (phone extensions.gin_trgm_ops);
+create index if not exists idx_patients_ref_trgm on public.patients using gin (ref_no extensions.gin_trgm_ops);
 
 create index if not exists idx_bills_created_id on public.bills (created_at desc, id desc);
 create index if not exists idx_bills_status_type_created on public.bills (payment_status, bill_type, created_at desc);
@@ -182,7 +194,7 @@ create index if not exists idx_lab_orders_status_created on public.lab_orders (s
 create index if not exists idx_lab_reports_critical_date on public.lab_reports (report_date desc) where is_critical = true;
 
 create index if not exists idx_medicines_active_stock_exp on public.medicines (is_active, stock_qty, expiry_date);
-create index if not exists idx_medicines_name_trgm on public.medicines using gin (name gin_trgm_ops);
+create index if not exists idx_medicines_name_trgm on public.medicines using gin (name extensions.gin_trgm_ops);
 
 create index if not exists idx_pharmacy_sales_created_id on public.pharmacy_sales (created_at desc, id desc);
 create index if not exists idx_audit_logs_created_id on public.audit_logs (created_at desc, id desc);

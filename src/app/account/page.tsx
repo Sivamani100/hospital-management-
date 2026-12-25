@@ -8,7 +8,7 @@ import { Bell, Clock, ReceiptText, ShieldCheck } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {
-  const { staff, notices } = await requireStaff();
+  const { staff, notices, navCounts } = await requireStaff();
   const supabase = await createClient();
 
   const [billsRes, shiftRes] = await Promise.all([
@@ -25,7 +25,7 @@ export default async function AccountPage() {
   ]);
 
   return (
-    <AppShell staff={staff} notices={notices} title="My Profile, Account & Security">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="My Profile, Account & Security">
       <div className="space-y-5">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 w-full">
           <KpiCard label="Bills Created" value={billsRes.count ?? 0} icon={ReceiptText} tone="teal" />

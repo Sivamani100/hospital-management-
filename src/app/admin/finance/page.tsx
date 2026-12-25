@@ -18,7 +18,7 @@ export default async function AdminFinancePage({
 }) {
   const { days } = await searchParams;
   const rangeDays = [7, 30, 90].includes(Number(days)) ? Number(days) : 30;
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const startIso = getISTStartOfDayIso(rangeDays - 1);
@@ -130,7 +130,7 @@ export default async function AdminFinancePage({
   });
 
   return (
-    <AppShell staff={staff} notices={notices} title="GST & Doctor Payouts">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="GST & Doctor Payouts">
       <AdminFinanceClient
         rangeDays={rangeDays}
         gstSlabs={gstSlabs}

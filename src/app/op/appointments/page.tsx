@@ -15,7 +15,7 @@ export default async function AppointmentsPage({
   searchParams: Promise<{ doctorId?: string; book?: string }>;
 }) {
   const { doctorId, book } = await searchParams;
-  const { staff, notices } = await requireStaff(["op_staff"]);
+  const { staff, notices, navCounts } = await requireStaff(["op_staff"]);
   const supabase = await createClient();
 
   const [apptsRes, docsRes] = await Promise.all([
@@ -29,7 +29,7 @@ export default async function AppointmentsPage({
   ]);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Appointments & Follow-ups">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Appointments & Follow-ups">
       <AppointmentsClient
         appointments={(apptsRes.data ?? []) as unknown as AppointmentRow[]}
         doctors={(docsRes.data ?? []) as Doctor[]}

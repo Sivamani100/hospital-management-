@@ -15,13 +15,17 @@ import {
   type PatientVisitRow,
 } from "@/components/op/patient-profile-client";
 import type {
+  Bed,
   Doctor,
   IpAdmission,
   LabReport,
   Patient,
   PatientAllergy,
   PatientVitals,
+  Ward,
 } from "@/types/hospital";
+
+export type WardWithBedsOp = Ward & { beds: Bed[] };
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +36,7 @@ export default async function PatientProfilePage({
 }) {
   const { refNo } = await params;
   const cleanRef = decodeURIComponent(refNo).trim();
-  const { staff, settings, notices } = await requireStaff(["op_staff"]);
+  const { staff, settings, notices, navCounts } = await requireStaff(["op_staff"]);
   const supabase = await createClient();
 
   const { data: patient } = await supabase
@@ -54,6 +58,7 @@ export default async function PatientProfilePage({
     ipRes,
     vitalsRes,
     allergiesRes,
+    wardsRes,
   ] = await Promise.all([
     supabase.from("doctors").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
     supabase.from("visits").select("*, doctors(*)").eq("patient_id", patient.id).order("created_at", { ascending: false }),
@@ -65,6 +70,7 @@ export default async function PatientProfilePage({
     supabase.from("ip_admissions").select("*, doctors(name)").eq("patient_id", patient.id).order("admitted_at", { ascending: false }),
     supabase.from("patient_vitals").select("*").eq("patient_id", patient.id).order("recorded_at", { ascending: false }).limit(20),
     supabase.from("patient_allergies").select("*").eq("patient_id", patient.id).order("created_at", { ascending: false }),
+    supabase.from("wards").select("*, beds(*)").order("name", { ascending: true }),
   ]);
 
   const rawReports = (reportsRes.data ?? []) as LabReport[];
@@ -87,6 +93,7 @@ export default async function PatientProfilePage({
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title={`Patient #${patient.ref_no}`}
@@ -112,6 +119,7 @@ export default async function PatientProfilePage({
         ipAdmissions={(ipRes.data ?? []) as unknown as (IpAdmission & { doctors: Pick<Doctor, "name"> | null })[]}
         vitals={(vitalsRes.data ?? []) as PatientVitals[]}
         allergies={(allergiesRes.data ?? []) as PatientAllergy[]}
+        wards={(wardsRes.data ?? []) as unknown as WardWithBedsOp[]}
       />
     </AppShell>
   );

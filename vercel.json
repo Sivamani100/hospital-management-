@@ -26,7 +26,7 @@
       ]
     },
     {
-      "source": "/(admin|op|lab|pharmacy|print|account|notifications|messages|shift|saved|history|search)/(.*)",
+      "source": "/(admin|op|lab|pharmacy|print|account|notifications|messages|shift|saved|history|search)(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

@@ -15,7 +15,7 @@ import { getISTDateStr, getISTStartOfDayIso, toISTDateStr } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const todayStr = getISTDateStr();
@@ -108,6 +108,7 @@ export default async function AdminPage() {
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title="Administration Overview"

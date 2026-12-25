@@ -26,6 +26,8 @@ import {
 import { RefSearchBox } from "@/components/ref-search-box";
 import { EmptyState } from "@/components/empty-state";
 import { RefNoPill, VisitStatusBadge } from "@/components/status-badge";
+import { usePrefs } from "@/components/theme-provider";
+import { t } from "@/lib/i18n/dictionaries";
 import { formatDateTime, formatINR, formatTime } from "@/lib/utils";
 
 export interface OpVisitRow {
@@ -73,6 +75,7 @@ export function OpDashboardClient({
   initialReadyReports: ReadyReportRow[];
 }) {
   const router = useRouter();
+  const { lang } = usePrefs();
   const [reports, setReports] = React.useState<ReadyReportRow[]>(initialReadyReports);
 
   // Realtime listener so reports uploaded by Lab immediately appear in OP!
@@ -110,62 +113,62 @@ export function OpDashboardClient({
   return (
     <div className="space-y-6">
       {/* Primary Action Strip: [New Patient] [Old Patient] + Instant Ref No Search */}
-      <div className="rounded-lg border border-border bg-card p-5">
+      <div className="rounded-lg border border-brand-teal/25 bg-card p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-base font-semibold tracking-tight text-foreground">
-              Patient Counter
+            <h2 className="text-base font-semibold tracking-tight text-foreground flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-brand-orange" />
+              {t(lang, "patient_counter")}
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Register a new patient, add lab tests, or print uploaded reports.
+              {lang === "te"
+                ? "కొత్త రోగిని నమోదు చేయండి, ల్యాబ్ టెస్ట్‌లు జోడించండి లేదా రిపోర్ట్స్ ప్రింట్ చేయండి."
+                : "Register a new patient, add lab tests, or print uploaded reports."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button asChild size="lg">
+            <Button asChild size="lg" variant="default">
               <Link href="/op/new">
                 <UserPlus className="h-4 w-4" />
-                New Patient
+                {t(lang, "new_patient")}
               </Link>
             </Button>
-            <Button asChild variant="outline" size="lg">
+            <Button asChild variant="orange" size="lg">
               <Link href="/op/patients">
                 <Users className="h-4 w-4" />
-                Old Patient
+                {t(lang, "old_patient")}
               </Link>
             </Button>
           </div>
         </div>
 
         <div className="mt-4 pt-4 border-t border-border">
-          <RefSearchBox
-            autoFocus
-            placeholder="Enter 6-digit Ref No (e.g. 000101), patient name, or phone number..."
-          />
+          <RefSearchBox autoFocus />
         </div>
       </div>
 
       {/* Compact 4-stat KPI strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">Today&apos;s Visits</p>
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-teal bg-card px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">{t(lang, "todays_visits")}</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
             {initialStats.todayVisits}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">Reports Uploaded</p>
-          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-brand-teal tabular-nums">
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-teal bg-card px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">{t(lang, "reports_uploaded")}</p>
+          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-brand-teal dark:text-[#7ad1d0] tabular-nums">
             {initialStats.reportsReady}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">Pending Payments</p>
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-orange bg-card px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">{t(lang, "pending_payments")}</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-brand-orange tabular-nums">
             {initialStats.pendingBills}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">Today OP &amp; Lab</p>
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-orange bg-card px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">{t(lang, "today_op_lab")}</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
             {formatINR(initialStats.todayRevenue)}
           </p>
@@ -179,13 +182,13 @@ export function OpDashboardClient({
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
             <CardTitle className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-muted-foreground" />
-              Recent Patients
+              {t(lang, "recent_patients")}
             </CardTitle>
             <Link
               href="/op/patients"
               className="text-xs font-medium text-brand-teal hover:underline"
             >
-              View all
+              {t(lang, "view_all")}
             </Link>
           </CardHeader>
           <CardContent className="p-0">
@@ -286,11 +289,11 @@ export function OpDashboardClient({
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
             <CardTitle className="flex items-center gap-2">
               <FileCheck2 className="h-4 w-4 text-brand-teal" />
-              Latest Lab Reports
+              {t(lang, "latest_lab_reports")}
             </CardTitle>
             <span className="inline-flex items-center gap-1.5 text-[11px] text-brand-teal font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-teal" />
-              Live
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-orange" />
+              {t(lang, "live")}
             </span>
           </CardHeader>
           <CardContent className="pt-0">

@@ -13,7 +13,7 @@ import type { Medicine } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function PharmacyAlertsPage() {
-  const { staff, notices } = await requireStaff(["pharmacist"]);
+  const { staff, notices, navCounts } = await requireStaff(["pharmacist"]);
   const supabase = await createClient();
 
   const { data } = await supabase.from("medicines").select("*").eq("is_active", true).order("stock_qty", { ascending: true });
@@ -31,6 +31,7 @@ export default async function PharmacyAlertsPage() {
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title="Expiry & Low Stock Alerts"

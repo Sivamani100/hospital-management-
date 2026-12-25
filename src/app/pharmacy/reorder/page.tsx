@@ -7,7 +7,7 @@ import type { Medicine, Supplier } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function PharmacyReorderPage() {
-  const { staff, notices } = await requireStaff(["pharmacist"]);
+  const { staff, notices, navCounts } = await requireStaff(["pharmacist"]);
   const supabase = await createClient();
 
   const [medsRes, supRes] = await Promise.all([
@@ -18,7 +18,7 @@ export default async function PharmacyReorderPage() {
   const lowStockMeds = ((medsRes.data ?? []) as Medicine[]).filter((m) => m.stock_qty <= m.reorder_level);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Reorder & Purchase Order Sheet">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Reorder & Purchase Order Sheet">
       <PharmacyReorderClient
         lowStockMeds={lowStockMeds}
         suppliers={(supRes.data ?? []) as Supplier[]}

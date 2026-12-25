@@ -7,6 +7,8 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  Download,
+  FileDown,
   FileText,
   ImagePlus,
   Loader2,
@@ -552,8 +554,16 @@ export function LabOrderDetailClient({
 
       {/* Uploaded Reports Preview */}
       <Card>
-        <CardHeader className="pb-3 border-b border-border">
+        <CardHeader className="pb-3 border-b border-border flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
           <CardTitle>Uploaded Reports ({reports.length})</CardTitle>
+          {reports.length > 0 && (
+            <Button asChild size="sm" variant="orange">
+              <Link href={`/print/report/${reports[0].id}`}>
+                <FileDown className="h-3.5 w-3.5" />
+                Full Order Report Sheet PDF
+              </Link>
+            </Button>
+          )}
         </CardHeader>
         <CardContent className="p-5">
           {reports.length === 0 ? (
@@ -564,7 +574,9 @@ export function LabOrderDetailClient({
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {reports.map((r) => (
+              {reports.map((r) => {
+                const isPdf = r.mime_type === "application/pdf" || /\.pdf$/i.test(r.file_name);
+                return (
                 <div
                   key={r.id}
                   className="overflow-hidden rounded-lg border border-border bg-card flex flex-col"
@@ -576,6 +588,13 @@ export function LabOrderDetailClient({
                         alt={r.title}
                         className="h-full w-full object-cover"
                       />
+                    ) : isPdf ? (
+                      <div className="flex flex-col items-center gap-1.5 text-brand-orange">
+                        <FileText className="h-10 w-10" />
+                        <span className="rounded bg-brand-orange-soft px-2 py-0.5 font-mono text-[10px] font-bold">
+                          PDF · {r.file_name}
+                        </span>
+                      </div>
                     ) : (
                       <FileText className="h-10 w-10 text-muted-foreground" />
                     )}
@@ -596,13 +615,22 @@ export function LabOrderDetailClient({
                         {formatDateTime(r.report_date)}
                       </p>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <Button asChild variant="outline" size="sm">
-                        <Link href={`/print/report/${r.id}`}>
-                          <Printer className="h-3.5 w-3.5" />
-                          Print
-                        </Link>
-                      </Button>
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <Button asChild variant="outline" size="sm">
+                          <Link href={`/print/report/${r.id}`}>
+                            <Printer className="h-3.5 w-3.5" />
+                            Sheet PDF
+                          </Link>
+                        </Button>
+                        {r.signed_url && (
+                          <Button asChild variant="outline" size="sm" title="Download original file">
+                            <a href={r.signed_url} download={r.file_name}>
+                              <Download className="h-3.5 w-3.5" />
+                            </a>
+                          </Button>
+                        )}
+                      </div>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -619,7 +647,8 @@ export function LabOrderDetailClient({
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>

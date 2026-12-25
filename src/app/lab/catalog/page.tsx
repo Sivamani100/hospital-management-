@@ -17,7 +17,7 @@ import type { LabPackage, LabTest } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function LabCatalogPage() {
-  const { staff, notices } = await requireStaff(["lab_tech"]);
+  const { staff, notices, navCounts } = await requireStaff(["lab_tech"]);
   const supabase = await createClient();
 
   const [testsRes, pkgsRes] = await Promise.all([
@@ -31,7 +31,7 @@ export default async function LabCatalogPage() {
   })[];
 
   return (
-    <AppShell staff={staff} notices={notices} title="Test Catalog & Panels">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Test Catalog & Panels">
       <div className="space-y-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {packages.map((p) => (

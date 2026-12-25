@@ -20,7 +20,7 @@ export default async function AdminAnalyticsPage({
 }) {
   const { days } = await searchParams;
   const rangeDays = [7, 30, 90].includes(Number(days)) ? Number(days) : 30;
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const todayStr = getISTDateStr();
@@ -123,7 +123,7 @@ export default async function AdminAnalyticsPage({
   const topMedicines = Array.from(medMap.values()).sort((a, b) => b.revenue - a.revenue).slice(0, 8);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Analytics, Expenses & P&L">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Analytics, Expenses & P&L">
       <AdminAnalyticsClient
         rangeDays={rangeDays}
         totals={{

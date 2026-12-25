@@ -485,13 +485,6 @@ create table if not exists public.daily_stats (
 );
 
 -- Private internal tables (NOT exposed via Data API)
-create table if not exists private.rate_limits (
-  bucket_key text not null,
-  window_start timestamptz not null,
-  hit_count integer not null default 1,
-  primary key (bucket_key, window_start)
-);
-
 create table if not exists private.idempotency_keys (
   key text primary key,
   actor_id uuid,
@@ -521,10 +514,12 @@ begin
   end loop;
 end $$;
 
--- Minimal baseline RLS policies (Admin full + User own-row scoping)
+-- Minimal baseline RLS policies (Admin full + User own-row scoping; separate write cmds so zero multiple_permissive_policies warnings)
 create policy "admin_all_orgs" on public.organizations for all to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
 create policy "staff_read_branches" on public.branches for select to authenticated using ((select private.current_staff_role()) is not null);
-create policy "admin_write_branches" on public.branches for all to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
+create policy "admin_insert_branches" on public.branches for insert to authenticated with check ((select private.has_staff_role(array['admin'])));
+create policy "admin_update_branches" on public.branches for update to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
+create policy "admin_delete_branches" on public.branches for delete to authenticated using ((select private.has_staff_role(array['admin'])));
 create policy "admin_all_roles" on public.roles for all to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
 create policy "staff_read_permissions" on public.permissions for select to authenticated using ((select private.current_staff_role()) is not null);
 create policy "admin_all_role_perms" on public.role_permissions for all to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
@@ -557,14 +552,25 @@ create policy "own_notif_prefs" on public.notification_preferences for all to au
 create policy "own_push_tokens" on public.push_tokens for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy "admin_templates" on public.message_templates for all to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
 create policy "staff_read_tags" on public.tags for select to authenticated using ((select private.current_staff_role()) is not null);
-create policy "admin_write_tags" on public.tags for all to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
+create policy "admin_insert_tags" on public.tags for insert to authenticated with check ((select private.has_staff_role(array['admin'])));
+create policy "admin_update_tags" on public.tags for update to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
+create policy "admin_delete_tags" on public.tags for delete to authenticated using ((select private.has_staff_role(array['admin'])));
+create policy "staff_entity_tags" on public.entity_tags for all to authenticated using ((select private.current_staff_role()) is not null) with check ((select private.current_staff_role()) is not null);
+create policy "staff_entity_comments_read" on public.entity_comments for select to authenticated using ((select private.current_staff_role()) is not null);
+create policy "staff_entity_comments_insert" on public.entity_comments for insert to authenticated with check (created_by = (select auth.uid()));
+create policy "staff_attachments_read" on public.attachments for select to authenticated using ((select private.current_staff_role()) is not null);
+create policy "staff_attachments_insert" on public.attachments for insert to authenticated with check (uploaded_by = (select auth.uid()));
+create policy "staff_status_history_read" on public.status_history for select to authenticated using ((select private.current_staff_role()) is not null);
+create policy "staff_status_history_insert" on public.status_history for insert to authenticated with check (changed_by = (select auth.uid()));
 create policy "own_favorites" on public.favorites for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy "own_saved_filters" on public.saved_filters for all to authenticated using (user_id = (select auth.uid()) or is_shared = true) with check (user_id = (select auth.uid()));
 create policy "own_drafts" on public.drafts for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy "admin_security_events" on public.security_events for select to authenticated using ((select private.has_staff_role(array['admin'])));
 create policy "admin_blocked_clients" on public.blocked_clients for all to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
 create policy "staff_read_flags" on public.feature_flags for select to authenticated using ((select private.current_staff_role()) is not null);
-create policy "admin_write_flags" on public.feature_flags for all to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
+create policy "admin_insert_flags" on public.feature_flags for insert to authenticated with check ((select private.has_staff_role(array['admin'])));
+create policy "admin_update_flags" on public.feature_flags for update to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
+create policy "admin_delete_flags" on public.feature_flags for delete to authenticated using ((select private.has_staff_role(array['admin'])));
 create policy "admin_app_settings" on public.app_settings for all to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
 create policy "admin_import_export" on public.import_jobs for all to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));
 create policy "admin_export_jobs" on public.export_jobs for all to authenticated using ((select private.has_staff_role(array['admin']))) with check ((select private.has_staff_role(array['admin'])));

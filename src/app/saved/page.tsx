@@ -5,9 +5,9 @@ import { SavedClient } from "@/components/saved-client";
 export const dynamic = "force-dynamic";
 
 export default async function SavedPage() {
-  const { staff, notices } = await requireStaff();
+  const { staff, notices, navCounts } = await requireStaff();
   return (
-    <AppShell staff={staff} notices={notices} title="Saved & Pinned Items">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Saved & Pinned Items">
       <SavedClient />
     </AppShell>
   );

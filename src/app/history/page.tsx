@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { FileDown } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -17,7 +19,7 @@ import { formatDateTime, formatINRStrict } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export default async function HistoryPage() {
-  const { staff, notices } = await requireStaff();
+  const { staff, notices, navCounts } = await requireStaff();
   const supabase = await createClient();
 
   const { data: bills } = await supabase
@@ -37,7 +39,20 @@ export default async function HistoryPage() {
   }[];
 
   return (
-    <AppShell staff={staff} notices={notices} title="My Recent Activity">
+    <AppShell
+      navCounts={navCounts}
+      staff={staff}
+      notices={notices}
+      title="My Recent Activity"
+      actions={
+        <Button asChild size="sm" variant="orange">
+          <Link href={`/print/staff/${staff.id}`}>
+            <FileDown className="h-3.5 w-3.5" />
+            Download Full Activity PDF
+          </Link>
+        </Button>
+      }
+    >
       <Card className="overflow-hidden">
         <CardHeader className="pb-3 border-b border-border">
           <CardTitle>Bills Created by You ({rows.length})</CardTitle>

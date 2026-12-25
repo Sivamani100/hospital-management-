@@ -6,7 +6,7 @@ import { PharmacySalesClient, type PharmacySaleBillRow } from "@/components/phar
 export const dynamic = "force-dynamic";
 
 export default async function PharmacySalesPage() {
-  const { staff, notices } = await requireStaff(["pharmacist"]);
+  const { staff, notices, navCounts } = await requireStaff(["pharmacist"]);
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -17,7 +17,7 @@ export default async function PharmacySalesPage() {
     .limit(150);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Pharmacy Sales History">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Pharmacy Sales History">
       <PharmacySalesClient bills={(data ?? []) as unknown as PharmacySaleBillRow[]} />
     </AppShell>
   );

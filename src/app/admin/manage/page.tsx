@@ -17,7 +17,7 @@ import type {
 export const dynamic = "force-dynamic";
 
 export default async function AdminManagePage() {
-  const { staff, settings, notices } = await requireStaff(["admin"]);
+  const { staff, settings, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const [deptsRes, docsRes, testsRes, pkgsRes, medsRes, supsRes] = await Promise.all([
@@ -31,6 +31,7 @@ export default async function AdminManagePage() {
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title="Master Catalog & Settings"

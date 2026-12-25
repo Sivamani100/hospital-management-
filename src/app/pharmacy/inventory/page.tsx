@@ -10,7 +10,7 @@ import type { Medicine, Supplier } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function PharmacyInventoryPage() {
-  const { staff, notices } = await requireStaff(["pharmacist"]);
+  const { staff, notices, navCounts } = await requireStaff(["pharmacist"]);
   const supabase = await createClient();
 
   const [medsRes, supRes, movRes] = await Promise.all([
@@ -24,7 +24,7 @@ export default async function PharmacyInventoryPage() {
   ]);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Pharmacy Stock & GRN">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Pharmacy Stock & GRN">
       <PharmacyInventoryClient
         medicines={(medsRes.data ?? []) as Medicine[]}
         suppliers={(supRes.data ?? []) as Supplier[]}

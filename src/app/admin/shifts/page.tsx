@@ -9,7 +9,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminShiftsPage() {
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -19,7 +19,7 @@ export default async function AdminShiftsPage() {
     .limit(200);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Counter Shift Oversight">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Counter Shift Oversight">
       <AdminShiftsClient shifts={(data ?? []) as unknown as ShiftAuditRow[]} />
     </AppShell>
   );

@@ -26,7 +26,7 @@ export default function TwoFactorVerifyPage() {
       if (listErr) { setError(listErr.message); return; }
       const totp = factors?.totp?.[0];
       if (!totp) {
-        router.push("/account/security");
+        router.push("/account");
         return;
       }
       const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({ factorId: totp.id });

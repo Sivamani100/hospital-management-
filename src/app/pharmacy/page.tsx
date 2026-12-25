@@ -15,7 +15,7 @@ export default async function PharmacyPage({
   searchParams: Promise<{ ref?: string }>;
 }) {
   const { ref } = await searchParams;
-  const { staff, notices } = await requireStaff(["pharmacist"]);
+  const { staff, notices, navCounts } = await requireStaff(["pharmacist"]);
   const supabase = await createClient();
 
   const todayIso = getISTStartOfDayIso(0);
@@ -48,7 +48,7 @@ export default async function PharmacyPage({
   );
 
   return (
-    <AppShell staff={staff} notices={notices} title="Pharmacy Counter">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Pharmacy Counter">
       <PharmacyClient
         recentBills={recentBills}
         lowStockCount={lowStockCount}

@@ -55,11 +55,11 @@ async function loadFollowups() {
 }
 
 export default async function OpFollowupsPage() {
-  const { staff, notices } = await requireStaff(["op_staff"]);
+  const { staff, notices, navCounts } = await requireStaff(["op_staff"]);
   const { readyLabs, upcomingAppts } = await loadFollowups();
 
   return (
-    <AppShell staff={staff} notices={notices} title="Follow-Ups & Ready Reports">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Follow-Ups & Ready Reports">
       <div className="space-y-5">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-2 max-w-xl">
           <KpiCard label="Ready Lab Reports (7d)" value={readyLabs.length} tone="teal" icon={FileCheck2} />

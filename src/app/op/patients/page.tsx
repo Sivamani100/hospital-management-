@@ -22,7 +22,7 @@ export default async function OldPatientsPage({
   const from = (currentPage - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
-  const { staff, notices } = await requireStaff(["op_staff"]);
+  const { staff, notices, navCounts } = await requireStaff(["op_staff"]);
   const supabase = await createClient();
 
   let queryBuilder = supabase
@@ -41,6 +41,7 @@ export default async function OldPatientsPage({
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title="Old Patients"

@@ -44,11 +44,12 @@ async function loadOpSchedules() {
 }
 
 export default async function OpSchedulesPage() {
-  const { staff, notices } = await requireStaff(["op_staff"]);
+  const { staff, notices, navCounts } = await requireStaff(["op_staff"]);
   const { todayDow, docs, schedules, visitCounts, apptCounts } = await loadOpSchedules();
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title="Doctor OPD Availability & Timings"

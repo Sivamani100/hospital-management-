@@ -19,6 +19,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { usePrefs } from "@/components/theme-provider";
 import { formatDateTime, ROLE_LABELS, type StaffRole } from "@/lib/utils";
 import type { Notice } from "@/types/hospital";
 
@@ -82,6 +84,7 @@ export function MessagesClient({
   items: Notice[];
 }) {
   const router = useRouter();
+  const { lang } = usePrefs();
   const [filter, setFilter] = React.useState<"all" | "urgent" | "dept">("all");
   const [ackIds, toggleAck] = useAckList(`swetha_ack_notices_${staffId}`);
   const [composeOpen, setComposeOpen] = React.useState(false);
@@ -90,6 +93,7 @@ export function MessagesClient({
   const [priority, setPriority] = React.useState<"normal" | "urgent">("normal");
   const [targetRole, setTargetRole] = React.useState("all");
   const [busy, setBusy] = React.useState(false);
+  const [deleteTarget, setDeleteTarget] = React.useState<Notice | null>(null);
 
   const handleBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,9 +145,9 @@ export function MessagesClient({
         <div className="inline-flex rounded-md border border-border bg-muted/50 p-1 text-xs">
           {(
             [
-              ["all", `All (${items.length})`],
-              ["urgent", "Urgent"],
-              ["dept", role === "admin" ? "Admin Only" : `${ROLE_LABELS[role]}`],
+              ["all", `${lang === "te" ? "అన్నీ" : "All"} (${items.length})`],
+              ["urgent", lang === "te" ? "అత్యవసరం" : "Urgent"],
+              ["dept", role === "admin" ? (lang === "te" ? "అడ్మిన్ మాత్రమే" : "Admin Only") : `${ROLE_LABELS[role]}`],
             ] as const
           ).map(([k, lbl]) => (
             <button
@@ -162,7 +166,7 @@ export function MessagesClient({
         {role === "admin" ? (
           <Button size="sm" onClick={() => setComposeOpen(true)} className="w-full sm:w-auto">
             <Plus className="h-3.5 w-3.5" />
-            New Broadcast Message
+            {lang === "te" ? "కొత్త బ్రాడ్‌కాస్ట్ సందేశం" : "New Broadcast Message"}
           </Button>
         ) : (
           <p className="text-xs text-muted-foreground">
@@ -206,7 +210,7 @@ export function MessagesClient({
                   {role === "admin" && (
                     <button
                       type="button"
-                      onClick={() => handleDelete(n.id)}
+                      onClick={() => setDeleteTarget(n)}
                       className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer shrink-0"
                       aria-label="Delete bulletin"
                     >
@@ -281,6 +285,18 @@ export function MessagesClient({
           </DialogContent>
         </Dialog>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title="Delete bulletin?"
+        description={deleteTarget ? `Remove "${deleteTarget.title}" from department messages?` : ""}
+        confirmLabel="Delete Bulletin"
+        destructive
+        onConfirm={async () => {
+          if (deleteTarget) await handleDelete(deleteTarget.id);
+        }}
+      />
     </div>
   );
 }

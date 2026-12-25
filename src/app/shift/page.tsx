@@ -7,7 +7,7 @@ import type { CashShift } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function ShiftPage() {
-  const { staff, notices } = await requireStaff(["op_staff", "lab_tech", "pharmacist"]);
+  const { staff, notices, navCounts } = await requireStaff(["op_staff", "lab_tech", "pharmacist"]);
   const supabase = await createClient();
 
   const { data: shiftsRaw } = await supabase
@@ -22,7 +22,7 @@ export default async function ShiftPage() {
 
   const openShift = shifts.find((s) => s.staff_id === staff.id && s.status === "open") ?? null;
 
-  let liveTotals = { cash: 0, upi: 0, card: 0 };
+  const liveTotals = { cash: 0, upi: 0, card: 0 };
   if (openShift) {
     const { data: pays } = await supabase
       .from("bill_payments")
@@ -38,7 +38,7 @@ export default async function ShiftPage() {
   }
 
   return (
-    <AppShell staff={staff} notices={notices} title="Counter Shift & Handover">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Counter Shift & Handover">
       <ShiftClient
         role={staff.role}
         openShift={openShift}

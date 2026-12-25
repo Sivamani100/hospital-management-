@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 
 export default async function AdminSupportPage() {
-  const { staff, settings, notices } = await requireStaff(["admin"]);
+  const { staff, settings, notices, navCounts } = await requireStaff(["admin"]);
   return (
-    <AppShell staff={staff} notices={notices} title="Staff Support & Escalations">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Staff Support & Escalations">
       <div className="space-y-5 max-w-3xl">
         <Card>
           <CardHeader className="pb-2 border-b border-border">

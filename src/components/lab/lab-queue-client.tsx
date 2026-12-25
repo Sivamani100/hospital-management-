@@ -28,6 +28,8 @@ import {
   RefNoPill,
 } from "@/components/status-badge";
 import { EmptyState } from "@/components/empty-state";
+import { usePrefs } from "@/components/theme-provider";
+import { t } from "@/lib/i18n/dictionaries";
 import { cn, formatDateTime, normalizeRefQuery } from "@/lib/utils";
 import type { LabOrderWithDetails } from "@/types/hospital";
 
@@ -44,6 +46,7 @@ export function LabQueueClient({
   };
 }) {
   const router = useRouter();
+  const { lang } = usePrefs();
   const [query, setQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("active");
 
@@ -99,26 +102,26 @@ export function LabQueueClient({
     <div className="space-y-5">
       {/* Compact Stats */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">Pending Queue</p>
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-orange bg-card px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">{t(lang, "pending_queue")}</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-orange tabular-nums">
             {stats.pendingCount}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">In Progress</p>
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-teal bg-card px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">{t(lang, "in_progress")}</p>
           <p className="mt-1.5 text-2xl font-semibold text-foreground tabular-nums">
             {stats.inProgressCount}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">Completed Orders</p>
-          <p className="mt-1.5 text-2xl font-semibold text-brand-teal tabular-nums">
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-teal bg-card px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">{t(lang, "completed_orders")}</p>
+          <p className="mt-1.5 text-2xl font-semibold text-brand-teal dark:text-[#7ad1d0] tabular-nums">
             {stats.completedCount}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">Reports Uploaded</p>
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-orange bg-card px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">{t(lang, "reports_uploaded")}</p>
           <p className="mt-1.5 text-2xl font-semibold text-foreground tabular-nums">
             {stats.reportsUploaded}
           </p>

@@ -61,11 +61,12 @@ export default async function NewPatientPage({
   searchParams: Promise<{ doctorId?: string }>;
 }) {
   const { doctorId } = await searchParams;
-  const { staff, settings, notices } = await requireStaff(["op_staff"]);
+  const { staff, settings, notices, navCounts } = await requireStaff(["op_staff"]);
   const { doctors, nextRefPreview, doctorAvailability } = await loadNewPatientContext();
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title="New Patient Registration"

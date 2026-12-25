@@ -14,7 +14,7 @@ import { getISTDateStr, getISTStartOfDayIso } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export default async function OpPage() {
-  const { staff, notices } = await requireStaff(["op_staff"]);
+  const { staff, notices, navCounts } = await requireStaff(["op_staff"]);
   const supabase = await createClient();
 
   const todayIso = getISTStartOfDayIso(0);
@@ -66,6 +66,7 @@ export default async function OpPage() {
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title="OP Reception"

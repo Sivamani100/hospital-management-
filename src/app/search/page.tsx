@@ -19,7 +19,7 @@ export default async function GlobalSearchPage({
 }) {
   const { q = "" } = await searchParams;
   const term = q.trim().replace(/[,()%_]/g, "");
-  const { staff, notices } = await requireStaff();
+  const { staff, notices, navCounts } = await requireStaff();
   const supabase = await createClient();
 
   const [patientsRes, billsRes, testsRes] = term
@@ -44,12 +44,24 @@ export default async function GlobalSearchPage({
         : `/op/patient/${refNo}`;
 
   return (
-    <AppShell staff={staff} notices={notices} title="Global Search">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Global Search">
       <div className="space-y-5 max-w-4xl">
         <form action="/search" method="get" className="flex gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input name="q" defaultValue={q} placeholder="Search patients (000101), bills (OP-2026), or tests (CUE)..." className="pl-9 h-10 bg-card" autoFocus />
+            <Input
+              name="q"
+              defaultValue={q}
+              placeholder={
+                staff.role === "lab_tech"
+                  ? "Search lab tests (e.g. CUE, CBC, RBS, LFT)..."
+                  : staff.role === "pharmacist"
+                    ? "Search patients (000101) or bills (PHM-2026)..."
+                    : "Search patients (000101), bills (OP-2026), or tests (CUE)..."
+              }
+              className="pl-9 h-10 bg-card"
+              autoFocus
+            />
           </div>
           <Button type="submit">Search</Button>
         </form>

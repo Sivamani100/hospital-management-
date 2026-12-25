@@ -6,7 +6,7 @@ import { RecycleBinClient } from "@/components/admin/recycle-bin-client";
 export const dynamic = "force-dynamic";
 
 export default async function AdminRecycleBinPage() {
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const [billsRes, docsRes, testsRes, medsRes] = await Promise.all([
@@ -17,7 +17,7 @@ export default async function AdminRecycleBinPage() {
   ]);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Recycle Bin & Voided Records">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Recycle Bin & Voided Records">
       <RecycleBinClient
         voidedBills={billsRes.data ?? []}
         inactiveDoctors={docsRes.data ?? []}

@@ -36,6 +36,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { formatDateTime, ROLE_LABELS, type StaffRole } from "@/lib/utils";
 import type { AuditLog, Notice, StaffProfile } from "@/types/hospital";
 
@@ -44,10 +45,12 @@ export type AuditRow = AuditLog & {
 };
 
 export function AdminStaffClient({
+  currentAdminId,
   staffList,
   notices,
   auditLogs,
 }: {
+  currentAdminId?: string;
   staffList: StaffProfile[];
   notices: Notice[];
   auditLogs: AuditRow[];
@@ -55,6 +58,7 @@ export function AdminStaffClient({
   const router = useRouter();
   const [auditFilter, setAuditFilter] = React.useState("");
   const [noticeOpen, setNoticeOpen] = React.useState(false);
+  const [deleteNoticeTarget, setDeleteNoticeTarget] = React.useState<Notice | null>(null);
   const [nTitle, setNTitle] = React.useState("");
   const [nBody, setNBody] = React.useState("");
   const [nPriority, setNPriority] = React.useState<"normal" | "urgent">("normal");
@@ -62,6 +66,10 @@ export function AdminStaffClient({
   const [busy, setBusy] = React.useState(false);
 
   const handleToggleStaff = async (s: StaffProfile, nextActive: boolean) => {
+    if (currentAdminId && s.id === currentAdminId && !nextActive) {
+      toast.error("You cannot deactivate your own currently signed-in Administrator account.");
+      return;
+    }
     const supabase = createClient();
     const { error } = await supabase
       .from("staff_profiles")
@@ -190,9 +198,16 @@ export function AdminStaffClient({
                     </Select>
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="inline-flex justify-end">
+                    <div className="inline-flex items-center justify-end gap-2">
+                      <a
+                        href={`/print/staff/${s.id}`}
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-medium text-brand-teal hover:bg-brand-teal-soft"
+                      >
+                        Activity PDF
+                      </a>
                       <Switch
                         checked={s.is_active}
+                        disabled={Boolean(currentAdminId && s.id === currentAdminId)}
                         onCheckedChange={(v) => handleToggleStaff(s, v)}
                       />
                     </div>
@@ -233,7 +248,7 @@ export function AdminStaffClient({
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleDeleteNotice(n.id)}
+                  onClick={() => setDeleteNoticeTarget(n)}
                   className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive cursor-pointer shrink-0"
                   aria-label="Delete notice"
                 >
@@ -332,6 +347,22 @@ export function AdminStaffClient({
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(deleteNoticeTarget)}
+        onOpenChange={(o) => !o && setDeleteNoticeTarget(null)}
+        title="Delete announcement?"
+        description={
+          deleteNoticeTarget
+            ? `Remove "${deleteNoticeTarget.title}" from all staff notice boards?`
+            : ""
+        }
+        confirmLabel="Delete Notice"
+        destructive
+        onConfirm={async () => {
+          if (deleteNoticeTarget) await handleDeleteNotice(deleteNoticeTarget.id);
+        }}
+      />
     </Tabs>
   );
 }

@@ -10,7 +10,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminApprovalsPage() {
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const [pendingBillsRes, varianceShiftsRes] = await Promise.all([
@@ -30,7 +30,7 @@ export default async function AdminApprovalsPage() {
   ]);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Approvals & Review Queue">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Approvals & Review Queue">
       <AdminApprovalsClient
         pendingBills={(pendingBillsRes.data ?? []) as unknown as PendingBillItem[]}
         varianceShifts={(varianceShiftsRes.data ?? []) as unknown as VarianceShiftItem[]}

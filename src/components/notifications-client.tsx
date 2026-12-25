@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { KpiCard } from "@/components/shared/kpi-card";
+import { usePrefs } from "@/components/theme-provider";
 import { formatDateTime } from "@/lib/utils";
 import type { AlertCategory, OperationalAlert } from "@/lib/queries/alerts";
 
@@ -73,6 +74,7 @@ export function NotificationsClient({
   staffId: string;
   alerts: OperationalAlert[];
 }) {
+  const { lang } = usePrefs();
   const [tab, setTab] = React.useState<"all" | AlertCategory | "unread">("all");
   const [readIds, setReadIds] = useLocalStringList(`swetha_read_alerts_${staffId}`);
 
@@ -107,28 +109,28 @@ export function NotificationsClient({
   return (
     <div className="space-y-5 w-full">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Unread Alerts" value={unreadCount} tone={unreadCount > 0 ? "orange" : "teal"} icon={Bell} />
-        <KpiCard label="Critical Priority" value={criticalCount} tone={criticalCount > 0 ? "destructive" : "default"} icon={AlertTriangle} />
-        <KpiCard label="Stock / Expiry" value={stockCount} tone={stockCount > 0 ? "orange" : "default"} icon={Package} />
-        <KpiCard label="Operations" value={opsCount} tone="teal" icon={Clock} />
+        <KpiCard label={lang === "te" ? "చదవని అలర్ట్స్" : "Unread Alerts"} value={unreadCount} tone={unreadCount > 0 ? "orange" : "teal"} icon={Bell} />
+        <KpiCard label={lang === "te" ? "అత్యవసర ప్రాధాన్యత" : "Critical Priority"} value={criticalCount} tone={criticalCount > 0 ? "destructive" : "default"} icon={AlertTriangle} />
+        <KpiCard label={lang === "te" ? "స్టాక్ / ఎక్స్‌పైరీ" : "Stock / Expiry"} value={stockCount} tone={stockCount > 0 ? "orange" : "default"} icon={Package} />
+        <KpiCard label={lang === "te" ? "ఆపరేషన్లు" : "Operations"} value={opsCount} tone="teal" icon={Clock} />
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
           <TabsList className="flex-wrap h-auto">
-            <TabsTrigger value="all">All ({alerts.length})</TabsTrigger>
-            <TabsTrigger value="unread">Unread ({unreadCount})</TabsTrigger>
-            <TabsTrigger value="critical">Critical</TabsTrigger>
-            <TabsTrigger value="operations">Operations</TabsTrigger>
-            {stockCount > 0 && <TabsTrigger value="stock">Stock</TabsTrigger>}
-            <TabsTrigger value="notice">Notices</TabsTrigger>
+            <TabsTrigger value="all">{lang === "te" ? "అన్నీ" : "All"} ({alerts.length})</TabsTrigger>
+            <TabsTrigger value="unread">{lang === "te" ? "చదవనివి" : "Unread"} ({unreadCount})</TabsTrigger>
+            <TabsTrigger value="critical">{lang === "te" ? "క్రిటికల్" : "Critical"}</TabsTrigger>
+            <TabsTrigger value="operations">{lang === "te" ? "ఆపరేషన్లు" : "Operations"}</TabsTrigger>
+            {stockCount > 0 && <TabsTrigger value="stock">{lang === "te" ? "స్టాక్" : "Stock"}</TabsTrigger>}
+            <TabsTrigger value="notice">{lang === "te" ? "ప్రకటనలు" : "Notices"}</TabsTrigger>
           </TabsList>
         </Tabs>
 
         {unreadCount > 0 && (
           <Button size="sm" variant="outline" onClick={markAllRead} className="w-full sm:w-auto">
             <CheckCheck className="h-3.5 w-3.5" />
-            Mark All Read
+            {lang === "te" ? "అన్నీ చదివినట్లు గుర్తుంచు" : "Mark All Read"}
           </Button>
         )}
       </div>
@@ -166,10 +168,10 @@ export function NotificationsClient({
                     <div
                       className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${
                         a.severity === "critical"
-                          ? "border-destructive/30 bg-[#fdf0eb] text-destructive"
+                          ? "border-destructive/30 bg-[#fdf0eb] dark:bg-[#3a180d] text-destructive dark:text-[#ff9e74]"
                           : a.severity === "warning"
                             ? "border-brand-orange/30 bg-brand-orange-soft text-brand-orange"
-                            : "border-brand-teal/25 bg-brand-teal-soft text-brand-teal"
+                            : "border-brand-teal/25 bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0]"
                       }`}
                     >
                       <Icon className="h-4 w-4" />

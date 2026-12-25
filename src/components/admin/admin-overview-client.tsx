@@ -49,6 +49,7 @@ import {
   PaymentStatusBadge,
   RefNoPill,
 } from "@/components/status-badge";
+import { usePrefs } from "@/components/theme-provider";
 import { formatDateTime, formatINR, formatINRStrict } from "@/lib/utils";
 
 export interface AdminBillRow {
@@ -93,6 +94,7 @@ export function AdminOverviewClient({
   lowStockMeds: { id: string; name: string; form: string; stock_qty: number; reorder_level: number }[];
 }) {
   const router = useRouter();
+  const { lang } = usePrefs();
   const [voidTarget, setVoidTarget] = React.useState<AdminBillRow | null>(null);
   const [voidReason, setVoidReason] = React.useState("");
   const [voiding, setVoiding] = React.useState(false);
@@ -135,9 +137,9 @@ export function AdminOverviewClient({
             <Link
               key={item.href}
               href={item.href}
-              className="group flex items-center gap-3.5 rounded-lg border border-border bg-card p-4 transition-colors hover:border-brand-teal/40 hover:bg-brand-teal-soft/25"
+              className="group flex items-center gap-3.5 rounded-lg border border-border bg-card p-4 transition-colors hover:border-brand-orange/45 hover:bg-brand-orange-soft/20"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted/50 text-brand-teal group-hover:bg-card">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-brand-teal/25 bg-brand-teal-soft text-brand-teal group-hover:bg-brand-orange-soft group-hover:text-brand-orange">
                 <Icon className="h-4 w-4" strokeWidth={1.8} />
               </div>
               <div className="min-w-0">
@@ -155,29 +157,37 @@ export function AdminOverviewClient({
 
       {/* Today's Revenue KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-card px-4 py-4">
-          <p className="text-[11px] font-medium text-muted-foreground">Today&apos;s Total Collection</p>
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-teal bg-card px-4 py-4">
+          <p className="text-[11px] font-medium text-muted-foreground">
+            {lang === "te" ? "నేటి మొత్తం కలెక్షన్" : "Today's Total Collection"}
+          </p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-ink tabular-nums">
             {formatINR(kpis.todayTotal)}
           </p>
           <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-            {kpis.totalPatients} total patients · {kpis.activeIpCount} IP admitted
+            {kpis.totalPatients} {lang === "te" ? "మొత్తం రోగులు" : "total patients"} · {kpis.activeIpCount} {lang === "te" ? "IP అడ్మిట్" : "IP admitted"}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-4">
-          <p className="text-[11px] font-medium text-muted-foreground">OP Consultation</p>
-          <p className="mt-1.5 text-2xl font-semibold text-brand-teal tabular-nums">
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-teal bg-card px-4 py-4">
+          <p className="text-[11px] font-medium text-muted-foreground">
+            {lang === "te" ? "OP కన్సల్టేషన్" : "OP Consultation"}
+          </p>
+          <p className="mt-1.5 text-2xl font-semibold text-brand-teal dark:text-[#7ad1d0] tabular-nums">
             {formatINR(kpis.opTotal)}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-4">
-          <p className="text-[11px] font-medium text-muted-foreground">Laboratory</p>
-          <p className="mt-1.5 text-2xl font-semibold text-brand-teal-mid tabular-nums">
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-teal bg-card px-4 py-4">
+          <p className="text-[11px] font-medium text-muted-foreground">
+            {lang === "te" ? "ల్యాబొరేటరీ" : "Laboratory"}
+          </p>
+          <p className="mt-1.5 text-2xl font-semibold text-brand-teal-mid dark:text-[#7ad1d0] tabular-nums">
             {formatINR(kpis.labTotal)}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-4">
-          <p className="text-[11px] font-medium text-muted-foreground">Pharmacy</p>
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-orange bg-card px-4 py-4">
+          <p className="text-[11px] font-medium text-muted-foreground">
+            {lang === "te" ? "ఫార్మసీ" : "Pharmacy"}
+          </p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-orange tabular-nums">
             {formatINR(kpis.pharmacyTotal)}
           </p>

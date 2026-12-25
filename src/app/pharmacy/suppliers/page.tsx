@@ -9,13 +9,13 @@ import type { Supplier } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function PharmacySuppliersPage() {
-  const { staff, notices } = await requireStaff(["pharmacist"]);
+  const { staff, notices, navCounts } = await requireStaff(["pharmacist"]);
   const supabase = await createClient();
   const { data } = await supabase.from("suppliers").select("*").eq("is_active", true).order("name", { ascending: true });
   const suppliers = (data ?? []) as Supplier[];
 
   return (
-    <AppShell staff={staff} notices={notices} title="Pharmacy Suppliers">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Pharmacy Suppliers">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {suppliers.map((s) => (
           <Card key={s.id}>

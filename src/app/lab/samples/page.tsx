@@ -7,7 +7,7 @@ import type { LabOrderWithDetails } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function LabSamplesPage() {
-  const { staff, notices } = await requireStaff(["lab_tech"]);
+  const { staff, notices, navCounts } = await requireStaff(["lab_tech"]);
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -17,7 +17,7 @@ export default async function LabSamplesPage() {
     .order("sent_at", { ascending: true });
 
   return (
-    <AppShell staff={staff} notices={notices} title="Sample Collection Tracker">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Sample Collection Tracker">
       <LabSamplesClient orders={(data ?? []) as unknown as LabOrderWithDetails[]} />
     </AppShell>
   );

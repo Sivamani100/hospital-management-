@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Download, Loader2, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { Download, Loader2, Printer, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { checkPasswordStrength } from "@/lib/password";
 import { usePrefs, type ThemeMode } from "@/components/theme-provider";
+import { t } from "@/lib/i18n/dictionaries";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,19 +50,17 @@ export function AccountClient({ staff }: { staff: StaffProfile }) {
     setSavingProfile(true);
     try {
       const supabase = createClient();
-      const { error } = await supabase
+      const { data: updatedRows, error } = await supabase
         .from("staff_profiles")
         .update({ full_name: fullName.trim(), phone: phone.trim() || null })
-        .eq("id", staff.id);
-      if (error) {
-        // RLS only allows admin update on staff_profiles currently; update auth metadata gracefully
-        const { error: metaErr } = await supabase.auth.updateUser({
-          data: { full_name: fullName.trim(), phone: phone.trim() },
-        });
-        if (metaErr) {
-          toast.error(error.message);
-          return;
-        }
+        .eq("id", staff.id)
+        .select("id");
+      if (error || !updatedRows || updatedRows.length === 0) {
+        toast.error(
+          error?.message ||
+            "Profile directory is Admin-managed until Migration 0010 is applied. Ask Admin to update your staff details."
+        );
+        return;
       }
       toast.success("Profile updated");
       router.refresh();
@@ -144,10 +144,10 @@ export function AccountClient({ staff }: { staff: StaffProfile }) {
   return (
     <Tabs defaultValue="profile">
       <TabsList>
-        <TabsTrigger value="profile">Profile</TabsTrigger>
-        <TabsTrigger value="security">Security &amp; 2FA</TabsTrigger>
-        <TabsTrigger value="preferences">Theme &amp; Language</TabsTrigger>
-        <TabsTrigger value="privacy">Privacy &amp; Data</TabsTrigger>
+        <TabsTrigger value="profile">{lang === "te" ? "ప్రొఫైల్" : "Profile"}</TabsTrigger>
+        <TabsTrigger value="security">{lang === "te" ? "భద్రత & 2FA" : "Security & 2FA"}</TabsTrigger>
+        <TabsTrigger value="preferences">{lang === "te" ? "థీమ్ & భాష" : "Theme & Language"}</TabsTrigger>
+        <TabsTrigger value="privacy">{lang === "te" ? "గోప్యత & డేటా" : "Privacy & Data"}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="profile">
@@ -224,7 +224,7 @@ export function AccountClient({ staff }: { staff: StaffProfile }) {
                 <p className="text-xs text-muted-foreground">
                   Scan this QR code in Google Authenticator or Authy, then enter the 6-digit code.
                 </p>
-                <div className="flex justify-center rounded-md border border-border bg-white p-4">
+                <div className="flex justify-center rounded-md border border-border bg-card p-4">
                   <img src={enrolling.qr} alt="2FA QR code" className="h-44 w-44" />
                 </div>
                 <p className="break-all rounded bg-muted px-3 py-2 font-mono text-[11px] text-muted-foreground">
@@ -321,12 +321,18 @@ export function AccountClient({ staff }: { staff: StaffProfile }) {
               Download a JSON copy of your staff profile and interface preferences. Patient records belong strictly to Swetha Hospitals and follow statutory retention rules.
             </p>
             <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm">
+                <Link href={`/print/staff/${staff.id}`}>
+                  <Printer className="h-3.5 w-3.5" />
+                  {t(lang, "download_pdf")}
+                </Link>
+              </Button>
               <Button variant="outline" size="sm" onClick={handleDownloadData}>
                 <Download className="h-3.5 w-3.5" />
-                Download My Data
+                Download JSON
               </Button>
               <Button asChild variant="ghost" size="sm" className="text-destructive">
-                <a href="/account/delete-request">Request Account Deletion</a>
+                <Link href="/account/delete-request">Request Account Deletion</Link>
               </Button>
             </div>
           </CardContent>

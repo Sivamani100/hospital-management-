@@ -6,7 +6,7 @@ import { LabReportsClient, type LabReportArchiveRow } from "@/components/lab/lab
 export const dynamic = "force-dynamic";
 
 export default async function LabReportsPage() {
-  const { staff, notices } = await requireStaff(["lab_tech"]);
+  const { staff, notices, navCounts } = await requireStaff(["lab_tech"]);
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -16,7 +16,7 @@ export default async function LabReportsPage() {
     .limit(120);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Uploaded Reports Register">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Uploaded Reports Register">
       <LabReportsClient reports={(data ?? []) as unknown as LabReportArchiveRow[]} />
     </AppShell>
   );

@@ -40,11 +40,11 @@ async function measureTableCounts() {
 }
 
 export default async function AdminHealthPage() {
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const { latencyMs, counts } = await measureTableCounts();
 
   return (
-    <AppShell staff={staff} notices={notices} title="System Health & Backups">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="System Health & Backups">
       <div className="space-y-5">
         <div className="grid gap-3 sm:grid-cols-3">
           <Card>

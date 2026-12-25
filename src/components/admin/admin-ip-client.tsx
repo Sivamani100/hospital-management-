@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import { RefSearchBox } from "@/components/ref-search-box";
 import { RefNoPill } from "@/components/status-badge";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { BED_STATUS_LABELS, WARD_TYPES } from "@/lib/constants";
 import { cn, formatDateTime, formatINR } from "@/lib/utils";
 import type {
@@ -88,6 +89,7 @@ export function AdminIpClient({
 
   // Discharge Summary dialog
   const [summaryAdm, setSummaryAdm] = React.useState<AdmissionFullRow | null>(null);
+  const [dischargeTarget, setDischargeTarget] = React.useState<AdmissionFullRow | null>(null);
   const [dsChief, setDsChief] = React.useState("");
   const [dsFinal, setDsFinal] = React.useState("");
   const [dsCourse, setDsCourse] = React.useState("");
@@ -206,6 +208,9 @@ export function AdminIpClient({
       toast.success("Ward created");
       setWardOpen(false);
       setWardName("");
+      setWardType("general");
+      setWardFloor("1st Floor");
+      setWardRate("1000");
       router.refresh();
     } finally {
       setBusy(false);
@@ -408,7 +413,7 @@ export function AdminIpClient({
                             </Button>
                           )}
                           {a.status === "admitted" && (
-                            <Button size="sm" variant="orange" className="flex-1" disabled={busy} onClick={() => handleDischarge(a.id)}>
+                            <Button size="sm" variant="orange" className="flex-1" disabled={busy} onClick={() => setDischargeTarget(a)}>
                               Discharge
                             </Button>
                           )}
@@ -470,7 +475,7 @@ export function AdminIpClient({
                                   </Button>
                                 )}
                                 {a.status === "admitted" ? (
-                                  <Button size="sm" variant="orange" disabled={busy} onClick={() => handleDischarge(a.id)}>
+                                  <Button size="sm" variant="orange" disabled={busy} onClick={() => setDischargeTarget(a)}>
                                     Discharge
                                   </Button>
                                 ) : (
@@ -520,7 +525,7 @@ export function AdminIpClient({
                             bed.status === "available" && "border-brand-teal/25 bg-brand-teal-soft/35",
                             bed.status === "occupied" && "border-brand-orange/35 bg-brand-orange-soft/50",
                             bed.status === "cleaning" && "border-border bg-muted/50",
-                            bed.status === "maintenance" && "border-destructive/30 bg-[#fdf0eb]"
+                            bed.status === "maintenance" && "border-destructive/30 bg-[#fdf0eb] dark:bg-[#3a180d]"
                           )}
                         >
                           <div className="flex items-start justify-between gap-1">
@@ -562,7 +567,7 @@ export function AdminIpClient({
                             </Button>
                           )}
                           {bed.status === "occupied" && adm && (
-                            <Button size="sm" variant="outline" className="h-8 sm:h-7 w-full text-[11px]" onClick={() => handleDischarge(adm.id)}>
+                            <Button size="sm" variant="outline" className="h-8 sm:h-7 w-full text-[11px]" onClick={() => setDischargeTarget(adm)}>
                               Discharge
                             </Button>
                           )}
@@ -745,6 +750,22 @@ export function AdminIpClient({
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(dischargeTarget)}
+        onOpenChange={(o) => !o && setDischargeTarget(null)}
+        title="Discharge inpatient?"
+        description={
+          dischargeTarget
+            ? `Mark ${dischargeTarget.patients?.name ?? "patient"} (${dischargeTarget.ward_room} · ${dischargeTarget.bed_no}) as discharged and move the bed to cleaning?`
+            : ""
+        }
+        confirmLabel="Confirm Discharge"
+        destructive
+        onConfirm={async () => {
+          if (dischargeTarget) await handleDischarge(dischargeTarget.id);
+        }}
+      />
     </div>
   );
 }

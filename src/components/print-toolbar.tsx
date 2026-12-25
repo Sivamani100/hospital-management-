@@ -2,8 +2,10 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, FileDown, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { usePrefs } from "@/components/theme-provider";
+import { t } from "@/lib/i18n/dictionaries";
 import { cn } from "@/lib/utils";
 
 export function PrintToolbar({
@@ -12,24 +14,35 @@ export function PrintToolbar({
   format,
   onFormatChange,
   autoPrint = false,
+  extraActions,
 }: {
   title: string;
   backHref?: string;
   format?: "thermal" | "a5" | "a4";
   onFormatChange?: (f: "thermal" | "a5" | "a4") => void;
   autoPrint?: boolean;
+  extraActions?: React.ReactNode;
 }) {
   const router = useRouter();
+  const { lang } = usePrefs();
+
+  React.useEffect(() => {
+    const prev = document.title;
+    if (title) document.title = title;
+    return () => {
+      document.title = prev;
+    };
+  }, [title]);
 
   React.useEffect(() => {
     if (!autoPrint) return;
-    const t = setTimeout(() => window.print(), 350);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => window.print(), 350);
+    return () => clearTimeout(timer);
   }, [autoPrint]);
 
   return (
     <div className="no-print sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-xs">
-      <div className="mx-auto flex min-h-14 flex-wrap max-w-4xl items-center justify-between gap-2 px-3 py-2 sm:px-4">
+      <div className="mx-auto flex min-h-14 flex-wrap max-w-5xl items-center justify-between gap-2 px-3 py-2 sm:px-4">
         <div className="flex items-center gap-3 min-w-0">
           <Button
             variant="outline"
@@ -37,14 +50,14 @@ export function PrintToolbar({
             onClick={() => (backHref ? router.push(backHref) : router.back())}
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back
+            {t(lang, "back")}
           </Button>
           <span className="truncate text-sm font-medium text-foreground">
             {title}
           </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {format && onFormatChange && (
             <div className="inline-flex items-center rounded-md border border-border bg-muted/60 p-0.5">
               {(["thermal", "a5", "a4"] as const).map((f) => (
@@ -65,9 +78,16 @@ export function PrintToolbar({
             </div>
           )}
 
+          {extraActions}
+
+          <Button size="sm" variant="orange" onClick={() => window.print()}>
+            <FileDown className="h-3.5 w-3.5" />
+            Save PDF
+          </Button>
+
           <Button size="sm" onClick={() => window.print()}>
             <Printer className="h-3.5 w-3.5" />
-            Print
+            {t(lang, "print")}
           </Button>
         </div>
       </div>

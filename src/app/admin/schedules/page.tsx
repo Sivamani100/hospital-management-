@@ -18,7 +18,7 @@ export default async function AdminSchedulesPage({
   searchParams: Promise<{ doctorId?: string }>;
 }) {
   const { doctorId = "all" } = await searchParams;
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
   const todayStr = getISTDateStr();
 
@@ -46,6 +46,7 @@ export default async function AdminSchedulesPage({
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title="Doctor Schedules & Duty Roster"

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   CheckCircle2,
+  FileDown,
   Loader2,
   Minus,
   Pill,
@@ -21,8 +22,16 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -35,7 +44,9 @@ import { Separator } from "@/components/ui/separator";
 import { RefSearchBox } from "@/components/ref-search-box";
 import { PaymentStatusBadge, RefNoPill } from "@/components/status-badge";
 import { EmptyState } from "@/components/empty-state";
-import { isExpired, isExpiringSoon } from "@/lib/constants";
+import { usePrefs } from "@/components/theme-provider";
+import { t } from "@/lib/i18n/dictionaries";
+import { isExpired, isExpiringSoon, MEDICINE_FORMS } from "@/lib/constants";
 import {
   cn,
   formatDate,
@@ -73,6 +84,7 @@ export function PharmacyClient({
   initialRefNo?: string;
 }) {
   const router = useRouter();
+  const { lang } = usePrefs();
   const [patient, setPatient] = React.useState<Patient | null>(null);
   const [allergies, setAllergies] = React.useState<PatientAllergy[]>([]);
   const [latestDoctor, setLatestDoctor] = React.useState<string>("");
@@ -101,6 +113,71 @@ export function PharmacyClient({
     refNo: string;
     patientName: string;
   } | null>(null);
+
+  // Quick Add Medicine dialog directly from Dispense counter
+  const [addMedOpen, setAddMedOpen] = React.useState(false);
+  const [savingMed, setSavingMed] = React.useState(false);
+  const [newMed, setNewMed] = React.useState({
+    name: "",
+    generic_name: "",
+    form: "TAB",
+    strength: "",
+    mrp: "",
+    gst_percent: "12",
+    stock_qty: "50",
+    batch_no: "",
+    expiry_date: "",
+  });
+
+  const handleQuickAddMedicine = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMed.name.trim()) return;
+    setSavingMed(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("medicines")
+        .insert({
+          name: newMed.name.trim(),
+          generic_name: newMed.generic_name.trim(),
+          form: newMed.form,
+          strength: newMed.strength.trim(),
+          mrp: Number(newMed.mrp) || 0,
+          gst_percent: Number(newMed.gst_percent) || 12,
+          stock_qty: Number(newMed.stock_qty) || 0,
+          reorder_level: 10,
+          batch_no: newMed.batch_no.trim(),
+          expiry_date: newMed.expiry_date || null,
+          is_active: true,
+        })
+        .select("*")
+        .single();
+      if (error) {
+        toast.error(
+          error.code === "42501"
+            ? "Permission blocked: run Migration 0010 in Supabase SQL Editor so pharmacists can add new tablets/syrups."
+            : error.message
+        );
+        return;
+      }
+      toast.success(`Added ${newMed.name.trim()} to Pharmacy stock`);
+      if (data) addMedicine(data as Medicine);
+      setAddMedOpen(false);
+      setNewMed({
+        name: "",
+        generic_name: "",
+        form: "TAB",
+        strength: "",
+        mrp: "",
+        gst_percent: "12",
+        stock_qty: "50",
+        batch_no: "",
+        expiry_date: "",
+      });
+    } finally {
+      setSavingMed(false);
+    }
+  };
 
   // Close med dropdown on outside click
   React.useEffect(() => {
@@ -276,22 +353,22 @@ export function PharmacyClient({
     <div className="space-y-5">
       {/* Compact Stats */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">Today&apos;s Pharmacy</p>
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-teal bg-card px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">{t(lang, "todays_pharmacy")}</p>
           <p className="mt-1.5 text-2xl font-semibold text-foreground tabular-nums">
             {formatINR(todayRevenue)}
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-card px-4 py-3.5">
-          <p className="text-[11px] font-medium text-muted-foreground">Recent Bills</p>
+        <div className="rounded-lg border border-border border-t-2 border-t-brand-teal bg-card px-4 py-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">{t(lang, "recent_bills")}</p>
           <p className="mt-1.5 text-2xl font-semibold text-brand-teal dark:text-[#7ad1d0] tabular-nums">
             {recentBills.length}
           </p>
         </div>
-        <div className="col-span-2 sm:col-span-1 rounded-lg border border-border bg-card px-4 py-3.5">
+        <div className="col-span-2 sm:col-span-1 rounded-lg border border-border border-t-2 border-t-brand-orange bg-card px-4 py-3.5">
           <p className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
             {lowStockCount > 0 && <AlertTriangle className="h-3.5 w-3.5 text-brand-orange" />}
-            Low Stock Items
+            {t(lang, "low_stock_items")}
           </p>
           <p
             className={cn(
@@ -342,14 +419,14 @@ export function PharmacyClient({
           {/* Step 1: Patient Ref No Lookup */}
           <Card>
             <CardHeader className="pb-3 border-b border-border">
-              <CardTitle>1. Select Patient (Ref No)</CardTitle>
+              <CardTitle>{t(lang, "select_patient")}</CardTitle>
             </CardHeader>
             <CardContent className="p-4">
               {!patient ? (
                 <RefSearchBox
                   autoFocus
                   onSelect={handleSelectPatient}
-                  placeholder="Enter patient 6-digit Ref No (e.g. 000101), name, or phone..."
+                  placeholder={t(lang, "search_ref")}
                 />
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-brand-teal/25 bg-brand-teal-soft/50 px-4 py-3">
@@ -370,22 +447,29 @@ export function PharmacyClient({
                       </p>
                     </div>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setPatient(null);
-                      setAllergies([]);
-                      setLatestDoctor("");
-                      setLatestVisitId(null);
-                    }}
-                  >
-                    Change
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/print/patient/${patient.ref_no}`}>
+                        <FileDown className="h-3.5 w-3.5 text-brand-teal" /> Case PDF
+                      </Link>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setPatient(null);
+                        setAllergies([]);
+                        setLatestDoctor("");
+                        setLatestVisitId(null);
+                      }}
+                    >
+                      Change
+                    </Button>
+                  </div>
                 </div>
               )}
               {patient && allergies.length > 0 && (
-                <div className="mt-3 flex items-start gap-2.5 rounded-md border border-destructive/35 bg-[#fdf0eb] px-3.5 py-2.5 text-xs text-[#9a2e06]">
+                <div className="mt-3 flex items-start gap-2.5 rounded-md border border-destructive/35 bg-[#fdf0eb] dark:bg-[#31170e] px-3.5 py-2.5 text-xs text-[#9a2e06] dark:text-[#ffb496]">
                   <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-destructive" />
                   <div>
                     <p className="font-semibold">Patient Allergy Alert — Verify Before Dispensing</p>
@@ -400,11 +484,17 @@ export function PharmacyClient({
 
           {/* Step 2: Smart Alphabetical Medicine Search */}
           <Card>
-            <CardHeader className="pb-3 border-b border-border">
-              <CardTitle>2. Add Medicines</CardTitle>
-              <p className="text-xs text-muted-foreground">
-                Type 2 letters (e.g. <span className="font-mono font-semibold text-foreground">do</span> for Dolo 650, or syrup name) — matching items appear alphabetically.
-              </p>
+            <CardHeader className="pb-3 border-b border-border flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+              <div>
+                <CardTitle>2. Add Medicines</CardTitle>
+                <p className="text-xs text-muted-foreground">
+                  Type 2 letters (e.g. <span className="font-mono font-semibold text-foreground">do</span> for Dolo 650, or syrup name) — matching items appear alphabetically.
+                </p>
+              </div>
+              <Button type="button" size="sm" variant="orange" onClick={() => setAddMedOpen(true)}>
+                <Plus className="h-3.5 w-3.5" />
+                Add Tablet / Syrup
+              </Button>
             </CardHeader>
 
             <CardContent className="p-4 space-y-4">
@@ -822,6 +912,112 @@ export function PharmacyClient({
           </div>
         </Card>
       )}
+
+      {/* Quick Add New Tablet / Syrup / Medicine Dialog */}
+      <Dialog open={addMedOpen} onOpenChange={setAddMedOpen}>
+        <DialogContent className="sm:max-w-lg" onClose={() => setAddMedOpen(false)}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus className="h-4 w-4 text-brand-orange" />
+              Add New Medicine / Tablet / Syrup
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleQuickAddMedicine} className="space-y-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Medicine Name *</Label>
+                <Input
+                  value={newMed.name}
+                  onChange={(e) => setNewMed((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="e.g. Dolo 650, Azee 500"
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Generic / Composition</Label>
+                <Input
+                  value={newMed.generic_name}
+                  onChange={(e) => setNewMed((p) => ({ ...p, generic_name: e.target.value }))}
+                  placeholder="e.g. Paracetamol"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label>Form *</Label>
+                <Select value={newMed.form} onChange={(e) => setNewMed((p) => ({ ...p, form: e.target.value }))}>
+                  {MEDICINE_FORMS.map((f) => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Strength</Label>
+                <Input
+                  value={newMed.strength}
+                  onChange={(e) => setNewMed((p) => ({ ...p, strength: e.target.value }))}
+                  placeholder="650mg / 100ml"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>MRP (₹) *</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  value={newMed.mrp}
+                  onChange={(e) => setNewMed((p) => ({ ...p, mrp: e.target.value }))}
+                  required
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label>GST %</Label>
+                <Select value={newMed.gst_percent} onChange={(e) => setNewMed((p) => ({ ...p, gst_percent: e.target.value }))}>
+                  <option value="0">0%</option>
+                  <option value="5">5%</option>
+                  <option value="12">12%</option>
+                  <option value="18">18%</option>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Opening Qty *</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  value={newMed.stock_qty}
+                  onChange={(e) => setNewMed((p) => ({ ...p, stock_qty: e.target.value }))}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Batch No</Label>
+                <Input
+                  value={newMed.batch_no}
+                  onChange={(e) => setNewMed((p) => ({ ...p, batch_no: e.target.value }))}
+                  placeholder="B-2026"
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Expiry Date</Label>
+              <Input
+                type="date"
+                value={newMed.expiry_date}
+                onChange={(e) => setNewMed((p) => ({ ...p, expiry_date: e.target.value }))}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setAddMedOpen(false)}>Cancel</Button>
+              <Button type="submit" variant="orange" disabled={savingMed}>
+                {savingMed && <Loader2 className="h-4 w-4 animate-spin" />}
+                Save &amp; Add to Bill
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

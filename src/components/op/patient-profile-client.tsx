@@ -8,10 +8,14 @@ import {
   AlertTriangle,
   BedDouble,
   CheckCircle2,
+  Download,
   Eye,
+  FileDown,
   FileText,
   FlaskConical,
   Loader2,
+  MessageCircle,
+  Phone,
   Pill,
   Plus,
   Printer,
@@ -57,6 +61,8 @@ import {
   VisitStatusBadge,
 } from "@/components/status-badge";
 import { EmptyState } from "@/components/empty-state";
+import { usePrefs } from "@/components/theme-provider";
+import { t } from "@/lib/i18n/dictionaries";
 import { calcBmi } from "@/lib/constants";
 import {
   cn,
@@ -66,6 +72,7 @@ import {
   GENDER_LABELS,
 } from "@/lib/utils";
 import type {
+  Bed,
   Bill,
   BillItem,
   Doctor,
@@ -79,7 +86,10 @@ import type {
   PatientAllergy,
   PatientVitals,
   Visit,
+  Ward,
 } from "@/types/hospital";
+
+export type WardWithBeds = Ward & { beds: Bed[] };
 
 export type PatientVisitRow = Visit & { doctors: Doctor | null };
 export type PatientBillRow = Bill & { bill_items: BillItem[] };
@@ -128,6 +138,7 @@ export function PatientProfileClient({
   ipAdmissions,
   vitals,
   allergies,
+  wards = [],
 }: {
   patient: Patient;
   settings: HospitalSettings;
@@ -141,8 +152,10 @@ export function PatientProfileClient({
   ipAdmissions: (IpAdmission & { doctors: Pick<Doctor, "name"> | null })[];
   vitals: PatientVitals[];
   allergies: PatientAllergy[];
+  wards?: WardWithBeds[];
 }) {
   const router = useRouter();
+  const { lang } = usePrefs();
   const [activeTab, setActiveTab] = React.useState("lab-tests");
   const reports = initialReports;
 
@@ -178,10 +191,13 @@ export function PatientProfileClient({
   const [visitPayMethod, setVisitPayMethod] = React.useState<"cash" | "upi" | "card">("cash");
   const [creatingVisit, setCreatingVisit] = React.useState(false);
 
-  // IP dialog
+  // IP dialog (strict Ward + Bed selection dropdowns, zero free typing)
+  const firstWardWithBeds = wards.find((w) => w.beds.some((b) => b.status === "available")) ?? wards[0] ?? null;
   const [ipDialogOpen, setIpDialogOpen] = React.useState(false);
-  const [ipWard, setIpWard] = React.useState("");
-  const [ipBed, setIpBed] = React.useState("");
+  const [ipWardId, setIpWardId] = React.useState(firstWardWithBeds?.id ?? "");
+  const selectedWardObj = wards.find((w) => w.id === ipWardId) ?? null;
+  const availableBedsInWard = (selectedWardObj?.beds ?? []).filter((b) => b.status === "available");
+  const [ipBedId, setIpBedId] = React.useState(availableBedsInWard[0]?.id ?? "");
   const [ipDiagnosis, setIpDiagnosis] = React.useState("");
   const [ipDoctorId, setIpDoctorId] = React.useState(headerDoctor?.id ?? "");
   const [savingIp, setSavingIp] = React.useState(false);
@@ -356,25 +372,32 @@ export function PatientProfileClient({
     }
   };
 
+  const handleWardSelect = (nextWardId: string) => {
+    setIpWardId(nextWardId);
+    const w = wards.find((x) => x.id === nextWardId);
+    const firstAvail = (w?.beds ?? []).find((b) => b.status === "available");
+    setIpBedId(firstAvail?.id ?? "");
+  };
+
   const handleSaveIpAdmission = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ipWard.trim()) return;
+    if (!ipWardId || !ipBedId) {
+      toast.error("Select a ward and an available bed");
+      return;
+    }
     setSavingIp(true);
     try {
       const supabase = createClient();
-      const { error } = await supabase.from("ip_admissions").insert({
-        patient_id: patient.id,
-        doctor_id: ipDoctorId || null,
-        ward_room: ipWard.trim(),
-        bed_no: ipBed.trim(),
-        diagnosis: ipDiagnosis.trim(),
-        status: "admitted",
+      const { error } = await supabase.rpc("admit_patient_to_bed", {
+        p_patient_id: patient.id,
+        p_bed_id: ipBedId,
+        p_doctor_id: ipDoctorId || undefined,
+        p_diagnosis: ipDiagnosis.trim() || "Inpatient observation",
+        p_notes: "",
       });
       if (error) { toast.error(error.message); return; }
-      toast.success("IP admission saved");
+      toast.success("Patient admitted to selected ward & bed");
       setIpDialogOpen(false);
-      setIpWard("");
-      setIpBed("");
       setIpDiagnosis("");
       router.refresh();
     } finally {
@@ -592,6 +615,29 @@ export function PatientProfileClient({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {patient.phone && (
+              <>
+                <Button asChild size="sm" variant="outline">
+                  <a href={`tel:${patient.phone}`}>
+                    <Phone className="h-3.5 w-3.5 text-brand-teal" /> Call
+                  </a>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <a
+                    href={`https://wa.me/${patient.phone.replace(/\D/g, "").length === 10 ? "91" + patient.phone.replace(/\D/g, "") : patient.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hello ${patient.name}, greetings from ${settings.hospital_name} (Ref #${patient.ref_no}).`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 text-brand-orange" /> WhatsApp
+                  </a>
+                </Button>
+              </>
+            )}
+            <Button asChild size="sm" variant="orange">
+              <Link href={`/print/patient/${patient.ref_no}`}>
+                <FileDown className="h-3.5 w-3.5" /> Full Case PDF
+              </Link>
+            </Button>
             {activeAllergies.length === 0 && (
               <Button size="sm" variant="ghost" onClick={() => setAllergyOpen(true)}>
                 <ShieldAlert className="h-3.5 w-3.5" /> Allergy
@@ -617,12 +663,12 @@ export function PatientProfileClient({
       {/* Main Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="lab-tests"><Plus className="h-3.5 w-3.5" /> Add Lab Tests</TabsTrigger>
-          <TabsTrigger value="reports"><FlaskConical className="h-3.5 w-3.5" /> Lab Reports ({reports.length})</TabsTrigger>
-          <TabsTrigger value="vitals"><Activity className="h-3.5 w-3.5" /> Vitals ({vitals.length})</TabsTrigger>
-          <TabsTrigger value="medic"><Pill className="h-3.5 w-3.5" /> Medicines ({pharmacySales.length})</TabsTrigger>
-          <TabsTrigger value="receipts"><ReceiptText className="h-3.5 w-3.5" /> Bills ({bills.length})</TabsTrigger>
-          <TabsTrigger value="ip"><BedDouble className="h-3.5 w-3.5" /> IP Details ({ipAdmissions.length})</TabsTrigger>
+          <TabsTrigger value="lab-tests"><Plus className="h-3.5 w-3.5" /> {t(lang, "add_lab_tests")}</TabsTrigger>
+          <TabsTrigger value="reports"><FlaskConical className="h-3.5 w-3.5" /> {t(lang, "lab_reports")} ({reports.length})</TabsTrigger>
+          <TabsTrigger value="vitals"><Activity className="h-3.5 w-3.5" /> {t(lang, "vitals")} ({vitals.length})</TabsTrigger>
+          <TabsTrigger value="medic"><Pill className="h-3.5 w-3.5" /> {t(lang, "medicines")} ({pharmacySales.length})</TabsTrigger>
+          <TabsTrigger value="receipts"><ReceiptText className="h-3.5 w-3.5" /> {t(lang, "bills")} ({bills.length})</TabsTrigger>
+          <TabsTrigger value="ip"><BedDouble className="h-3.5 w-3.5" /> {t(lang, "ip_details")} ({ipAdmissions.length})</TabsTrigger>
         </TabsList>
 
         {/* LAB TESTS + 1-CLICK PACKAGES */}
@@ -843,6 +889,11 @@ export function PatientProfileClient({
                     <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40">
                       {r.signed_url && r.mime_type.startsWith("image/") ? (
                         <img src={r.signed_url} alt={r.title} className="h-full w-full object-cover" />
+                      ) : r.mime_type === "application/pdf" || /\.pdf$/i.test(r.file_name) ? (
+                        <div className="flex flex-col items-center text-brand-orange">
+                          <FileText className="h-5 w-5" />
+                          <span className="text-[9px] font-bold">PDF</span>
+                        </div>
                       ) : <FileText className="h-6 w-6 text-muted-foreground" />}
                     </div>
                     <div className="min-w-0">
@@ -859,9 +910,16 @@ export function PatientProfileClient({
                       {r.notes && <p className="mt-1 text-xs text-brand-graphite">Note: {r.notes}</p>}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <Button variant="outline" size="sm" onClick={() => setPreviewReport(r)}><Eye className="h-3.5 w-3.5" /> View</Button>
-                    <Button asChild size="sm"><Link href={`/print/report/${r.id}`}><Printer className="h-3.5 w-3.5" /> Print This Report</Link></Button>
+                    {r.signed_url && (
+                      <Button asChild variant="outline" size="sm">
+                        <a href={r.signed_url} download={r.file_name}>
+                          <Download className="h-3.5 w-3.5" /> File
+                        </a>
+                      </Button>
+                    )}
+                    <Button asChild size="sm"><Link href={`/print/report/${r.id}`}><Printer className="h-3.5 w-3.5" /> Full Report Sheet</Link></Button>
                   </div>
                 </div>
               </Card>
@@ -1049,8 +1107,10 @@ export function PatientProfileClient({
             <DialogDescription>#{patient.ref_no} · {patient.name} · {previewReport ? formatDateTime(previewReport.report_date) : ""}</DialogDescription>
           </DialogHeader>
           {previewReport?.signed_url ? (
-            previewReport.mime_type === "application/pdf" ? (
-              <iframe src={previewReport.signed_url} className="h-[60vh] w-full rounded-md border border-border" title={previewReport.title} />
+            previewReport.mime_type === "application/pdf" || /\.pdf$/i.test(previewReport.file_name) ? (
+              <object data={previewReport.signed_url} type="application/pdf" className="h-[62vh] w-full rounded-md border border-border bg-white">
+                <iframe src={previewReport.signed_url} className="h-[62vh] w-full rounded-md border border-border" title={previewReport.title} />
+              </object>
             ) : (
               <div className="max-h-[65vh] overflow-auto rounded-md border border-border bg-muted/30 p-2">
                 <img src={previewReport.signed_url} alt={previewReport.title} className="mx-auto max-h-[62vh] w-auto object-contain rounded" />
@@ -1059,7 +1119,14 @@ export function PatientProfileClient({
           ) : <p className="py-12 text-center text-xs text-muted-foreground">Unable to load report preview.</p>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPreviewReport(null)}>Close</Button>
-            {previewReport && <Button asChild><Link href={`/print/report/${previewReport.id}`}><Printer className="h-4 w-4" /> Print This Report</Link></Button>}
+            {previewReport?.signed_url && (
+              <Button asChild variant="outline">
+                <a href={previewReport.signed_url} download={previewReport.file_name}>
+                  <Download className="h-4 w-4" /> Download File
+                </a>
+              </Button>
+            )}
+            {previewReport && <Button asChild><Link href={`/print/report/${previewReport.id}`}><Printer className="h-4 w-4" /> Full Report Sheet</Link></Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1143,23 +1210,55 @@ export function PatientProfileClient({
 
       <Dialog open={ipDialogOpen} onOpenChange={setIpDialogOpen}>
         <DialogContent onClose={() => setIpDialogOpen(false)}>
-          <DialogHeader><DialogTitle>Record IP Admission</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Admit Patient to Ward &amp; Bed</DialogTitle></DialogHeader>
           <form onSubmit={handleSaveIpAdmission} className="space-y-3.5">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label>Ward / Room *</Label><Input value={ipWard} onChange={(e) => setIpWard(e.target.value)} required /></div>
-              <div className="space-y-1.5"><Label>Bed No</Label><Input value={ipBed} onChange={(e) => setIpBed(e.target.value)} /></div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Select Ward *</Label>
+                <Select value={ipWardId} onChange={(e) => handleWardSelect(e.target.value)} required>
+                  {wards.length === 0 ? (
+                    <option value="">No wards configured</option>
+                  ) : (
+                    wards.map((w) => {
+                      const avail = w.beds.filter((b) => b.status === "available").length;
+                      return (
+                        <option key={w.id} value={w.id}>
+                          {w.name} ({avail} avail · {formatINR(w.daily_rate)}/d)
+                        </option>
+                      );
+                    })
+                  )}
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Select Available Bed *</Label>
+                <Select value={ipBedId} onChange={(e) => setIpBedId(e.target.value)} required>
+                  {availableBedsInWard.length === 0 ? (
+                    <option value="">No beds available in ward</option>
+                  ) : (
+                    availableBedsInWard.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        Bed {b.bed_code}
+                      </option>
+                    ))
+                  )}
+                </Select>
+              </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Attending Doctor</Label>
-              <Select value={ipDoctorId} onChange={(e) => setIpDoctorId(e.target.value)}>
+              <Label>Attending Doctor *</Label>
+              <Select value={ipDoctorId} onChange={(e) => setIpDoctorId(e.target.value)} required>
                 <option value="">Select doctor</option>
                 {doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </Select>
             </div>
-            <div className="space-y-1.5"><Label>Diagnosis / Notes</Label><Textarea value={ipDiagnosis} onChange={(e) => setIpDiagnosis(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Admission Reason / Diagnosis *</Label><Textarea value={ipDiagnosis} onChange={(e) => setIpDiagnosis(e.target.value)} placeholder="e.g. Fever observation, IV fluids" required /></div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIpDialogOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={savingIp}>Save Admission</Button>
+              <Button type="submit" disabled={savingIp || !ipWardId || !ipBedId}>
+                {savingIp && <Loader2 className="h-4 w-4 animate-spin" />}
+                Admit to Bed
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

@@ -17,7 +17,7 @@ import { formatDateTime } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export default async function AdminSecurityPage() {
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -38,7 +38,7 @@ export default async function AdminSecurityPage() {
   const highRisk = logs.filter((l) => /void|refund|delete|adjust/i.test(l.action));
 
   return (
-    <AppShell staff={staff} notices={notices} title="Security Events & High-Risk Audit">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Security Events & High-Risk Audit">
       <div className="space-y-5">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Card><CardContent className="p-4"><p className="text-[11px] text-muted-foreground">Total Audit Events</p><p className="mt-1 text-2xl font-semibold tabular-nums">{logs.length}</p></CardContent></Card>

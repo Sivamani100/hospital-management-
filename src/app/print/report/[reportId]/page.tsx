@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { PrintToolbar } from "@/components/print-toolbar";
-import { formatDateTime, GENDER_LABELS } from "@/lib/utils";
-import type { LabReport, Patient } from "@/types/hospital";
+import {
+  PrintReportClient,
+  type ReportSheetItem,
+} from "@/components/print-report-client";
+import type { LabOrderItem, LabReport, Patient } from "@/types/hospital";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +27,51 @@ export default async function PrintReportPage({
   if (!data) notFound();
 
   const report = data as unknown as LabReport & { patients: Patient };
-  const { data: signed } = await supabase.storage
-    .from("lab-reports")
-    .createSignedUrl(report.file_path, 3600);
 
-  const isPdf = report.mime_type === "application/pdf";
+  // Load sibling reports & full order details so user can view/download full order report sheet
+  const [orderRes, siblingsRes] = await Promise.all([
+    supabase
+      .from("lab_orders")
+      .select("order_number, status, clinical_notes, sample_collected_at, completed_at, lab_order_items(*)")
+      .eq("id", report.lab_order_id)
+      .maybeSingle(),
+    supabase
+      .from("lab_reports")
+      .select("*")
+      .eq("lab_order_id", report.lab_order_id)
+      .order("report_date", { ascending: true }),
+  ]);
+
+  const rawSiblings = ((siblingsRes.data ?? []) as LabReport[]);
+  const reportsToSign = rawSiblings.length > 0 ? rawSiblings : [report];
+
+  const signedMap = new Map<string, string>();
+  const { data: signedList } = await supabase.storage
+    .from("lab-reports")
+    .createSignedUrls(
+      reportsToSign.map((r) => r.file_path),
+      3600
+    );
+  for (const s of signedList ?? []) {
+    if (s.path && s.signedUrl) signedMap.set(s.path, s.signedUrl);
+  }
+
+  const allOrderReports: ReportSheetItem[] = reportsToSign.map((r) => ({
+    ...r,
+    signed_url: signedMap.get(r.file_path) ?? null,
+  }));
+  const primaryReport =
+    allOrderReports.find((r) => r.id === report.id) ?? allOrderReports[0];
+
+  const orderData = orderRes.data as unknown as {
+    order_number: string;
+    status: string;
+    clinical_notes: string | null;
+    sample_collected_at: string | null;
+    completed_at: string | null;
+    lab_order_items: LabOrderItem[];
+  } | null;
+
   const backHref =
     staff.role === "lab_tech"
       ? `/lab/orders/${report.lab_order_id}`
@@ -38,90 +80,24 @@ export default async function PrintReportPage({
         : `/op/patient/${report.patients.ref_no}`;
 
   return (
-    <div className="min-h-screen bg-[#f2f4f4] print:bg-white">
-      <PrintToolbar
-        title={`Lab Report — #${report.patients.ref_no} ${report.title}`}
-        backHref={backHref}
-      />
-
-      <div className="mx-auto my-6 max-w-[210mm] px-4 print:my-0 print:px-0">
-        <article className="print-surface mx-auto flex min-h-[280mm] w-full flex-col rounded-lg border border-border bg-white p-6 shadow-sm print:p-[8mm]">
-          {/* Compact Hospital Header */}
-          <header className="flex items-center justify-between gap-4 border-b border-brand-teal pb-3">
-            <div className="flex items-center gap-3">
-              <img
-                src="/brand/logo-mark.png"
-                alt="Swetha Hospitals"
-                className="h-8 w-auto object-contain"
-              />
-              <div>
-                <h1 className="text-sm font-bold text-brand-teal leading-none">
-                  <span className="text-brand-orange">SWETHA</span> HOSPITALS
-                </h1>
-                <p className="mt-0.5 text-[10px] text-brand-graphite">
-                  Diagnostic Laboratory Report · {settings.phone}
-                </p>
-              </div>
-            </div>
-            <div className="text-right text-[11px] tabular-nums">
-              <p className="font-mono font-bold text-brand-ink">
-                Ref #{report.patients.ref_no}
-              </p>
-              <p className="text-brand-graphite">
-                {formatDateTime(report.report_date)}
-              </p>
-            </div>
-          </header>
-
-          {/* Minimal Patient Bar */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded border border-border bg-[#f7f9f9] px-3 py-2 text-xs">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span>
-                <span className="text-muted-foreground">Patient:</span>{" "}
-                <strong className="text-brand-ink">{report.patients.name}</strong>
-              </span>
-              <span className="tabular-nums">
-                <span className="text-muted-foreground">Age/Sex:</span>{" "}
-                {report.patients.age} / {GENDER_LABELS[report.patients.gender]}
-              </span>
-              <span className="tabular-nums">
-                <span className="text-muted-foreground">Ph:</span>{" "}
-                {report.patients.phone}
-              </span>
-            </div>
-            <span className="font-semibold text-brand-teal">{report.title}</span>
-          </div>
-
-          {/* Report Image / PDF */}
-          <div className="mt-4 flex-1 flex items-start justify-center">
-            {signed?.signedUrl ? (
-              isPdf ? (
-                <iframe
-                  src={signed.signedUrl}
-                  className="h-[230mm] w-full border border-border rounded"
-                  title={report.title}
-                />
-              ) : (
-                <img
-                  src={signed.signedUrl}
-                  alt={report.title}
-                  className="max-h-[235mm] w-auto max-w-full object-contain rounded"
-                />
-              )
-            ) : (
-              <p className="py-24 text-sm text-muted-foreground">
-                Report file could not be loaded. Please try refreshing.
-              </p>
-            )}
-          </div>
-
-          {report.notes && (
-            <p className="mt-3 border-t border-border pt-2 text-[11px] text-brand-graphite">
-              <strong className="text-brand-ink">Notes:</strong> {report.notes}
-            </p>
-          )}
-        </article>
-      </div>
-    </div>
+    <PrintReportClient
+      primaryReport={primaryReport}
+      allOrderReports={allOrderReports}
+      orderMeta={
+        orderData
+          ? {
+              order_number: orderData.order_number,
+              status: orderData.status,
+              clinical_notes: orderData.clinical_notes,
+              sample_collected_at: orderData.sample_collected_at,
+              completed_at: orderData.completed_at,
+            }
+          : null
+      }
+      orderItems={orderData?.lab_order_items ?? []}
+      patient={report.patients}
+      settings={settings}
+      backHref={backHref}
+    />
   );
 }

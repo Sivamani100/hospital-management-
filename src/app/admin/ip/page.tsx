@@ -11,7 +11,7 @@ import type { Doctor } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function AdminIpPage() {
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const [wardsRes, admRes, docsRes] = await Promise.all([
@@ -25,7 +25,7 @@ export default async function AdminIpPage() {
   ]);
 
   return (
-    <AppShell staff={staff} notices={notices} title="IP Wards & Bed Matrix">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="IP Wards & Bed Matrix">
       <AdminIpClient
         wards={(wardsRes.data ?? []) as unknown as WardWithBeds[]}
         admissions={(admRes.data ?? []) as unknown as AdmissionFullRow[]}

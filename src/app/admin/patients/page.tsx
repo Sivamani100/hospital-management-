@@ -15,7 +15,7 @@ export default async function AdminPatientsPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   const { q = "" } = await searchParams;
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const [billsRes, patientsRes] = await Promise.all([
@@ -32,7 +32,7 @@ export default async function AdminPatientsPage({
   ]);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Patients & Bills Ledger">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Patients & Bills Ledger">
       <AdminPatientsBillsClient
         bills={(billsRes.data ?? []) as unknown as LedgerBillRow[]}
         patients={(patientsRes.data ?? []) as Patient[]}

@@ -72,11 +72,11 @@ async function loadLabCriticalAndTat() {
 }
 
 export default async function LabCriticalPage() {
-  const { staff, notices } = await requireStaff(["lab_tech"]);
+  const { staff, notices, navCounts } = await requireStaff(["lab_tech"]);
   const { criticals, completedCount, avgTat, overdue } = await loadLabCriticalAndTat();
 
   return (
-    <AppShell staff={staff} notices={notices} title="Critical Values & Lab TAT">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Critical Values & Lab TAT">
       <div className="space-y-5">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           <KpiCard label="Critical Reports" value={criticals.length} tone={criticals.length > 0 ? "destructive" : "teal"} icon={AlertTriangle} />

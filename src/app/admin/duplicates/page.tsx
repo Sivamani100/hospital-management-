@@ -10,7 +10,7 @@ import type { Patient } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function AdminDuplicatesPage() {
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -62,7 +62,7 @@ export default async function AdminDuplicatesPage() {
   }
 
   return (
-    <AppShell staff={staff} notices={notices} title="Duplicate Patient Finder">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Duplicate Patient Finder">
       <AdminDuplicatesClient totalScanned={patients.length} groups={groups} />
     </AppShell>
   );

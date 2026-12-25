@@ -36,6 +36,7 @@ import {
 import { RefSearchBox } from "@/components/ref-search-box";
 import { RefNoPill } from "@/components/status-badge";
 import { EmptyState } from "@/components/empty-state";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { formatDate, formatINR, getISTDateStr } from "@/lib/utils";
 import type { Appointment, Doctor, Patient } from "@/types/hospital";
 
@@ -72,6 +73,7 @@ export function AppointmentsClient({
   const [saving, setSaving] = React.useState(false);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [checkInTarget, setCheckInTarget] = React.useState<AppointmentRow | null>(null);
+  const [cancelTarget, setCancelTarget] = React.useState<AppointmentRow | null>(null);
   const [checkInMethod, setCheckInMethod] = React.useState<"cash" | "upi" | "card">("cash");
   const [checkInStatus, setCheckInStatus] = React.useState<"paid" | "pending">("paid");
 
@@ -220,7 +222,7 @@ export function AppointmentsClient({
                       <Button size="sm" className="flex-1" disabled={busyId === a.id} onClick={() => setCheckInTarget(a)}>
                         <CheckCircle2 className="h-3.5 w-3.5" /> Check In
                       </Button>
-                      <Button size="sm" variant="outline" className="text-destructive" disabled={busyId === a.id} onClick={() => handleCancel(a.id)}>
+                      <Button size="sm" variant="outline" className="text-destructive" disabled={busyId === a.id} onClick={() => setCancelTarget(a)}>
                         <XCircle className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -310,7 +312,7 @@ export function AppointmentsClient({
                           variant="ghost"
                           className="text-muted-foreground hover:text-destructive"
                           disabled={busyId === a.id}
-                          onClick={() => handleCancel(a.id)}
+                          onClick={() => setCancelTarget(a)}
                         >
                           <XCircle className="h-3.5 w-3.5" />
                         </Button>
@@ -450,6 +452,22 @@ export function AppointmentsClient({
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        onOpenChange={(o) => !o && setCancelTarget(null)}
+        title="Cancel scheduled appointment?"
+        description={
+          cancelTarget
+            ? `Cancel appointment for ${cancelTarget.patients?.name ?? cancelTarget.walk_in_name} on ${formatDate(cancelTarget.scheduled_date)}?`
+            : ""
+        }
+        confirmLabel="Cancel Appointment"
+        destructive
+        onConfirm={async () => {
+          if (cancelTarget) await handleCancel(cancelTarget.id);
+        }}
+      />
     </div>
   );
 }

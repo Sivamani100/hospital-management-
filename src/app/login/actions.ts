@@ -63,6 +63,13 @@ export async function loginAction(
     return { error: "This staff account is inactive or has no assigned role." };
   }
 
+  // Enforce TOTP 2FA verification when an authenticator factor is enrolled
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+    revalidatePath("/", "layout");
+    redirect("/login/2fa");
+  }
+
   revalidatePath("/", "layout");
   redirect(ROLE_HOME[profile.role as StaffRole] ?? "/op");
 }

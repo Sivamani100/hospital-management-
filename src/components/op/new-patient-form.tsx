@@ -26,6 +26,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { RefNoPill } from "@/components/status-badge";
+import { usePrefs } from "@/components/theme-provider";
+import { t } from "@/lib/i18n/dictionaries";
 import { cn, formatINR, GENDER_LABELS } from "@/lib/utils";
 import type { Bill, Doctor, HospitalSettings, Patient, Visit } from "@/types/hospital";
 
@@ -68,6 +70,7 @@ export function NewPatientForm({
   doctorAvailability?: Record<string, { hours: string; booked: number; cap: number }>;
 }) {
   const router = useRouter();
+  const { lang } = usePrefs();
   const nameInputRef = React.useRef<HTMLInputElement>(null);
 
   const [name, setName] = React.useState("");
@@ -367,10 +370,13 @@ export function NewPatientForm({
     <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-[1.45fr_1fr] items-start pb-20 lg:pb-0">
       {/* Left Form Column */}
       <div className="space-y-5">
-        <Card>
+        <Card className="border-t-2 border-t-brand-teal">
           <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 pb-4 border-b border-border">
             <div>
-              <CardTitle>Personal Details</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-brand-orange" />
+                {t(lang, "personal_details")}
+              </CardTitle>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Auto-saved locally while typing. Next 6-digit Ref No assigns on save.
               </p>

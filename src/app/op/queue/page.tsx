@@ -15,7 +15,7 @@ export default async function OpQueuePage({
   searchParams: Promise<{ doctorId?: string }>;
 }) {
   const { doctorId = "all" } = await searchParams;
-  const { staff, notices } = await requireStaff(["op_staff"]);
+  const { staff, notices, navCounts } = await requireStaff(["op_staff"]);
   const supabase = await createClient();
   const todayStr = getISTDateStr();
 
@@ -30,6 +30,7 @@ export default async function OpQueuePage({
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title="Today's Token Queue"

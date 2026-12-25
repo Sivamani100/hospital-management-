@@ -9,6 +9,7 @@ import {
   History,
   Loader2,
   PackagePlus,
+  Plus,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
@@ -37,7 +38,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { downloadCsv } from "@/lib/csv";
-import { isExpired, isExpiringSoon } from "@/lib/constants";
+import { usePrefs } from "@/components/theme-provider";
+import { t } from "@/lib/i18n/dictionaries";
+import { isExpired, isExpiringSoon, MEDICINE_FORMS } from "@/lib/constants";
 import { cn, formatDate, formatDateTime, formatINRStrict, getISTDateStr } from "@/lib/utils";
 import type { Medicine, MedicineStockMovement, Supplier } from "@/types/hospital";
 
@@ -56,6 +59,7 @@ export function PharmacyInventoryClient({
   movements: MovementRow[];
 }) {
   const router = useRouter();
+  const { lang } = usePrefs();
   const [query, setQuery] = React.useState("");
   const [filter, setFilter] = React.useState<"all" | "low" | "expiring" | "expired">("all");
 
@@ -73,6 +77,71 @@ export function PharmacyInventoryClient({
   const [adjChange, setAdjChange] = React.useState("");
   const [adjType, setAdjType] = React.useState<"adjustment" | "expired_writeoff">("adjustment");
   const [adjReason, setAdjReason] = React.useState("");
+
+  // Add New Medicine / Tablet / Syrup dialog
+  const [newOpen, setNewOpen] = React.useState(false);
+  const [newMed, setNewMed] = React.useState({
+    name: "",
+    generic_name: "",
+    form: "TAB",
+    strength: "",
+    manufacturer: "",
+    mrp: "",
+    gst_percent: "12",
+    stock_qty: "50",
+    reorder_level: "10",
+    batch_no: "",
+    expiry_date: "",
+  });
+
+  const handleAddMedicine = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMed.name.trim()) return;
+    setSaving(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.from("medicines").insert({
+        name: newMed.name.trim(),
+        generic_name: newMed.generic_name.trim(),
+        form: newMed.form,
+        strength: newMed.strength.trim(),
+        manufacturer: newMed.manufacturer.trim(),
+        mrp: Number(newMed.mrp) || 0,
+        gst_percent: Number(newMed.gst_percent) || 12,
+        stock_qty: Number(newMed.stock_qty) || 0,
+        reorder_level: Number(newMed.reorder_level) || 10,
+        batch_no: newMed.batch_no.trim(),
+        expiry_date: newMed.expiry_date || null,
+        is_active: true,
+      });
+      if (error) {
+        toast.error(
+          error.code === "42501"
+            ? "Permission blocked: run Migration 0010 in Supabase SQL Editor so pharmacists can add new medicines."
+            : error.message
+        );
+        return;
+      }
+      toast.success(`Added ${newMed.name.trim()} (${newMed.form})`);
+      setNewOpen(false);
+      setNewMed({
+        name: "",
+        generic_name: "",
+        form: "TAB",
+        strength: "",
+        manufacturer: "",
+        mrp: "",
+        gst_percent: "12",
+        stock_qty: "50",
+        reorder_level: "10",
+        batch_no: "",
+        expiry_date: "",
+      });
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const lowCount = medicines.filter((m) => m.stock_qty <= m.reorder_level).length;
   const expiringCount = medicines.filter((m) => isExpiringSoon(m.expiry_date, 90)).length;
@@ -222,7 +291,11 @@ export function PharmacyInventoryClient({
               </div>
               <Button variant="outline" size="sm" onClick={handleExportCsv}>
                 <Download className="h-3.5 w-3.5" />
-                Export CSV
+                {t(lang, "export_csv")}
+              </Button>
+              <Button size="sm" variant="orange" onClick={() => setNewOpen(true)}>
+                <Plus className="h-3.5 w-3.5" />
+                {t(lang, "add_medicine")}
               </Button>
             </div>
           </div>
@@ -511,6 +584,131 @@ export function PharmacyInventoryClient({
               <Button type="submit" disabled={saving}>
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                 Apply Adjustment
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add New Medicine / Tablet / Syrup Dialog */}
+      <Dialog open={newOpen} onOpenChange={setNewOpen}>
+        <DialogContent className="sm:max-w-lg" onClose={() => setNewOpen(false)}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus className="h-4 w-4 text-brand-orange" />
+              Add New Medicine / Tablet / Syrup
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleAddMedicine} className="space-y-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Medicine Name *</Label>
+                <Input
+                  value={newMed.name}
+                  onChange={(e) => setNewMed((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="e.g. Dolo 650, Augmentin"
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Generic / Composition</Label>
+                <Input
+                  value={newMed.generic_name}
+                  onChange={(e) => setNewMed((p) => ({ ...p, generic_name: e.target.value }))}
+                  placeholder="e.g. Paracetamol 650mg"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label>Form *</Label>
+                <Select value={newMed.form} onChange={(e) => setNewMed((p) => ({ ...p, form: e.target.value }))}>
+                  {MEDICINE_FORMS.map((f) => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Strength</Label>
+                <Input
+                  value={newMed.strength}
+                  onChange={(e) => setNewMed((p) => ({ ...p, strength: e.target.value }))}
+                  placeholder="650mg / 100ml"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Manufacturer</Label>
+                <Input
+                  value={newMed.manufacturer}
+                  onChange={(e) => setNewMed((p) => ({ ...p, manufacturer: e.target.value }))}
+                  placeholder="Micro Labs"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="space-y-1.5">
+                <Label>MRP (₹) *</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  value={newMed.mrp}
+                  onChange={(e) => setNewMed((p) => ({ ...p, mrp: e.target.value }))}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>GST %</Label>
+                <Select value={newMed.gst_percent} onChange={(e) => setNewMed((p) => ({ ...p, gst_percent: e.target.value }))}>
+                  <option value="0">0%</option>
+                  <option value="5">5%</option>
+                  <option value="12">12%</option>
+                  <option value="18">18%</option>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Opening Stock *</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={newMed.stock_qty}
+                  onChange={(e) => setNewMed((p) => ({ ...p, stock_qty: e.target.value }))}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Reorder Level</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={newMed.reorder_level}
+                  onChange={(e) => setNewMed((p) => ({ ...p, reorder_level: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Batch No</Label>
+                <Input
+                  value={newMed.batch_no}
+                  onChange={(e) => setNewMed((p) => ({ ...p, batch_no: e.target.value }))}
+                  placeholder="B-2026-01"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Expiry Date</Label>
+                <Input
+                  type="date"
+                  value={newMed.expiry_date}
+                  onChange={(e) => setNewMed((p) => ({ ...p, expiry_date: e.target.value }))}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setNewOpen(false)}>Cancel</Button>
+              <Button type="submit" variant="orange" disabled={saving}>
+                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                Save Medicine
               </Button>
             </DialogFooter>
           </form>

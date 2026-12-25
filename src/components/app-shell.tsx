@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { NAV_ITEMS, NAV_SECTIONS, type NavItemConfig } from "@/config/navigation";
 import { usePrefs } from "@/components/theme-provider";
-import { t } from "@/lib/i18n/dictionaries";
+import { t, translateTitle } from "@/lib/i18n/dictionaries";
 import { cn, getInitials, ROLE_LABELS } from "@/lib/utils";
 import type { StaffProfile } from "@/types/hospital";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -123,6 +123,7 @@ export function AppShell({
   backHref,
   actions,
   notices = [],
+  navCounts = {},
   children,
 }: {
   staff: StaffProfile;
@@ -130,6 +131,7 @@ export function AppShell({
   backHref?: string;
   actions?: React.ReactNode;
   notices?: NoticeBannerItem[];
+  navCounts?: Record<string, number>;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -265,21 +267,23 @@ export function AppShell({
                   const active = isActive(item);
                   const Icon = item.icon;
                   const labelText = t(lang, `nav.${item.href}`, item.label);
+                  const badgeCount = navCounts[item.href];
+                  const showCount = typeof badgeCount === "number" && badgeCount > 0;
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
                       prefetch={true}
-                      title={!isMobile && collapsed ? labelText : undefined}
+                      title={!isMobile && collapsed ? (showCount ? `${labelText} (${badgeCount})` : labelText) : undefined}
                       onClick={() => {
                         markNav(item.href);
                         if (isMobile) setMobileOpen(false);
                       }}
                       className={cn(
-                        "group flex items-center gap-2.5 rounded-md px-2.5 py-2.5 lg:py-1.5 text-[13px] font-medium transition-colors duration-150",
+                        "relative group flex items-center gap-2.5 rounded-md px-2.5 py-2.5 lg:py-1.5 text-[13px] font-medium transition-colors duration-150",
                         !isMobile && collapsed && "justify-center px-0",
                         active
-                          ? "bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0]"
+                          ? "bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0] border-l-2 border-l-brand-orange"
                           : "text-brand-graphite hover:bg-muted hover:text-foreground"
                       )}
                     >
@@ -292,12 +296,32 @@ export function AppShell({
                         )}
                         strokeWidth={active ? 2 : 1.75}
                       />
-                      {(isMobile || !collapsed) && (
+                      {(isMobile || !collapsed) ? (
                         <>
                           <span className="truncate">{labelText}</span>
-                          {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-orange shrink-0" />}
+                          {showCount ? (
+                            <span
+                              className={cn(
+                                "ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full border px-1.5 py-0.2 text-[10px] font-semibold tabular-nums shrink-0",
+                                item.badgeTone === "orange"
+                                  ? "border-brand-orange/35 bg-brand-orange-soft text-[#b53a07] dark:text-[#ff9e74]"
+                                  : "border-brand-teal/25 bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0]"
+                              )}
+                            >
+                              {badgeCount > 999 ? "999+" : badgeCount}
+                            </span>
+                          ) : active ? (
+                            <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-orange shrink-0" />
+                          ) : null}
                         </>
-                      )}
+                      ) : showCount ? (
+                        <span
+                          className={cn(
+                            "absolute right-1 top-1 h-2 w-2 rounded-full",
+                            item.badgeTone === "orange" ? "bg-brand-orange" : "bg-brand-teal"
+                          )}
+                        />
+                      ) : null}
                     </Link>
                   );
                 })}
@@ -429,7 +453,7 @@ export function AppShell({
             )}
             <Activity className="hidden lg:block h-3.5 w-3.5 text-brand-teal shrink-0" strokeWidth={2} />
             <h1 className="truncate text-[14px] sm:text-[15px] font-semibold tracking-tight text-foreground">
-              {title ?? "Swetha Hospitals"}
+              {translateTitle(lang, title)}
             </h1>
           </div>
 
@@ -570,7 +594,7 @@ export function AppShell({
                     <span className="absolute -top-0.5 right-2 h-1.5 w-1.5 rounded-full bg-brand-orange" />
                   )}
                 </span>
-                <span className="truncate max-w-full leading-none">{item.shortLabel}</span>
+                <span className="truncate max-w-full leading-none">{t(lang, `nav.${item.href}.short`, item.shortLabel)}</span>
               </Link>
             );
           })}
@@ -590,9 +614,12 @@ export function AppShell({
       </nav>
 
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <DialogContent className="max-w-lg p-5" onClose={() => setSearchOpen(false)}>
+        <DialogContent className="max-w-2xl p-5 sm:p-6" onClose={() => setSearchOpen(false)}>
           <DialogHeader className="mb-3">
-            <DialogTitle>{t(lang, "quick_find")}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <Search className="h-4 w-4 text-brand-orange" />
+              {t(lang, "quick_find")}
+            </DialogTitle>
           </DialogHeader>
           <RefSearchBox
             autoFocus
@@ -609,9 +636,9 @@ export function AppShell({
               }
             }}
           />
-          <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span>{t(lang, "search_hint")}</span>
-            <Link href="/search" onClick={() => setSearchOpen(false)} className="text-brand-teal hover:underline font-medium">
+            <Link href="/search" onClick={() => setSearchOpen(false)} className="text-brand-teal hover:underline font-semibold">
               {t(lang, "full_search")}
             </Link>
           </div>

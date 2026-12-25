@@ -6,11 +6,11 @@ import { NotificationsClient } from "@/components/notifications-client";
 export const dynamic = "force-dynamic";
 
 export default async function NotificationsPage() {
-  const { staff, notices } = await requireStaff();
+  const { staff, notices, navCounts } = await requireStaff();
   const alerts = await getOperationalAlertsForStaff(staff.role, notices);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Notifications & Operational Alerts">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Notifications & Operational Alerts">
       <NotificationsClient staffId={staff.id} alerts={alerts} />
     </AppShell>
   );

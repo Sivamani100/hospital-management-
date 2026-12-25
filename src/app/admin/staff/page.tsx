@@ -10,7 +10,7 @@ import type { Notice, StaffProfile } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function AdminStaffPage() {
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const [staffRes, noticeRes, auditRes] = await Promise.all([
@@ -24,8 +24,9 @@ export default async function AdminStaffPage() {
   ]);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Staff, Notices & Audit Logs">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Staff, Notices & Audit Logs">
       <AdminStaffClient
+        currentAdminId={staff.id}
         staffList={(staffRes.data ?? []) as StaffProfile[]}
         notices={(noticeRes.data ?? []) as Notice[]}
         auditLogs={(auditRes.data ?? []) as unknown as AuditRow[]}

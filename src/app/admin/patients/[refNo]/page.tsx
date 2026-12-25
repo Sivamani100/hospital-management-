@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BedDouble, FileText, FlaskConical, Pill, Printer, ReceiptText, Stethoscope } from "lucide-react";
+import { ArrowLeft, BedDouble, FileDown, FileText, FlaskConical, Pill, Printer, ReceiptText, Stethoscope } from "lucide-react";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
@@ -29,7 +29,7 @@ export default async function AdminPatientChartPage({
 }) {
   const { refNo } = await params;
   const cleanRef = decodeURIComponent(refNo).trim();
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
   const supabase = await createClient();
 
   const { data: patient } = await supabase
@@ -101,17 +101,26 @@ export default async function AdminPatientChartPage({
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title={`Audit Chart #${p.ref_no}`}
       backHref="/admin/patients"
       actions={
-        <Button asChild variant="outline" size="sm">
-          <Link href="/admin/patients">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Ledger
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="orange" size="sm">
+            <Link href={`/print/patient/${p.ref_no}`}>
+              <FileDown className="h-3.5 w-3.5" />
+              Full Case PDF
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/admin/patients">
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Ledger
+            </Link>
+          </Button>
+        </div>
       }
     >
       <div className="space-y-5">

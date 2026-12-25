@@ -24,10 +24,10 @@ const ROLES: AppRole[] = ["admin", "op_staff", "lab_tech", "pharmacist"];
 export const dynamic = "force-dynamic";
 
 export default async function AdminRolesPage() {
-  const { staff, notices } = await requireStaff(["admin"]);
+  const { staff, notices, navCounts } = await requireStaff(["admin"]);
 
   return (
-    <AppShell staff={staff} notices={notices} title="Roles & Permissions Matrix">
+    <AppShell navCounts={navCounts} staff={staff} notices={notices} title="Roles & Permissions Matrix">
       <div className="space-y-5">
         <Card>
           <CardContent className="p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">

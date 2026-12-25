@@ -7,7 +7,7 @@ import type { LabOrderWithDetails } from "@/types/hospital";
 export const dynamic = "force-dynamic";
 
 export default async function LabPage() {
-  const { staff, notices } = await requireStaff(["lab_tech"]);
+  const { staff, notices, navCounts } = await requireStaff(["lab_tech"]);
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -30,6 +30,7 @@ export default async function LabPage() {
 
   return (
     <AppShell
+      navCounts={navCounts}
       staff={staff}
       notices={notices}
       title="Laboratory Queue"
