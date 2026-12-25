@@ -36,24 +36,24 @@ interface PdfSheetState {
 
 const PDF_SHEET_META: Record<PdfSheetKind, { title: string; subtitle: string }> = {
   report: {
-    title: "Diagnostic Lab Report Sheet",
-    subtitle: "Swetha Hospitals Laboratory · Verified Printable PDF",
+    title: "Diagnostic Lab Report PDF",
+    subtitle: "A4 Printable Sheet · Swetha Hospitals Laboratory",
   },
   "op-sheet": {
-    title: "OP Consultation Sheet",
-    subtitle: "Single-Page Case & Prescription Sheet",
+    title: "OP Consultation & Rx Sheet",
+    subtitle: "A4 Single-Page Case & Prescription Sheet",
   },
   patient: {
     title: "Complete Patient Case Dossier PDF",
-    subtitle: "OP, Lab, Pharmacy, Vitals & Action Ledger",
+    subtitle: "A4 Format · OP, Prescriptions, Lab, Pharmacy & Vitals",
   },
   discharge: {
     title: "IP Discharge Summary PDF",
-    subtitle: "Verified Hospital Inpatient Summary",
+    subtitle: "A4 Format · Verified Inpatient Summary",
   },
   staff: {
     title: "Staff 360° Profile & Attendance PDF",
-    subtitle: "HR Attendance, Leave & Activity Sheet",
+    subtitle: "A4 Format · HR Attendance, Leave & Activity Sheet",
   },
 };
 
@@ -295,7 +295,7 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
             className="fixed inset-0 bg-[#060606]/45 backdrop-blur-[2px] no-print"
             onClick={closeBill}
           />
-          <aside className="bill-drawer-enter relative z-10 flex h-full w-full sm:w-[760px] lg:w-[900px] max-w-[96vw] flex-col border-l border-border bg-background shadow-2xl">
+          <aside className="bill-drawer-enter relative z-10 flex h-full w-full sm:w-[820px] lg:w-[900px] max-w-[96vw] flex-col border-l border-border bg-background shadow-2xl">
             <header className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-teal-soft text-brand-teal">
@@ -369,7 +369,7 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
 
             <footer className="flex items-center justify-between gap-2 border-t border-border bg-card px-4 py-3 shrink-0">
               <span className="text-[11px] text-muted-foreground truncate">
-                Swetha Hospitals · Printable Document Preview
+                Swetha Hospitals · A4 Document Preview
               </span>
               <div className="flex items-center gap-2">
                 <Button type="button" variant="ghost" size="sm" onClick={closeBill}>
@@ -393,6 +393,16 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
           aria-modal="true"
           aria-label="Bill Preview Sidebar"
         >
+          <style
+            dangerouslySetInnerHTML={{
+              __html:
+                format === "thermal"
+                  ? "@media print { @page { size: 80mm auto; margin: 3mm; } }"
+                  : format === "a5"
+                    ? "@media print { @page { size: A5 portrait; margin: 8mm; } }"
+                    : "@media print { @page { size: A4 portrait; margin: 10mm; } }",
+            }}
+          />
           {/* Backdrop */}
           <div
             className="bill-drawer-backdrop fixed inset-0 bg-[#060606]/45 backdrop-blur-[2px] no-print"
@@ -448,7 +458,7 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
             </header>
 
             {/* Drawer Scroll Body */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 print:p-0 print:overflow-visible print:bg-white">
               {loading ? (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between rounded-lg border border-border bg-card p-3.5">
@@ -492,9 +502,9 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
                     <div className="inline-flex rounded-lg border border-border bg-background p-0.5 text-xs">
                       {(
                         [
-                          { id: "thermal", label: "80mm Thermal" },
-                          { id: "a5", label: "Compact" },
-                          { id: "a4", label: "Full Sheet" },
+                          { id: "thermal", label: "Small Bill (80mm)" },
+                          { id: "a5", label: "A5" },
+                          { id: "a4", label: "A4" },
                         ] as const
                       ).map((opt) => (
                         <button
@@ -563,7 +573,11 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
                     <article
                       className={cn(
                         "print-surface w-full rounded-xl border border-border bg-white text-brand-ink shadow-xs",
-                        isThermal ? "max-w-[330px] p-4 text-[11px] leading-snug" : "p-5 sm:p-6 text-xs"
+                        isThermal
+                          ? "print-thermal max-w-[80mm] p-3.5 text-[11px] leading-snug"
+                          : format === "a5"
+                            ? "max-w-[148mm] p-5 text-xs"
+                            : "p-6 text-xs"
                       )}
                     >
                       <header

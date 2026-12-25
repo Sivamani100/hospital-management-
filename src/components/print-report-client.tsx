@@ -138,7 +138,7 @@ export function PrintReportClient({
           return (
             <article
               key={rep.id}
-              className={`print-surface mx-auto flex min-h-[268mm] w-full flex-col justify-between rounded-lg border border-border bg-white p-6 shadow-sm text-brand-ink print:p-[6mm] print:min-h-[272mm] ${
+              className={`print-surface mx-auto flex min-h-[275mm] w-full flex-col justify-between rounded-lg border border-border bg-white p-7 sm:p-[12mm] print:p-0 print:min-h-[272mm] shadow-sm text-brand-ink ${
                 idx > 0 ? "print-page-break" : ""
               }`}
             >

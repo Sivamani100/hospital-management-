@@ -41,7 +41,8 @@ export default async function PrintDischargePage({
       />
 
       <div className="mx-auto my-6 max-w-[210mm] px-4 print:my-0 print:px-0">
-        <article className="print-surface mx-auto min-h-[280mm] w-full rounded-lg border border-border bg-white p-10 shadow-sm print:p-[12mm]">
+        <article className="print-surface mx-auto flex min-h-[275mm] w-full flex-col justify-between rounded-lg border border-border bg-white p-8 sm:p-[12mm] print:p-0 shadow-sm">
+          <div>
           <header className="flex items-start justify-between gap-6 border-b-2 border-brand-teal pb-5">
             <div className="flex items-start gap-4">
               <img src="/brand/logo-mark.png" alt="Swetha Hospitals" className="h-12 w-auto object-contain" />
@@ -124,8 +125,9 @@ export default async function PrintDischargePage({
               </p>
             </div>
           </div>
+          </div>
 
-          <footer className="mt-16 flex items-end justify-between text-xs text-muted-foreground">
+          <footer className="mt-10 flex items-end justify-between text-xs text-muted-foreground">
             <p>{settings.bill_footer}</p>
             <div className="text-right">
               <div className="mb-1 h-8 w-44 border-b border-brand-graphite/50" />

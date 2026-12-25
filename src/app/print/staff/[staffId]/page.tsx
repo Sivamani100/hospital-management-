@@ -87,7 +87,8 @@ export default async function PrintStaffActivityPage({
       />
 
       <div className="mx-auto my-5 max-w-[210mm] px-3 sm:px-4 print:my-0 print:px-0">
-        <article className="print-surface rounded-lg border border-border bg-white p-6 sm:p-8 shadow-sm text-brand-ink space-y-5">
+        <article className="print-surface flex min-h-[275mm] w-full flex-col justify-between rounded-lg border border-border bg-white p-8 sm:p-[12mm] print:p-0 shadow-sm text-brand-ink">
+          <div className="space-y-5">
           <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand-teal pb-4">
             <div className="flex items-center gap-3">
               <img src="/brand/logo-mark.png" alt="Swetha Hospitals" className="h-12 w-auto object-contain" />
@@ -205,7 +206,7 @@ export default async function PrintStaffActivityPage({
             ) : (
               <div className="divide-y divide-border/60 text-[11px]">
                 {audits.map((a) => (
-                  <div key={a.id} className="py-1.5 grid grid-cols-[120px_130px_1fr] gap-2 items-start">
+                  <div key={a.id} className="py-1.5 grid grid-cols-1 sm:grid-cols-[120px_130px_1fr] gap-1.5 sm:gap-2 items-start print-avoid-break">
                     <span className="text-muted-foreground tabular-nums">{formatDateTime(a.created_at)}</span>
                     <Badge variant="outline" className="w-fit font-mono text-[9px] bg-white text-brand-teal">
                       {a.action}
@@ -218,8 +219,9 @@ export default async function PrintStaffActivityPage({
               </div>
             )}
           </section>
+          </div>
 
-          <footer className="border-t border-border pt-3 flex items-center justify-between text-[10px] text-muted-foreground">
+          <footer className="mt-6 border-t border-border pt-3 flex items-center justify-between text-[10px] text-muted-foreground">
             <span>Swetha Hospitals Governance &amp; Audit Export</span>
             <span>Printed by {staff.full_name}</span>
           </footer>

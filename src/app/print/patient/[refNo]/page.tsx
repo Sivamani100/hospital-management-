@@ -15,6 +15,7 @@ import type {
   Patient,
   PatientAllergy,
   PatientVitals,
+  PrescriptionWithItems,
   Visit,
 } from "@/types/hospital";
 
@@ -39,7 +40,7 @@ export default async function PrintPatientDossierPage({
   if (!patientData) notFound();
   const p = patientData as Patient;
 
-  const [visitsRes, billsRes, labOrdersRes, reportsRes, salesRes, ipRes, vitalsRes, allergiesRes] =
+  const [visitsRes, billsRes, labOrdersRes, reportsRes, salesRes, ipRes, vitalsRes, allergiesRes, rxRes] =
     await Promise.all([
       supabase.from("visits").select("*, doctors(name, specialization, consultation_fee)").eq("patient_id", p.id).order("created_at", { ascending: false }),
       supabase.from("bills").select("*, bill_items(*)").eq("patient_id", p.id).order("created_at", { ascending: false }),
@@ -49,6 +50,7 @@ export default async function PrintPatientDossierPage({
       supabase.from("ip_admissions").select("*, doctors(name)").eq("patient_id", p.id).order("admitted_at", { ascending: false }),
       supabase.from("patient_vitals").select("*").eq("patient_id", p.id).order("recorded_at", { ascending: false }).limit(20),
       supabase.from("patient_allergies").select("*").eq("patient_id", p.id).order("created_at", { ascending: false }),
+      supabase.from("prescriptions").select("*, doctors(name), prescription_items(*)").eq("patient_id", p.id).is("deleted_at", null).order("created_at", { ascending: false }),
     ]);
 
   const visits = (visitsRes.data ?? []) as unknown as (Visit & {
@@ -83,6 +85,7 @@ export default async function PrintPatientDossierPage({
   const admissions = (ipRes.data ?? []) as unknown as (IpAdmission & { doctors: { name: string } | null })[];
   const vitals = (vitalsRes.data ?? []) as PatientVitals[];
   const allergies = (allergiesRes.data ?? []) as PatientAllergy[];
+  const prescriptions = (rxRes.data ?? []) as unknown as PrescriptionWithItems[];
 
   const totalPaid = bills
     .filter((b) => b.payment_status === "paid")
@@ -135,6 +138,15 @@ export default async function PrintPatientDossierPage({
       title: `IP Admission — ${a.ward_room} Bed ${a.bed_no} (${a.status})`,
       detail: `${a.doctors?.name ?? "Doctor"} · ${a.diagnosis || "Observation"}`,
     })),
+    ...prescriptions.map((rx) => ({
+      time: rx.created_at,
+      category: "PRESCRIPTION",
+      title: `${rx.rx_number}${rx.diagnosis ? ` — ${rx.diagnosis}` : ""}`,
+      detail:
+        rx.prescription_items
+          ?.map((m) => `${m.medicine_name} (${m.dose_regimen} × ${m.duration_days}d)`)
+          .join(", ") || rx.advice || "Clinical notes saved",
+    })),
   ].sort((a, b) => (a.time < b.time ? 1 : -1));
 
   const backHref =
@@ -151,7 +163,8 @@ export default async function PrintPatientDossierPage({
       <PrintToolbar title={`Patient Case Dossier — #${p.ref_no} ${p.name}`} backHref={backHref} />
 
       <div className="mx-auto my-5 max-w-[210mm] px-3 sm:px-4 print:my-0 print:px-0">
-        <article className="print-surface rounded-lg border border-border bg-white p-6 sm:p-8 shadow-sm text-brand-ink space-y-5">
+        <article className="print-surface flex min-h-[275mm] w-full flex-col justify-between rounded-lg border border-border bg-white p-8 sm:p-[12mm] print:p-0 shadow-sm text-brand-ink">
+          <div className="space-y-5">
           {/* Header */}
           <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand-teal pb-4">
             <div className="flex items-center gap-3">
@@ -244,6 +257,37 @@ export default async function PrintPatientDossierPage({
             </section>
           )}
 
+          {/* Prescriptions */}
+          {prescriptions.length > 0 && (
+            <section className="space-y-2 print-avoid-break">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-brand-teal border-b border-border pb-1">
+                Doctor Prescriptions ({prescriptions.length})
+              </h2>
+              <div className="space-y-2">
+                {prescriptions.map((rx) => (
+                  <div key={rx.id} className="rounded border border-border px-3 py-2 text-[11px] space-y-1 print-avoid-break">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <strong className="font-mono text-brand-teal">
+                        {rx.rx_number}
+                        {rx.diagnosis ? ` — ${rx.diagnosis}` : ""}
+                      </strong>
+                      <span className="text-muted-foreground tabular-nums">
+                        {formatDateTime(rx.created_at)} · {rx.doctors?.name ?? "Doctor"}
+                      </span>
+                    </div>
+                    {rx.prescription_items?.length > 0 && (
+                      <p className="text-brand-ink">
+                        {rx.prescription_items
+                          .map((m, i) => `${i + 1}. ${m.medicine_name} (${m.dose_regimen}, ${m.duration_days}d, Qty ${m.quantity})`)
+                          .join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Bills & Items */}
           <section className="space-y-2">
             <h2 className="text-xs font-bold uppercase tracking-wider text-brand-teal border-b border-border pb-1">
@@ -284,7 +328,7 @@ export default async function PrintPatientDossierPage({
             </h2>
             <div className="divide-y divide-border/60 text-[11px]">
               {timeline.map((ev, i) => (
-                <div key={i} className="py-1.5 grid grid-cols-[120px_96px_1fr] gap-2 items-start">
+                <div key={i} className="py-1.5 grid grid-cols-1 sm:grid-cols-[120px_96px_1fr] gap-1.5 sm:gap-2 items-start print-avoid-break">
                   <span className="text-muted-foreground tabular-nums">{formatDateTime(ev.time)}</span>
                   <Badge variant="outline" className="w-fit text-[9px] font-mono bg-white text-brand-teal">
                     {ev.category}
@@ -297,10 +341,11 @@ export default async function PrintPatientDossierPage({
               ))}
             </div>
           </section>
+          </div>
 
-          <footer className="border-t border-border pt-3 flex items-center justify-between text-[10px] text-muted-foreground">
+          <footer className="mt-6 border-t border-border pt-3 flex items-center justify-between text-[10px] text-muted-foreground">
             <span>Swetha Hospitals Electronic Case Record · Printed by {staff.full_name}</span>
-            <span>Confidential Medical Record</span>
+            <span>Confidential A4 Medical Record</span>
           </footer>
         </article>
       </div>

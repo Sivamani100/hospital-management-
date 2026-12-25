@@ -139,7 +139,7 @@ body {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 8mm;
+    margin: 10mm;
   }
   html,
   body {
@@ -171,13 +171,14 @@ body {
     padding: 0 !important;
     max-width: none !important;
     width: 100% !important;
+    min-height: auto !important;
   }
   .print-op-page-1 {
-    height: 277mm !important;
-    max-height: 277mm !important;
+    height: 274mm !important;
+    max-height: 274mm !important;
     min-height: 0 !important;
     overflow: hidden !important;
-    padding: 4mm !important;
+    padding: 2mm !important;
     break-after: auto;
   }
   .print-page-break {
@@ -188,10 +189,12 @@ body {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
+  .print-surface.print-thermal,
   .print-thermal {
-    width: 76mm !important;
+    width: 74mm !important;
+    max-width: 74mm !important;
     margin: 0 auto !important;
-    padding: 2mm !important;
+    padding: 1.5mm !important;
     font-size: 11px !important;
   }
 }

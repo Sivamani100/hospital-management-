@@ -30,9 +30,16 @@ export function PrintBillClient({
   );
 
   const isThermal = format === "thermal";
+  const pageSizeCss =
+    format === "thermal"
+      ? "@media print { @page { size: 80mm auto; margin: 3mm; } }"
+      : format === "a5"
+        ? "@media print { @page { size: A5 portrait; margin: 8mm; } }"
+        : "@media print { @page { size: A4 portrait; margin: 10mm; } }";
 
   return (
     <div className="min-h-screen bg-[#f2f4f4] print:bg-white">
+      <style dangerouslySetInnerHTML={{ __html: pageSizeCss }} />
       <PrintToolbar
         title={`${BILL_TITLES[bill.bill_type] ?? "Bill"} — ${bill.bill_number}`}
         backHref={backHref}
@@ -44,9 +51,9 @@ export function PrintBillClient({
         <article
           className={cn(
             "print-surface rounded-lg border border-border bg-white shadow-sm text-brand-ink",
-            isThermal && "print-thermal w-[80mm] p-4 text-[11px] leading-snug",
-            format === "a5" && "w-full max-w-[148mm] p-7 text-xs",
-            format === "a4" && "w-full max-w-[210mm] p-10 text-sm"
+            isThermal && "print-thermal w-[80mm] p-3.5 text-[11px] leading-snug",
+            format === "a5" && "w-full max-w-[148mm] p-6 text-xs",
+            format === "a4" && "w-full max-w-[210mm] min-h-[275mm] p-8 sm:p-[12mm] text-sm"
           )}
         >
           {/* Hospital Header */}

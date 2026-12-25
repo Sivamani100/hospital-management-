@@ -77,7 +77,7 @@ export function PrintToolbar({
                       : "text-muted-foreground hover:text-foreground border border-transparent"
                   )}
                 >
-                  {f === "thermal" ? "80mm Thermal" : f.toUpperCase()}
+                  {f === "thermal" ? "Small Bill (80mm)" : f.toUpperCase()}
                 </button>
               ))}
             </div>
@@ -124,7 +124,7 @@ export function PrintToolbar({
                       : "text-muted-foreground hover:text-foreground border border-transparent"
                   )}
                 >
-                  {f === "thermal" ? "80mm Thermal" : f.toUpperCase()}
+                  {f === "thermal" ? "Small Bill (80mm)" : f.toUpperCase()}
                 </button>
               ))}
             </div>
