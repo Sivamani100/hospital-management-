@@ -253,7 +253,7 @@ export function AdminPatientsBillsClient({
               <li key={b.id} className="p-4 space-y-2 text-xs">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-mono font-semibold">{b.bill_number}</p>
+                    <Link href={`/print/bill/${b.id}`} className="font-mono font-semibold text-brand-teal hover:underline">{b.bill_number}</Link>
                     {b.patients && (
                       <Link href={`/admin/patients/${b.patients.ref_no}`} className="text-sm font-medium text-foreground truncate block mt-0.5">
                         #{b.patients.ref_no} · {b.patients.name}
@@ -308,7 +308,7 @@ export function AdminPatientsBillsClient({
             <TableBody>
               {filteredBills.map((b) => (
                 <TableRow key={b.id}>
-                  <TableCell className="font-mono text-xs font-semibold">{b.bill_number}</TableCell>
+                  <TableCell><Link href={`/print/bill/${b.id}`} className="font-mono text-xs font-semibold text-brand-teal hover:underline">{b.bill_number}</Link></TableCell>
                   <TableCell>
                     {b.patients && (
                       <Link href={`/admin/patients/${b.patients.ref_no}`} className="flex items-center gap-2 hover:text-brand-teal">

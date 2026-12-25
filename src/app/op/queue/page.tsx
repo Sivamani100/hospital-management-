@@ -33,7 +33,7 @@ export default async function OpQueuePage({
       navCounts={navCounts}
       staff={staff}
       notices={notices}
-      title="Today's Token Queue"
+      title="Today's MR Number Queue"
       actions={
         <Button asChild size="sm" variant="outline">
           <Link href="/display/tokens"><Tv className="h-3.5 w-3.5" /> TV Screen</Link>

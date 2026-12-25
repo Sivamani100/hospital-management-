@@ -362,8 +362,10 @@ export function AdminOverviewClient({
           <TableBody>
             {recentBills.map((b) => (
               <TableRow key={b.id}>
-                <TableCell className="font-mono text-xs font-semibold">
-                  {b.bill_number}
+                <TableCell>
+                  <Link href={`/print/bill/${b.id}`} className="font-mono text-xs font-semibold text-brand-teal hover:underline">
+                    {b.bill_number}
+                  </Link>
                 </TableCell>
                 <TableCell>
                   {b.patients && (

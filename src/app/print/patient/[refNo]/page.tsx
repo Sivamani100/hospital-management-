@@ -102,7 +102,7 @@ export default async function PrintPatientDossierPage({
     ...visits.map((v) => ({
       time: v.created_at,
       category: "OP VISIT",
-      title: `Consultation ${v.visit_number}${v.token_no != null ? ` (Token T-${v.token_no})` : ""}`,
+      title: `Consultation ${v.visit_number}${v.token_no != null ? ` (MR No MR-${v.token_no})` : ""}`,
       detail: `${v.doctors?.name ?? "Doctor"} · Status: ${v.status}${v.chief_complaint ? ` · C/O: ${v.chief_complaint}` : ""}`,
     })),
     ...bills.map((b) => ({

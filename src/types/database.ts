@@ -14,10 +14,121 @@ export type Database = {
   }
   public: {
     Tables: {
+      abuse_reports: {
+        Row: {
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          id: string
+          reason: string
+          reporter_id: string | null
+          resolution_notes: string
+          resolved_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          reason: string
+          reporter_id?: string | null
+          resolution_notes?: string
+          resolved_by?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          reason?: string
+          reporter_id?: string | null
+          resolution_notes?: string
+          resolved_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "abuse_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "abuse_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      alert_acknowledgements: {
+        Row: {
+          acknowledged_at: string
+          alert_key: string
+          staff_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string
+          alert_key: string
+          staff_id: string
+        }
+        Update: {
+          acknowledged_at?: string
+          alert_key?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_acknowledgements_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointments: {
         Row: {
           created_at: string
           created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
           doctor_id: string
           id: string
           notes: string
@@ -27,6 +138,7 @@ export type Database = {
           scheduled_time: string
           status: string
           updated_at: string
+          version: number
           visit_id: string | null
           walk_in_name: string
           walk_in_phone: string
@@ -35,6 +147,8 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           doctor_id: string
           id?: string
           notes?: string
@@ -44,6 +158,7 @@ export type Database = {
           scheduled_time?: string
           status?: string
           updated_at?: string
+          version?: number
           visit_id?: string | null
           walk_in_name?: string
           walk_in_phone?: string
@@ -51,6 +166,8 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           doctor_id?: string
           id?: string
           notes?: string
@@ -60,6 +177,7 @@ export type Database = {
           scheduled_time?: string
           status?: string
           updated_at?: string
+          version?: number
           visit_id?: string | null
           walk_in_name?: string
           walk_in_phone?: string
@@ -68,6 +186,13 @@ export type Database = {
           {
             foreignKeyName: "appointments_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_deleted_by_fkey"
+            columns: ["deleted_by"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
@@ -91,6 +216,131 @@ export type Database = {
             columns: ["visit_id"]
             isOneToOne: false
             referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      approval_requests: {
+        Row: {
+          branch_id: string | null
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          id: string
+          payload: NonNullable<Json>
+          reason: string
+          request_type: string
+          requested_by: string | null
+          review_reason: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          payload?: NonNullable<Json>
+          reason: string
+          request_type: string
+          requested_by?: string | null
+          review_reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          payload?: NonNullable<Json>
+          reason?: string
+          request_type?: string
+          requested_by?: string | null
+          review_reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approval_requests_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approval_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approval_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attachments: {
+        Row: {
+          bucket: string
+          created_at: string
+          deleted_at: string | null
+          entity_id: string
+          entity_type: string
+          file_name: string
+          file_path: string
+          id: string
+          mime_type: string
+          size_bytes: number | null
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          created_at?: string
+          deleted_at?: string | null
+          entity_id: string
+          entity_type: string
+          file_name: string
+          file_path: string
+          id?: string
+          mime_type: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+        }
+        Update: {
+          bucket?: string
+          created_at?: string
+          deleted_at?: string | null
+          entity_id?: string
+          entity_type?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          mime_type?: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attachments_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -138,32 +388,48 @@ export type Database = {
         Row: {
           bed_code: string
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
           id: string
           notes: string
           status: string
           updated_at: string
+          version: number
           ward_id: string
         }
         ComputedFields: never
         Insert: {
           bed_code: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           notes?: string
           status?: string
           updated_at?: string
+          version?: number
           ward_id: string
         }
         Update: {
           bed_code?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           notes?: string
           status?: string
           updated_at?: string
+          version?: number
           ward_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "beds_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "beds_ward_id_fkey"
             columns: ["ward_id"]
@@ -285,8 +551,13 @@ export type Database = {
           bill_type: string
           created_at: string
           created_by: string | null
+          currency_code: string
+          deleted_at: string | null
+          deleted_by: string | null
           discount: number
+          discount_paise: number | null
           grand_total: number
+          grand_total_paise: number | null
           id: string
           notes: string | null
           paid_at: string | null
@@ -295,9 +566,13 @@ export type Database = {
           payment_status: string
           refund_reason: string | null
           refunded_amount: number
+          refunded_paise: number | null
           subtotal: number
+          subtotal_paise: number | null
           tax_total: number
+          tax_total_paise: number | null
           updated_at: string
+          version: number
           visit_id: string | null
           void_reason: string | null
           voided_at: string | null
@@ -309,8 +584,13 @@ export type Database = {
           bill_type: string
           created_at?: string
           created_by?: string | null
+          currency_code?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           discount?: number
+          discount_paise?: number | null
           grand_total?: number
+          grand_total_paise?: number | null
           id?: string
           notes?: string | null
           paid_at?: string | null
@@ -319,9 +599,13 @@ export type Database = {
           payment_status?: string
           refund_reason?: string | null
           refunded_amount?: number
+          refunded_paise?: number | null
           subtotal?: number
+          subtotal_paise?: number | null
           tax_total?: number
+          tax_total_paise?: number | null
           updated_at?: string
+          version?: number
           visit_id?: string | null
           void_reason?: string | null
           voided_at?: string | null
@@ -332,8 +616,13 @@ export type Database = {
           bill_type?: string
           created_at?: string
           created_by?: string | null
+          currency_code?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           discount?: number
+          discount_paise?: number | null
           grand_total?: number
+          grand_total_paise?: number | null
           id?: string
           notes?: string | null
           paid_at?: string | null
@@ -342,9 +631,13 @@ export type Database = {
           payment_status?: string
           refund_reason?: string | null
           refunded_amount?: number
+          refunded_paise?: number | null
           subtotal?: number
+          subtotal_paise?: number | null
           tax_total?: number
+          tax_total_paise?: number | null
           updated_at?: string
+          version?: number
           visit_id?: string | null
           void_reason?: string | null
           voided_at?: string | null
@@ -354,6 +647,13 @@ export type Database = {
           {
             foreignKeyName: "bills_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bills_deleted_by_fkey"
+            columns: ["deleted_by"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
@@ -377,6 +677,155 @@ export type Database = {
             columns: ["voided_by"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      blocked_clients: {
+        Row: {
+          blocked_by: string | null
+          client_key: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_by?: string | null
+          client_key: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          reason: string
+        }
+        Update: {
+          blocked_by?: string | null
+          client_key?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocked_clients_blocked_by_fkey"
+            columns: ["blocked_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      branch_memberships: {
+        Row: {
+          branch_id: string
+          created_at: string
+          is_default: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id: string
+          created_at?: string
+          is_default?: boolean
+          user_id: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          is_default?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_memberships_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branch_memberships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      branches: {
+        Row: {
+          address_line_1: string
+          address_line_2: string
+          address_line_3: string
+          code: string
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          drug_license_no: string
+          email: string
+          gstin: string
+          id: string
+          is_active: boolean
+          name: string
+          organization_id: string
+          phone: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          address_line_1?: string
+          address_line_2?: string
+          address_line_3?: string
+          code: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          drug_license_no?: string
+          email?: string
+          gstin?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          organization_id: string
+          phone?: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          address_line_1?: string
+          address_line_2?: string
+          address_line_3?: string
+          code?: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          drug_license_no?: string
+          email?: string
+          gstin?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          organization_id?: string
+          phone?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branches_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branches_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -438,39 +887,217 @@ export type Database = {
           },
         ]
       }
+      consents: {
+        Row: {
+          accepted_at: string
+          id: string
+          policy_type: string
+          policy_version: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          id?: string
+          policy_type: string
+          policy_version: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          id?: string
+          policy_type?: string
+          policy_version?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupons: {
+        Row: {
+          code: string
+          created_at: string
+          discount_type: string
+          id: string
+          is_active: boolean
+          label: string
+          max_discount_paise: number
+          requires_approval: boolean
+          valid_until: string | null
+          value_num: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          discount_type: string
+          id?: string
+          is_active?: boolean
+          label: string
+          max_discount_paise?: number
+          requires_approval?: boolean
+          valid_until?: string | null
+          value_num: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          discount_type?: string
+          id?: string
+          is_active?: boolean
+          label?: string
+          max_discount_paise?: number
+          requires_approval?: boolean
+          valid_until?: string | null
+          value_num?: number
+        }
+        Relationships: []
+      }
+      daily_stats: {
+        Row: {
+          bill_type: string
+          branch_id: string
+          record_count: number
+          stat_date: string
+          total_paise: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bill_type: string
+          branch_id: string
+          record_count?: number
+          stat_date: string
+          total_paise?: number
+          updated_at?: string
+        }
+        Update: {
+          bill_type?: string
+          branch_id?: string
+          record_count?: number
+          stat_date?: string
+          total_paise?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_stats_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deletion_requests: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          reason: string
+          review_notes: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          reason?: string
+          review_notes?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          reason?: string
+          review_notes?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deletion_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deletion_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       departments: {
         Row: {
           code: string
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
           description: string
           id: string
           is_active: boolean
           name: string
           sort_order: number
           updated_at: string
+          version: number
         }
         ComputedFields: never
         Insert: {
           code: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           description?: string
           id?: string
           is_active?: boolean
           name: string
           sort_order?: number
           updated_at?: string
+          version?: number
         }
         Update: {
           code?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           description?: string
           id?: string
           is_active?: boolean
           name?: string
           sort_order?: number
           updated_at?: string
+          version?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "departments_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       discharge_summaries: {
         Row: {
@@ -556,6 +1183,49 @@ export type Database = {
           },
         ]
       }
+      doctor_leaves: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          doctor_id: string
+          id: string
+          leave_date: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          doctor_id: string
+          id?: string
+          leave_date: string
+          reason?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          doctor_id?: string
+          id?: string
+          leave_date?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "doctor_leaves_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "doctor_leaves_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "doctors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       doctor_schedules: {
         Row: {
           created_at: string
@@ -601,7 +1271,11 @@ export type Database = {
       doctors: {
         Row: {
           consultation_fee: number
+          consultation_fee_paise: number | null
           created_at: string
+          currency_code: string
+          deleted_at: string | null
+          deleted_by: string | null
           department_id: string | null
           id: string
           is_active: boolean
@@ -613,11 +1287,16 @@ export type Database = {
           sort_order: number
           specialization: string
           updated_at: string
+          version: number
         }
         ComputedFields: never
         Insert: {
           consultation_fee: number
+          consultation_fee_paise?: number | null
           created_at?: string
+          currency_code?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           department_id?: string | null
           id?: string
           is_active?: boolean
@@ -629,10 +1308,15 @@ export type Database = {
           sort_order?: number
           specialization?: string
           updated_at?: string
+          version?: number
         }
         Update: {
           consultation_fee?: number
+          consultation_fee_paise?: number | null
           created_at?: string
+          currency_code?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           department_id?: string | null
           id?: string
           is_active?: boolean
@@ -644,13 +1328,386 @@ export type Database = {
           sort_order?: number
           specialization?: string
           updated_at?: string
+          version?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "doctors_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "doctors_department_id_fkey"
             columns: ["department_id"]
             isOneToOne: false
             referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drafts: {
+        Row: {
+          draft_key: string
+          id: string
+          payload: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          draft_key: string
+          id?: string
+          payload?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          draft_key?: string
+          id?: string
+          payload?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drafts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      entity_comments: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          entity_id: string
+          entity_type: string
+          id: string
+          is_internal: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          entity_id: string
+          entity_type: string
+          id?: string
+          is_internal?: boolean
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          is_internal?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entity_comments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      entity_tags: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          entity_id: string
+          entity_type: string
+          tag_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          entity_id: string
+          entity_type: string
+          tag_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          entity_id?: string
+          entity_type?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entity_tags_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entity_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          created_at: string
+          event_name: string
+          id: string
+          props: NonNullable<Json>
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_name: string
+          id?: string
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_name?: string
+          id?: string
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      events_2026_12: {
+        Row: {
+          created_at: string
+          event_name: string
+          id: string
+          props: NonNullable<Json>
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_name: string
+          id?: string
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_name?: string
+          id?: string
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      events_2027_01: {
+        Row: {
+          created_at: string
+          event_name: string
+          id: string
+          props: NonNullable<Json>
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_name: string
+          id?: string
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_name?: string
+          id?: string
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      events_default: {
+        Row: {
+          created_at: string
+          event_name: string
+          id: string
+          props: NonNullable<Json>
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_name: string
+          id?: string
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_name?: string
+          id?: string
+          props?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      export_jobs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          export_type: string
+          file_path: string | null
+          format: string
+          id: string
+          row_count: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          export_type: string
+          file_path?: string | null
+          format: string
+          id?: string
+          row_count?: number
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          export_type?: string
+          file_path?: string | null
+          format?: string
+          id?: string
+          row_count?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "export_jobs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      favorites: {
+        Row: {
+          created_at: string
+          entity_id: string
+          entity_type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feature_flags: {
+        Row: {
+          description: string
+          enabled: boolean
+          key: string
+          label: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string
+          enabled?: boolean
+          key: string
+          label: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          description?: string
+          enabled?: boolean
+          key?: string
+          label?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feature_flags_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback: {
+        Row: {
+          created_at: string
+          feedback_type: string
+          id: string
+          message: string
+          page_url: string
+          rating: number | null
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          feedback_type?: string
+          id?: string
+          message: string
+          page_url?: string
+          rating?: number | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          feedback_type?: string
+          id?: string
+          message?: string
+          page_url?: string
+          rating?: number | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -709,6 +1766,31 @@ export type Database = {
           },
         ]
       }
+      hospital_holidays: {
+        Row: {
+          created_at: string
+          holiday_date: string
+          holiday_type: string
+          id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          holiday_date: string
+          holiday_type?: string
+          id?: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          holiday_date?: string
+          holiday_type?: string
+          id?: string
+          title?: string
+        }
+        Relationships: []
+      }
       hospital_settings: {
         Row: {
           address_line_1: string
@@ -758,6 +1840,259 @@ export type Database = {
         }
         Relationships: []
       }
+      hospital_staff_roster: {
+        Row: {
+          base_salary_paise: number
+          created_at: string
+          created_by: string | null
+          currency_code: string
+          deleted_at: string | null
+          deleted_by: string | null
+          department_id: string | null
+          designation: string
+          doctor_id: string | null
+          email: string
+          emergency_contact: string
+          employee_code: string
+          employment_type: string
+          expected_hours: number
+          full_name: string
+          id: string
+          is_active: boolean
+          join_date: string
+          leave_quota_annual: number
+          leave_quota_casual: number
+          leave_quota_sick: number
+          notes: string
+          phone: string
+          role_category: string
+          shift_template: string
+          staff_profile_id: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          base_salary_paise?: number
+          created_at?: string
+          created_by?: string | null
+          currency_code?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          department_id?: string | null
+          designation?: string
+          doctor_id?: string | null
+          email?: string
+          emergency_contact?: string
+          employee_code: string
+          employment_type?: string
+          expected_hours?: number
+          full_name: string
+          id?: string
+          is_active?: boolean
+          join_date?: string
+          leave_quota_annual?: number
+          leave_quota_casual?: number
+          leave_quota_sick?: number
+          notes?: string
+          phone?: string
+          role_category: string
+          shift_template?: string
+          staff_profile_id?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          base_salary_paise?: number
+          created_at?: string
+          created_by?: string | null
+          currency_code?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          department_id?: string | null
+          designation?: string
+          doctor_id?: string | null
+          email?: string
+          emergency_contact?: string
+          employee_code?: string
+          employment_type?: string
+          expected_hours?: number
+          full_name?: string
+          id?: string
+          is_active?: boolean
+          join_date?: string
+          leave_quota_annual?: number
+          leave_quota_casual?: number
+          leave_quota_sick?: number
+          notes?: string
+          phone?: string
+          role_category?: string
+          shift_template?: string
+          staff_profile_id?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hospital_staff_roster_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hospital_staff_roster_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hospital_staff_roster_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hospital_staff_roster_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: true
+            referencedRelation: "doctors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hospital_staff_roster_staff_profile_id_fkey"
+            columns: ["staff_profile_id"]
+            isOneToOne: true
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hospital_staff_roster_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      import_jobs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          entity_type: string
+          error_report: NonNullable<Json>
+          failed_rows: number
+          file_name: string
+          id: string
+          status: string
+          success_rows: number
+          total_rows: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          entity_type: string
+          error_report?: NonNullable<Json>
+          failed_rows?: number
+          file_name: string
+          id?: string
+          status?: string
+          success_rows?: number
+          total_rows?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          entity_type?: string
+          error_report?: NonNullable<Json>
+          failed_rows?: number
+          file_name?: string
+          id?: string
+          status?: string
+          success_rows?: number
+          total_rows?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_jobs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invitations: {
+        Row: {
+          accepted_at: string | null
+          branch_id: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          organization_id: string | null
+          role_code: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          branch_id?: string | null
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          invited_by?: string | null
+          organization_id?: string | null
+          role_code?: string
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          branch_id?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          organization_id?: string | null
+          role_code?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitations_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invitations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ip_admissions: {
         Row: {
           admitted_at: string
@@ -765,6 +2100,8 @@ export type Database = {
           bed_no: string
           created_at: string
           created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
           diagnosis: string
           discharged_at: string | null
           doctor_id: string | null
@@ -773,6 +2110,7 @@ export type Database = {
           patient_id: string
           status: string
           updated_at: string
+          version: number
           ward_room: string
         }
         ComputedFields: never
@@ -782,6 +2120,8 @@ export type Database = {
           bed_no?: string
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           diagnosis?: string
           discharged_at?: string | null
           doctor_id?: string | null
@@ -790,6 +2130,7 @@ export type Database = {
           patient_id: string
           status?: string
           updated_at?: string
+          version?: number
           ward_room: string
         }
         Update: {
@@ -798,6 +2139,8 @@ export type Database = {
           bed_no?: string
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           diagnosis?: string
           discharged_at?: string | null
           doctor_id?: string | null
@@ -806,6 +2149,7 @@ export type Database = {
           patient_id?: string
           status?: string
           updated_at?: string
+          version?: number
           ward_room?: string
         }
         Relationships: [
@@ -819,6 +2163,13 @@ export type Database = {
           {
             foreignKeyName: "ip_admissions_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ip_admissions_deleted_by_fkey"
+            columns: ["deleted_by"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
@@ -1047,38 +2398,57 @@ export type Database = {
           bundle_price: number
           code: string
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
           description: string
           id: string
           is_active: boolean
           name: string
           updated_at: string
+          version: number
         }
         ComputedFields: never
         Insert: {
           bundle_price: number
           code: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           description?: string
           id?: string
           is_active?: boolean
           name: string
           updated_at?: string
+          version?: number
         }
         Update: {
           bundle_price?: number
           code?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           description?: string
           id?: string
           is_active?: boolean
           name?: string
           updated_at?: string
+          version?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "lab_packages_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lab_reports: {
         Row: {
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
           file_name: string
           file_path: string
           file_size: number | null
@@ -1092,10 +2462,13 @@ export type Database = {
           report_date: string
           title: string
           uploaded_by: string | null
+          version: number
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           file_name: string
           file_path: string
           file_size?: number | null
@@ -1109,9 +2482,12 @@ export type Database = {
           report_date?: string
           title: string
           uploaded_by?: string | null
+          version?: number
         }
         Update: {
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           file_name?: string
           file_path?: string
           file_size?: number | null
@@ -1125,8 +2501,16 @@ export type Database = {
           report_date?: string
           title?: string
           uploaded_by?: string | null
+          version?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "lab_reports_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "lab_reports_lab_order_id_fkey"
             columns: ["lab_order_id"]
@@ -1162,40 +2546,102 @@ export type Database = {
           aliases: string[]
           category: string
           created_at: string
+          currency_code: string
+          deleted_at: string | null
+          deleted_by: string | null
           full_name: string
           id: string
           is_active: boolean
           price: number
+          price_paise: number | null
           sample_type: string
           short_code: string
           updated_at: string
+          version: number
         }
         ComputedFields: never
         Insert: {
           aliases?: string[]
           category?: string
           created_at?: string
+          currency_code?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           full_name: string
           id?: string
           is_active?: boolean
           price: number
+          price_paise?: number | null
           sample_type?: string
           short_code: string
           updated_at?: string
+          version?: number
         }
         Update: {
           aliases?: string[]
           category?: string
           created_at?: string
+          currency_code?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           full_name?: string
           id?: string
           is_active?: boolean
           price?: number
+          price_paise?: number | null
           sample_type?: string
           short_code?: string
           updated_at?: string
+          version?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "lab_tests_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      login_history: {
+        Row: {
+          created_at: string
+          email_hash: string
+          event: string
+          id: string
+          ip_hash: string
+          user_agent: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email_hash?: string
+          event: string
+          id?: string
+          ip_hash?: string
+          user_agent?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email_hash?: string
+          event?: string
+          id?: string
+          ip_hash?: string
+          user_agent?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "login_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       medicine_stock_movements: {
         Row: {
@@ -1276,95 +2722,442 @@ export type Database = {
         Row: {
           batch_no: string
           created_at: string
+          currency_code: string
+          deleted_at: string | null
+          deleted_by: string | null
           expiry_date: string | null
           form: string
           generic_name: string
+          gst_bp: number | null
           gst_percent: number
           id: string
           is_active: boolean
           manufacturer: string
           mrp: number
+          mrp_paise: number | null
           name: string
           reorder_level: number
           stock_qty: number
           strength: string
           updated_at: string
+          version: number
         }
         ComputedFields: never
         Insert: {
           batch_no?: string
           created_at?: string
+          currency_code?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           expiry_date?: string | null
           form?: string
           generic_name?: string
+          gst_bp?: number | null
           gst_percent?: number
           id?: string
           is_active?: boolean
           manufacturer?: string
           mrp: number
+          mrp_paise?: number | null
           name: string
           reorder_level?: number
           stock_qty?: number
           strength?: string
           updated_at?: string
+          version?: number
         }
         Update: {
           batch_no?: string
           created_at?: string
+          currency_code?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           expiry_date?: string | null
           form?: string
           generic_name?: string
+          gst_bp?: number | null
           gst_percent?: number
           id?: string
           is_active?: boolean
           manufacturer?: string
           mrp?: number
+          mrp_paise?: number | null
           name?: string
           reorder_level?: number
           stock_qty?: number
           strength?: string
           updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medicines_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_templates: {
+        Row: {
+          body: string
+          channel: string
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          subject: string
+          updated_at: string
+          variables: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          channel: string
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          subject?: string
+          updated_at?: string
+          variables?: string[]
+        }
+        Update: {
+          body?: string
+          channel?: string
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          subject?: string
+          updated_at?: string
+          variables?: string[]
         }
         Relationships: []
+      }
+      messaging_integrations: {
+        Row: {
+          id: number
+          updated_at: string
+          updated_by: string | null
+          virtual_caller_id: string
+          voice_enabled: boolean
+          voice_provider: string
+          whatsapp_business_phone: string
+          whatsapp_enabled: boolean
+          whatsapp_phone_number_id: string
+          whatsapp_provider: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+          virtual_caller_id?: string
+          voice_enabled?: boolean
+          voice_provider?: string
+          whatsapp_business_phone?: string
+          whatsapp_enabled?: boolean
+          whatsapp_phone_number_id?: string
+          whatsapp_provider?: string
+        }
+        Update: {
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+          virtual_caller_id?: string
+          voice_enabled?: boolean
+          voice_provider?: string
+          whatsapp_business_phone?: string
+          whatsapp_enabled?: boolean
+          whatsapp_phone_number_id?: string
+          whatsapp_provider?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messaging_integrations_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      moderation_actions: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          reason: string
+          target_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          reason: string
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          reason?: string
+          target_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moderation_actions_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "moderation_actions_target_user_id_fkey"
+            columns: ["target_user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notices: {
         Row: {
           body: string
           created_at: string
           created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
           id: string
           is_active: boolean
           priority: string
           target_role: string
           title: string
           updated_at: string
+          version: number
         }
         ComputedFields: never
         Insert: {
           body: string
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           is_active?: boolean
           priority?: string
           target_role?: string
           title: string
           updated_at?: string
+          version?: number
         }
         Update: {
           body?: string
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
           is_active?: boolean
           priority?: string
           target_role?: string
           title?: string
           updated_at?: string
+          version?: number
         }
         Relationships: [
           {
             foreignKeyName: "notices_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notices_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_preferences: {
+        Row: {
+          critical_lab_alerts: boolean
+          email_enabled: boolean
+          in_app_enabled: boolean
+          low_stock_alerts: boolean
+          ticket_updates: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          critical_lab_alerts?: boolean
+          email_enabled?: boolean
+          in_app_enabled?: boolean
+          low_stock_alerts?: boolean
+          ticket_updates?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          critical_lab_alerts?: boolean
+          email_enabled?: boolean
+          in_app_enabled?: boolean
+          low_stock_alerts?: boolean
+          ticket_updates?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          href: string
+          id: string
+          read_at: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          href?: string
+          id?: string
+          read_at?: string | null
+          title: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          href?: string
+          id?: string
+          read_at?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          default_currency: string
+          deleted_at: string | null
+          deleted_by: string | null
+          id: string
+          name: string
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          default_currency?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          name: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          default_currency?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          name?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizations_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outreach_campaigns: {
+        Row: {
+          audience_segment: string
+          campaign_type: string
+          channel: string
+          created_at: string
+          created_by: string | null
+          id: string
+          message_template: string
+          recipient_count: number
+          recipients: NonNullable<Json>
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience_segment?: string
+          campaign_type: string
+          channel: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message_template: string
+          recipient_count?: number
+          recipients?: NonNullable<Json>
+          status?: string
+          title: string
+        }
+        Update: {
+          audience_segment?: string
+          campaign_type?: string
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          message_template?: string
+          recipient_count?: number
+          recipients?: NonNullable<Json>
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outreach_campaigns_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
@@ -1420,6 +3213,128 @@ export type Database = {
             columns: ["recorded_by"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      patient_followups: {
+        Row: {
+          assigned_to: string | null
+          created_at: string
+          created_by: string | null
+          doctor_id: string | null
+          due_date: string
+          id: string
+          notes: string
+          patient_id: string
+          reason: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          doctor_id?: string | null
+          due_date: string
+          id?: string
+          notes?: string
+          patient_id: string
+          reason?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          doctor_id?: string | null
+          due_date?: string
+          id?: string
+          notes?: string
+          patient_id?: string
+          reason?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_followups_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_followups_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_followups_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "doctors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_followups_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      patient_merges: {
+        Row: {
+          created_at: string
+          id: string
+          merged_by: string | null
+          moved_counts: NonNullable<Json>
+          source_patient_id: string
+          target_patient_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          merged_by?: string | null
+          moved_counts?: NonNullable<Json>
+          source_patient_id: string
+          target_patient_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          merged_by?: string | null
+          moved_counts?: NonNullable<Json>
+          source_patient_id?: string
+          target_patient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_merges_merged_by_fkey"
+            columns: ["merged_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_merges_source_patient_id_fkey"
+            columns: ["source_patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_merges_target_patient_id_fkey"
+            columns: ["target_patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
             referencedColumns: ["id"]
           },
         ]
@@ -1504,12 +3419,15 @@ export type Database = {
           age: number
           created_at: string
           created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
           gender: string
           id: string
           name: string
           phone: string
           ref_no: string
           updated_at: string
+          version: number
         }
         ComputedFields: never
         Insert: {
@@ -1517,24 +3435,30 @@ export type Database = {
           age: number
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           gender: string
           id?: string
           name: string
           phone: string
           ref_no: string
           updated_at?: string
+          version?: number
         }
         Update: {
           address?: string | null
           age?: number
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           gender?: string
           id?: string
           name?: string
           phone?: string
           ref_no?: string
           updated_at?: string
+          version?: number
         }
         Relationships: [
           {
@@ -1544,7 +3468,39 @@ export type Database = {
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "patients_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      permissions: {
+        Row: {
+          created_at: string
+          id: string
+          key: string
+          label: string
+          module: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          key: string
+          label: string
+          module: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key?: string
+          label?: string
+          module?: string
+        }
+        Relationships: []
       }
       pharmacy_sale_items: {
         Row: {
@@ -1676,45 +3632,508 @@ export type Database = {
           },
         ]
       }
-      staff_profiles: {
+      push_tokens: {
         Row: {
           created_at: string
+          id: string
+          platform: string
+          token: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          platform?: string
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          platform?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      role_permissions: {
+        Row: {
+          permission_id: string
+          role_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          permission_id: string
+          role_id: string
+        }
+        Update: {
+          permission_id?: string
+          role_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_permission_id_fkey"
+            columns: ["permission_id"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "role_permissions_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roles: {
+        Row: {
+          code: string
+          created_at: string
+          deleted_at: string | null
+          description: string
+          id: string
+          is_system: boolean
+          name: string
+          organization_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          deleted_at?: string | null
+          description?: string
+          id?: string
+          is_system?: boolean
+          name: string
+          organization_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          deleted_at?: string | null
+          description?: string
+          id?: string
+          is_system?: boolean
+          name?: string
+          organization_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_filters: {
+        Row: {
+          created_at: string
+          filter_json: NonNullable<Json>
+          id: string
+          is_shared: boolean
+          name: string
+          screen_key: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          filter_json?: NonNullable<Json>
+          id?: string
+          is_shared?: boolean
+          name: string
+          screen_key: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          filter_json?: NonNullable<Json>
+          id?: string
+          is_shared?: boolean
+          name?: string
+          screen_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_filters_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      security_events: {
+        Row: {
+          created_at: string
+          details: NonNullable<Json>
+          event_type: string
+          id: string
+          ip_hash: string
+          severity: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type: string
+          id?: string
+          ip_hash?: string
+          severity?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type?: string
+          id?: string
+          ip_hash?: string
+          severity?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_attendance: {
+        Row: {
+          attendance_date: string
+          check_in_time: string | null
+          check_out_time: string | null
+          created_at: string
+          id: string
+          late_minutes: number
+          marked_by: string | null
+          overtime_hours: number
+          remarks: string
+          shift_template: string
+          staff_id: string
+          status: string
+          updated_at: string
+          worked_hours: number
+        }
+        ComputedFields: never
+        Insert: {
+          attendance_date: string
+          check_in_time?: string | null
+          check_out_time?: string | null
+          created_at?: string
+          id?: string
+          late_minutes?: number
+          marked_by?: string | null
+          overtime_hours?: number
+          remarks?: string
+          shift_template?: string
+          staff_id: string
+          status?: string
+          updated_at?: string
+          worked_hours?: number
+        }
+        Update: {
+          attendance_date?: string
+          check_in_time?: string | null
+          check_out_time?: string | null
+          created_at?: string
+          id?: string
+          late_minutes?: number
+          marked_by?: string | null
+          overtime_hours?: number
+          remarks?: string
+          shift_template?: string
+          staff_id?: string
+          status?: string
+          updated_at?: string
+          worked_hours?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_attendance_marked_by_fkey"
+            columns: ["marked_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_attendance_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "hospital_staff_roster"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_leaves: {
+        Row: {
+          admin_remarks: string
+          created_at: string
+          created_by: string | null
+          day_part: string
+          end_date: string
+          id: string
+          leave_type: string
+          reason: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          staff_id: string
+          start_date: string
+          status: string
+          total_days: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_remarks?: string
+          created_at?: string
+          created_by?: string | null
+          day_part?: string
+          end_date: string
+          id?: string
+          leave_type?: string
+          reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_id: string
+          start_date: string
+          status?: string
+          total_days: number
+          updated_at?: string
+        }
+        Update: {
+          admin_remarks?: string
+          created_at?: string
+          created_by?: string | null
+          day_part?: string
+          end_date?: string
+          id?: string
+          leave_type?: string
+          reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_id?: string
+          start_date?: string
+          status?: string
+          total_days?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_leaves_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_leaves_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_leaves_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "hospital_staff_roster"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_messages: {
+        Row: {
+          body: string
+          created_at: string
+          deleted_at: string | null
+          id: string
+          parent_id: string | null
+          priority: string
+          recipient_role: string | null
+          recipient_user_id: string | null
+          sender_id: string
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          parent_id?: string | null
+          priority?: string
+          recipient_role?: string | null
+          recipient_user_id?: string | null
+          sender_id: string
+          subject?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          parent_id?: string | null
+          priority?: string
+          recipient_role?: string | null
+          recipient_user_id?: string | null
+          sender_id?: string
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_messages_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "staff_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_messages_recipient_user_id_fkey"
+            columns: ["recipient_user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_profiles: {
+        Row: {
+          avatar_path: string | null
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
           email: string
           full_name: string
           id: string
           is_active: boolean
           phone: string | null
           role: string
+          status: string
+          suspended_until: string | null
           updated_at: string
+          version: number
         }
         ComputedFields: never
         Insert: {
+          avatar_path?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           email: string
           full_name: string
           id: string
           is_active?: boolean
           phone?: string | null
           role: string
+          status?: string
+          suspended_until?: string | null
           updated_at?: string
+          version?: number
         }
         Update: {
+          avatar_path?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           email?: string
           full_name?: string
           id?: string
           is_active?: boolean
           phone?: string | null
           role?: string
+          status?: string
+          suspended_until?: string | null
           updated_at?: string
+          version?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "staff_profiles_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      status_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          new_status: string
+          old_status: string | null
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          new_status: string
+          old_status?: string | null
+          reason?: string
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          new_status?: string
+          old_status?: string | null
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "status_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       suppliers: {
         Row: {
           address: string
           contact_person: string
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
           email: string
           gstin: string
           id: string
@@ -1722,12 +4141,15 @@ export type Database = {
           name: string
           phone: string
           updated_at: string
+          version: number
         }
         ComputedFields: never
         Insert: {
           address?: string
           contact_person?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           email?: string
           gstin?: string
           id?: string
@@ -1735,11 +4157,14 @@ export type Database = {
           name: string
           phone?: string
           updated_at?: string
+          version?: number
         }
         Update: {
           address?: string
           contact_person?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           email?: string
           gstin?: string
           id?: string
@@ -1747,14 +4172,308 @@ export type Database = {
           name?: string
           phone?: string
           updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "suppliers_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tags: {
+        Row: {
+          color_token: string
+          created_at: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          color_token?: string
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          color_token?: string
+          created_at?: string
+          id?: string
+          name?: string
         }
         Relationships: []
+      }
+      ticket_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          is_internal: boolean
+          sender_id: string | null
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          is_internal?: boolean
+          sender_id?: string | null
+          ticket_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          is_internal?: boolean
+          sender_id?: string | null
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tickets: {
+        Row: {
+          assigned_to: string | null
+          branch_id: string | null
+          category: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string
+          id: string
+          priority: string
+          sla_due_at: string | null
+          status: string
+          subject: string
+          ticket_number: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          branch_id?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string
+          id?: string
+          priority?: string
+          sla_due_at?: string | null
+          status?: string
+          subject: string
+          ticket_number: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          assigned_to?: string | null
+          branch_id?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string
+          id?: string
+          priority?: string
+          sla_due_at?: string | null
+          status?: string
+          subject?: string
+          ticket_number?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tickets_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_devices: {
+        Row: {
+          created_at: string
+          device_label: string
+          id: string
+          ip_hash: string
+          is_blocked: boolean
+          last_seen_at: string
+          revoked_at: string | null
+          user_agent: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_label?: string
+          id?: string
+          ip_hash?: string
+          is_blocked?: boolean
+          last_seen_at?: string
+          revoked_at?: string | null
+          user_agent?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_label?: string
+          id?: string
+          ip_hash?: string
+          is_blocked?: boolean
+          last_seen_at?: string
+          revoked_at?: string | null
+          user_agent?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          assigned_by: string | null
+          branch_id: string | null
+          created_at: string
+          id: string
+          role_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_by?: string | null
+          branch_id?: string | null
+          created_at?: string
+          id?: string
+          role_id: string
+          user_id: string
+        }
+        Update: {
+          assigned_by?: string | null
+          branch_id?: string | null
+          created_at?: string
+          id?: string
+          role_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_settings: {
+        Row: {
+          default_bill_format: string
+          language: string
+          sidebar_collapsed: boolean
+          theme: string
+          tour_completed: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          default_bill_format?: string
+          language?: string
+          sidebar_collapsed?: boolean
+          theme?: string
+          tour_completed?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          default_bill_format?: string
+          language?: string
+          sidebar_collapsed?: boolean
+          theme?: string
+          tour_completed?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       visits: {
         Row: {
           chief_complaint: string | null
           created_at: string
           created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
           doctor_id: string
           id: string
           op_bill_id: string | null
@@ -1762,6 +4481,7 @@ export type Database = {
           status: string
           token_no: number | null
           updated_at: string
+          version: number
           visit_date: string
           visit_number: string
         }
@@ -1770,6 +4490,8 @@ export type Database = {
           chief_complaint?: string | null
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           doctor_id: string
           id?: string
           op_bill_id?: string | null
@@ -1777,6 +4499,7 @@ export type Database = {
           status?: string
           token_no?: number | null
           updated_at?: string
+          version?: number
           visit_date?: string
           visit_number: string
         }
@@ -1784,6 +4507,8 @@ export type Database = {
           chief_complaint?: string | null
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           doctor_id?: string
           id?: string
           op_bill_id?: string | null
@@ -1791,6 +4516,7 @@ export type Database = {
           status?: string
           token_no?: number | null
           updated_at?: string
+          version?: number
           visit_date?: string
           visit_number?: string
         }
@@ -1798,6 +4524,13 @@ export type Database = {
           {
             foreignKeyName: "visits_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visits_deleted_by_fkey"
+            columns: ["deleted_by"]
             isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
@@ -1829,35 +4562,52 @@ export type Database = {
         Row: {
           created_at: string
           daily_rate: number
+          deleted_at: string | null
+          deleted_by: string | null
           floor: string
           id: string
           is_active: boolean
           name: string
           updated_at: string
+          version: number
           ward_type: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           daily_rate?: number
+          deleted_at?: string | null
+          deleted_by?: string | null
           floor?: string
           id?: string
           is_active?: boolean
           name: string
           updated_at?: string
+          version?: number
           ward_type?: string
         }
         Update: {
           created_at?: string
           daily_rate?: number
+          deleted_at?: string | null
+          deleted_by?: string | null
           floor?: string
           id?: string
           is_active?: boolean
           name?: string
           updated_at?: string
+          version?: number
           ward_type?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "wards_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -1871,6 +4621,14 @@ export type Database = {
           p_qty_change: number
           p_reason: string
         }
+        Returns: Json
+      }
+      admin_bulk_mark_attendance: {
+        Args: { p_date: string; p_entries: Json }
+        Returns: Json
+      }
+      admin_review_staff_leave: {
+        Args: { p_decision: string; p_leave_id: string; p_remarks?: string }
         Returns: Json
       }
       admit_patient_to_bed: {
@@ -1935,6 +4693,10 @@ export type Database = {
       get_next_ref_preview: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      get_public_hospital_showcase: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       mark_bill_paid: {
         Args: { p_bill_id: string; p_payment_method?: string }
@@ -2001,13 +4763,18 @@ export type Database = {
           aliases: string[]
           category: string
           created_at: string
+          currency_code: string
+          deleted_at: string | null
+          deleted_by: string | null
           full_name: string
           id: string
           is_active: boolean
           price: number
+          price_paise: number | null
           sample_type: string
           short_code: string
           updated_at: string
+          version: number
         }[]
         SetofOptions: {
           from: "*"
@@ -2021,19 +4788,25 @@ export type Database = {
         Returns: {
           batch_no: string
           created_at: string
+          currency_code: string
+          deleted_at: string | null
+          deleted_by: string | null
           expiry_date: string | null
           form: string
           generic_name: string
+          gst_bp: number | null
           gst_percent: number
           id: string
           is_active: boolean
           manufacturer: string
           mrp: number
+          mrp_paise: number | null
           name: string
           reorder_level: number
           stock_qty: number
           strength: string
           updated_at: string
+          version: number
         }[]
         SetofOptions: {
           from: "*"
@@ -2043,6 +4816,27 @@ export type Database = {
         }
       }
       send_lab_order: { Args: { p_lab_order_id: string }; Returns: Json }
+      submit_public_appointment: {
+        Args: {
+          p_doctor_id: string
+          p_patient_name: string
+          p_phone: string
+          p_reason?: string
+          p_scheduled_date: string
+          p_scheduled_time: string
+        }
+        Returns: Json
+      }
+      submit_public_inquiry: {
+        Args: {
+          p_contact: string
+          p_first_name: string
+          p_last_name: string
+          p_message: string
+          p_service: string
+        }
+        Returns: Json
+      }
       void_bill: {
         Args: { p_bill_id: string; p_reason: string }
         Returns: Json

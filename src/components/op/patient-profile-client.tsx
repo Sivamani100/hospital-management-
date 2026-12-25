@@ -363,7 +363,7 @@ export function PatientProfileClient({
       });
       if (error) { toast.error(error.message); return; }
       const res = data as unknown as { bill: { bill_number: string }; visit: { token_no: number } };
-      toast.success(`New visit created — Token #T-${res.visit.token_no} · Bill ${res.bill.bill_number}`);
+      toast.success(`New visit created — MR No #MR-${res.visit.token_no} · Bill ${res.bill.bill_number}`);
       setVisitDialogOpen(false);
       setVisitComplaint("");
       router.refresh();
@@ -535,7 +535,7 @@ export function PatientProfileClient({
             <div className="mt-0.5 flex items-center gap-1.5">
               <RefNoPill refNo={patient.ref_no} />
               {latestVisit?.token_no != null && (
-                <Badge variant="orange" className="font-mono text-[10px]">T-{latestVisit.token_no}</Badge>
+                <Badge variant="orange" className="font-mono text-[10px]">MR-{latestVisit.token_no}</Badge>
               )}
             </div>
           </div>
@@ -1014,7 +1014,7 @@ export function PatientProfileClient({
                     <li key={b.id} className="p-4 space-y-2 text-xs">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-mono font-semibold">{b.bill_number}</p>
+                          <Link href={`/print/bill/${b.id}`} className="font-mono font-semibold text-brand-teal hover:underline">{b.bill_number}</Link>
                           <p className="text-[11px] text-muted-foreground tabular-nums">{formatDateTime(b.created_at)}</p>
                         </div>
                         <span className="text-sm font-semibold tabular-nums">{formatINR(b.grand_total)}</span>
@@ -1044,7 +1044,7 @@ export function PatientProfileClient({
                 <TableBody>
                   {bills.map((b) => (
                     <TableRow key={b.id}>
-                      <TableCell><p className="font-mono text-xs font-semibold">{b.bill_number}</p><p className="text-[11px] text-muted-foreground truncate max-w-[200px]">{b.notes ?? "—"}</p></TableCell>
+                      <TableCell><Link href={`/print/bill/${b.id}`} className="font-mono text-xs font-semibold text-brand-teal hover:underline">{b.bill_number}</Link><p className="text-[11px] text-muted-foreground truncate max-w-[200px]">{b.notes ?? "—"}</p></TableCell>
                       <TableCell><BillTypeBadge type={b.bill_type} /></TableCell>
                       <TableCell className="text-xs text-muted-foreground tabular-nums">{formatDateTime(b.created_at)}</TableCell>
                       <TableCell><PaymentStatusBadge status={b.payment_status} /></TableCell>
@@ -1135,7 +1135,7 @@ export function PatientProfileClient({
         <DialogContent onClose={() => setVisitDialogOpen(false)}>
           <DialogHeader>
             <DialogTitle>New Consultation Visit</DialogTitle>
-            <DialogDescription>Keep permanent Ref No #{patient.ref_no} and generate a new token &amp; OP Fee Bill.</DialogDescription>
+            <DialogDescription>Keep permanent Ref No #{patient.ref_no} and generate a new MR number &amp; OP Fee Bill.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateRepeatVisit} className="space-y-4">
             <div className="space-y-1.5">

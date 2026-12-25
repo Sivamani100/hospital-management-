@@ -64,7 +64,7 @@ export default async function OpSchedulesPage() {
     >
       <div className="space-y-4">
         <p className="text-xs text-muted-foreground">
-          Live roster synced from Administrator schedules ({DAYS_OF_WEEK[todayDow]} highlighted). Click any action below to register a walk-in, book a slot, or open that doctor&apos;s token queue.
+          Live roster synced from Administrator schedules ({DAYS_OF_WEEK[todayDow]} highlighted). Click any action below to register a walk-in, book a slot, or open that doctor&apos;s MR queue.
         </p>
 
         <div className="grid gap-4 md:grid-cols-2">
@@ -103,7 +103,7 @@ export default async function OpSchedulesPage() {
                     <div className="flex items-center justify-between">
                       <span className="font-medium text-foreground">Today&apos;s OP Capacity ({DAYS_OF_WEEK[todayDow]})</span>
                       <span className="font-mono font-semibold tabular-nums text-brand-teal">
-                        {bookedToday} / {todayCap} tokens
+                        {bookedToday} / {todayCap} MR slots
                       </span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-border overflow-hidden">
@@ -140,7 +140,7 @@ export default async function OpSchedulesPage() {
                             <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums">
                               <Clock className="h-3 w-3" /> {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
                             </p>
-                            <p className="text-[10px] text-brand-teal mt-0.5 tabular-nums">Max {s.max_patients} tokens</p>
+                            <p className="text-[10px] text-brand-teal mt-0.5 tabular-nums">Max {s.max_patients} MR slots</p>
                           </div>
                         );
                       })}

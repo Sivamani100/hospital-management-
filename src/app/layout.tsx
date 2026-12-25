@@ -3,6 +3,7 @@ import "@fontsource-variable/google-sans-flex";
 import "@fontsource-variable/google-sans";
 import { Toaster } from "sonner";
 import { ThemeLangProvider } from "@/components/theme-provider";
+import { BillDrawerProvider } from "@/components/shared/bill-drawer";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -38,7 +39,7 @@ export default function RootLayout({
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <body className="min-h-full bg-background text-foreground font-sans">
         <ThemeLangProvider>
-          {children}
+          <BillDrawerProvider>{children}</BillDrawerProvider>
           <Toaster
             position="top-center"
             richColors={false}

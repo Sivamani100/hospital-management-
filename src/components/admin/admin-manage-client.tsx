@@ -430,7 +430,7 @@ export function AdminManageClient({
       <TabsContent value="doctors">
         <Card className="overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b border-border">
-            <CardTitle>Doctors, Fees &amp; Daily Token Caps</CardTitle>
+            <CardTitle>Doctors, Fees &amp; Daily MR Caps</CardTitle>
             <Button size="sm" onClick={() => setDocModal({ name: "", consultation_fee: 500, max_daily_tokens: 60, is_active: true, sort_order: doctors.length + 1 })}>
               <Plus className="h-3.5 w-3.5" /> Add Doctor
             </Button>
@@ -442,7 +442,7 @@ export function AdminManageClient({
                 <TableHead className="hidden md:table-cell">Department</TableHead>
                 <TableHead>Reg No</TableHead>
                 <TableHead className="text-right">Fee</TableHead>
-                <TableHead className="text-right hidden sm:table-cell">Max Tokens</TableHead>
+                <TableHead className="text-right hidden sm:table-cell">Max MR Slots</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Edit</TableHead>
               </TableRow>

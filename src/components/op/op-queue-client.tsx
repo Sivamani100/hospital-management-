@@ -114,7 +114,7 @@ export function OpQueueClient({
       {filtered.length === 0 ? (
         <EmptyState
           icon={ListOrdered}
-          title="No tokens issued today"
+          title="No MR numbers issued today"
           description="Register a new patient or check in an appointment to start today's queue."
           action={<Button asChild size="sm"><Link href="/op/new">New Patient</Link></Button>}
         />
@@ -125,8 +125,8 @@ export function OpQueueClient({
               <CardContent className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="flex h-10 w-12 shrink-0 items-center justify-center rounded-md bg-brand-orange-soft border border-brand-orange/30 font-mono text-sm font-bold text-[#b53a07] tabular-nums">
-                      {v.token_no ? `T-${v.token_no}` : "—"}
+                    <span className="flex h-10 min-w-[3.25rem] px-1.5 shrink-0 items-center justify-center rounded-md bg-brand-orange-soft border border-brand-orange/30 font-mono text-xs font-bold text-[#b53a07] tabular-nums">
+                      {v.token_no ? `MR-${v.token_no}` : "—"}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">{v.patients?.name ?? "—"}</p>

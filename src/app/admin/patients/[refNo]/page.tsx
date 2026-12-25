@@ -191,7 +191,7 @@ export default async function AdminPatientChartPage({
                     <TableRow><TableCell colSpan={6} className="py-8 text-center text-xs text-muted-foreground">No bills recorded.</TableCell></TableRow>
                   ) : bills.map((b) => (
                     <TableRow key={b.id}>
-                      <TableCell className="font-mono text-xs font-semibold">{b.bill_number}</TableCell>
+                      <TableCell><Link href={`/print/bill/${b.id}`} className="font-mono text-xs font-semibold text-brand-teal hover:underline">{b.bill_number}</Link></TableCell>
                       <TableCell><BillTypeBadge type={b.bill_type} /></TableCell>
                       <TableCell className="text-xs text-muted-foreground tabular-nums">{formatDateTime(b.created_at)}</TableCell>
                       <TableCell>
@@ -220,7 +220,7 @@ export default async function AdminPatientChartPage({
                   <TableRow>
                     <TableHead>Visit No</TableHead>
                     <TableHead>Doctor</TableHead>
-                    <TableHead>Token</TableHead>
+                    <TableHead>MR No</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">OP Sheet</TableHead>
@@ -233,7 +233,7 @@ export default async function AdminPatientChartPage({
                     <TableRow key={v.id}>
                       <TableCell className="font-mono text-xs font-semibold">{v.visit_number}</TableCell>
                       <TableCell className="text-xs">{v.doctors?.name ?? "—"}</TableCell>
-                      <TableCell className="text-xs tabular-nums">{v.token_no ?? "—"}</TableCell>
+                      <TableCell className="text-xs tabular-nums">{v.token_no != null ? `MR-${v.token_no}` : "—"}</TableCell>
                       <TableCell className="text-xs text-muted-foreground tabular-nums">{formatDateTime(v.created_at)}</TableCell>
                       <TableCell><Badge variant="outline">{v.status}</Badge></TableCell>
                       <TableCell className="text-right">

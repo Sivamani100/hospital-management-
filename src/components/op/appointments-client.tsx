@@ -130,7 +130,7 @@ export function AppointmentsClient({
         return;
       }
       const res = data as unknown as { patient: { ref_no: string }; visit: { token_no: number } };
-      toast.success(`Checked in #${res.patient.ref_no} — Token #T-${res.visit.token_no}`);
+      toast.success(`Checked in #${res.patient.ref_no} — MR No #MR-${res.visit.token_no}`);
       setCheckInTarget(null);
       router.refresh();
     } finally {
@@ -336,7 +336,7 @@ export function AppointmentsClient({
           </DialogHeader>
           <div className="space-y-4 text-xs">
             <p className="text-muted-foreground">
-              Generates today&apos;s OP token and Fee Bill ({checkInTarget?.doctors ? formatINR(checkInTarget.doctors.consultation_fee) : "—"}) for {checkInTarget?.doctors?.name}.
+              Generates today&apos;s OP MR number and Fee Bill ({checkInTarget?.doctors ? formatINR(checkInTarget.doctors.consultation_fee) : "—"}) for {checkInTarget?.doctors?.name}.
             </p>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">

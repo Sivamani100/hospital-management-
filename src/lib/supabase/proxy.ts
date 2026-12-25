@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const SKIP_AUTH_PREFIXES = [
   "/api/health",
   "/api/cron/",
+  "/api/public/",
   "/manifest.webmanifest",
   "/robots.txt",
   "/sitemap.xml",

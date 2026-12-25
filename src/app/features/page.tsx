@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 
 export default function FeaturesPage() {
   const sections = [
-    { title: "Outpatient (OP) Desk", items: ["Sequential 6-digit Ref No (000101+)", "Daily doctor Token generation", "Automatic locked consultation fees", "Shortcut lab test search (CUE, CBC, RBS)", "Individual single-report printing", "Vitals, BMI, allergies & appointment booking"] },
+    { title: "Outpatient (OP) Desk", items: ["Sequential 6-digit Ref No (000101+)", "Daily doctor MR Number generation", "Automatic locked consultation fees", "Shortcut lab test search (CUE, CBC, RBS)", "Individual single-report printing", "Vitals, BMI, allergies & appointment booking"] },
     { title: "Laboratory Portal", items: ["Live Realtime queue from OP", "Sample collection timestamping", "Multi-photo, camera & PDF report uploads", "Critical value flagging back to OP", "Private encrypted Supabase Storage", "Test catalog & diagnostic panels"] },
     { title: "Pharmacy Portal", items: ["Patient Ref No lookup + Allergy alert banner", "Alphabetical prefix search (do → Dolo 650)", "GST-inclusive MRP calculation", "Expired batch dispensing block", "GRN stock receive & supplier tracking", "Full immutable stock movement ledger"] },
     { title: "Admin & Governance", items: ["Revenue vs Expenses P&L analytics", "Split payments, refunds & audit-safe voids", "Visual IP ward & bed matrix", "Discharge summaries (A4 printable)", "Staff shift cash reconciliation", "Role-based access & immutable audit logs"] },

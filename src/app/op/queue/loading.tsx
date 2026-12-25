@@ -2,7 +2,7 @@ import { ShellSkeleton, ListTableSkeleton } from "@/components/shared/page-skele
 
 export default function Loading() {
   return (
-    <ShellSkeleton variant="op" title="Token Queue">
+    <ShellSkeleton variant="op" title="MR Number Queue">
       <ListTableSkeleton kpis={4} rows={6} cols={5} />
     </ShellSkeleton>
   );

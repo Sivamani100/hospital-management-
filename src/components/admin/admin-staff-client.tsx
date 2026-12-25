@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  CalendarCheck2,
   Loader2,
   Megaphone,
   Plus,
@@ -165,11 +167,19 @@ export function AdminStaffClient({
       {/* STAFF */}
       <TabsContent value="staff">
         <Card className="overflow-hidden">
-          <CardHeader className="pb-3 border-b border-border">
-            <CardTitle>Staff Access Control</CardTitle>
-            <p className="text-xs text-muted-foreground">
-              Manage active status and role permissions. To create new login credentials, invite them via Supabase Auth Dashboard. Note: changing a role updates <code>staff_profiles.role</code>; also sync <code>raw_app_meta_data.role</code> in Supabase Auth and have the user sign out and back in to refresh their JWT claim.
-            </p>
+          <CardHeader className="pb-3 border-b border-border flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>Staff Access Control</CardTitle>
+              <p className="text-xs text-muted-foreground mt-1">
+                Manage portal login roles and active status. For full workforce attendance, leaves, salary &amp; onboarding, use Staff &amp; Attendance.
+              </p>
+            </div>
+            <Button asChild size="sm" className="shrink-0">
+              <Link href="/admin/attendance">
+                <CalendarCheck2 className="h-3.5 w-3.5" />
+                Attendance &amp; Full Roster
+              </Link>
+            </Button>
           </CardHeader>
           <Table>
             <TableHeader>

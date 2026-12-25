@@ -210,12 +210,12 @@ export function PrintOpSheetClient({
               </div>
               <div className="text-right">
                 <p className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">
-                  Date{visit.token_no != null ? " · Token" : ""}
+                  Date{visit.token_no != null ? " · MR No" : ""}
                 </p>
                 <p className="mt-0.5 font-medium text-brand-ink tabular-nums">
                   {formatDate(visit.visit_date)}
                   {visit.token_no != null ? (
-                    <span className="ml-1 font-bold text-brand-orange">T-{visit.token_no}</span>
+                    <span className="ml-1 font-bold text-brand-orange">MR-{visit.token_no}</span>
                   ) : null}
                 </p>
               </div>

@@ -847,7 +847,7 @@ export function PharmacyClient({
             {recentBills.map((b) => (
               <li key={b.id} className="p-4 flex items-center justify-between gap-3 text-xs">
                 <div className="min-w-0 space-y-1">
-                  <p className="font-mono font-semibold">{b.bill_number}</p>
+                  <Link href={`/print/bill/${b.id}`} className="font-mono font-semibold text-brand-teal hover:underline">{b.bill_number}</Link>
                   {b.patients && (
                     <p className="text-sm font-medium truncate">#{b.patients.ref_no} · {b.patients.name}</p>
                   )}
@@ -877,8 +877,10 @@ export function PharmacyClient({
             <TableBody>
               {recentBills.map((b) => (
                 <TableRow key={b.id}>
-                  <TableCell className="font-mono text-xs font-semibold text-foreground">
-                    {b.bill_number}
+                  <TableCell>
+                    <Link href={`/print/bill/${b.id}`} className="font-mono text-xs font-semibold text-brand-teal hover:underline">
+                      {b.bill_number}
+                    </Link>
                   </TableCell>
                   <TableCell>
                     {b.patients && (

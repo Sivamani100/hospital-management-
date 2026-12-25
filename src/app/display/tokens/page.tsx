@@ -38,7 +38,7 @@ async function loadTokenBoard() {
     const active = waiting[0] ?? dVisits[dVisits.length - 1] ?? null;
     const nextTokens = waiting
       .slice(1, 4)
-      .map((w) => (w.token_no != null ? `T-${w.token_no}` : null))
+      .map((w) => (w.token_no != null ? `MR-${w.token_no}` : null))
       .filter((x): x is string => Boolean(x));
 
     return {

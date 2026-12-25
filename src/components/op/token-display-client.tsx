@@ -150,7 +150,7 @@ export function TokenDisplayClient({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg sm:text-2xl font-semibold tracking-tight truncate">
-                Outpatient Token Board
+                Outpatient MR Number Board
               </h1>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
                 <span className={`h-1.5 w-1.5 rounded-full ${liveState === "live" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
@@ -189,8 +189,8 @@ export function TokenDisplayClient({
                 if (next) playChime();
               }}
               className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-white/20 bg-white/5 text-white/85 hover:bg-white/15 cursor-pointer"
-              title={soundOn ? "Mute chime" : "Enable token chime"}
-              aria-label={soundOn ? "Mute chime" : "Enable token chime"}
+              title={soundOn ? "Mute chime" : "Enable MR chime"}
+              aria-label={soundOn ? "Mute chime" : "Enable MR chime"}
             >
               {soundOn ? <Volume2 className="h-4 w-4 text-[#ff9366]" /> : <VolumeX className="h-4 w-4" />}
             </button>
@@ -240,10 +240,10 @@ export function TokenDisplayClient({
 
             <div className="my-7 text-center">
               <p className="text-[11px] uppercase tracking-[0.2em] text-white/55">
-                {doc.status === "calling" ? "Now Serving" : "Last Token"}
+                {doc.status === "calling" ? "Now Serving" : "Last MR No"}
               </p>
               <p className="mt-2 font-mono text-5xl sm:text-6xl font-bold text-[#ff8754] tabular-nums leading-none">
-                {doc.currentToken != null ? `T-${doc.currentToken}` : "—"}
+                {doc.currentToken != null ? `MR-${doc.currentToken}` : "—"}
               </p>
               <p className="mt-3 text-sm text-white/85 truncate min-h-[20px]">
                 {doc.recentPatient ?? "Waiting for next patient"}

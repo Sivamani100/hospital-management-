@@ -10,12 +10,16 @@ import {
   CheckCircle2,
   Copy,
   FileText,
+  Keyboard,
   Loader2,
   Printer,
   RotateCcw,
+  ScanLine,
   Stethoscope,
   UserPlus,
 } from "lucide-react";
+import { IdCardScanner } from "@/components/op/id-card-scanner";
+import type { ParsedIdData } from "@/lib/id-card-parser";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -73,6 +77,8 @@ export function NewPatientForm({
   const { lang } = usePrefs();
   const nameInputRef = React.useRef<HTMLInputElement>(null);
 
+  const [entryMode, setEntryMode] = React.useState<"manual" | "scan">("manual");
+  const [scannedIdBadge, setScannedIdBadge] = React.useState<string | null>(null);
   const [name, setName] = React.useState("");
   const [gender, setGender] = React.useState<"M" | "F" | "O">("M");
   const [age, setAge] = React.useState("");
@@ -177,6 +183,7 @@ export function NewPatientForm({
 
   const resetForm = () => {
     setResult(null);
+    setScannedIdBadge(null);
     setName("");
     setAge("");
     setPhone("");
@@ -296,7 +303,7 @@ export function NewPatientForm({
                 </p>
                 {result.visit.token_no != null && (
                   <p className="text-xs font-semibold text-brand-orange tabular-nums">
-                    Token #T-{result.visit.token_no}
+                    MR No #MR-{result.visit.token_no}
                   </p>
                 )}
               </div>
@@ -403,6 +410,61 @@ export function NewPatientForm({
           </CardHeader>
 
           <CardContent className="p-4 sm:p-5 space-y-4">
+            {/* Scan Govt ID vs Manual Entry Mode Toggle */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/35 p-1.5">
+              <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setEntryMode("manual")}
+                  className={cn(
+                    "inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors cursor-pointer",
+                    entryMode === "manual"
+                      ? "bg-card text-foreground shadow-xs border border-border"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Keyboard className="h-3.5 w-3.5" />
+                  Manual Entry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEntryMode("scan")}
+                  className={cn(
+                    "inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors cursor-pointer",
+                    entryMode === "scan"
+                      ? "bg-brand-teal text-white shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <ScanLine className="h-3.5 w-3.5" />
+                  Scan Govt ID (Aadhaar / Voter / PAN)
+                </button>
+              </div>
+              {scannedIdBadge && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand-teal-soft px-2.5 py-1 text-[11px] font-semibold text-brand-teal">
+                  <CheckCircle2 className="h-3 w-3" />
+                  {scannedIdBadge}
+                </span>
+              )}
+            </div>
+
+            {entryMode === "scan" && (
+              <IdCardScanner
+                onExtracted={(data: ParsedIdData) => {
+                  if (data.name) setName(data.name);
+                  if (data.age) setAge(data.age);
+                  if (data.gender) setGender(data.gender);
+                  if (data.phone) setPhone(data.phone);
+                  if (data.address) setAddress(data.address);
+                  setErrors({});
+                  setScannedIdBadge(
+                    `${data.idLabel}${data.idNumberMasked ? ` (${data.idNumberMasked})` : ""}`
+                  );
+                }}
+                onReset={() => setScannedIdBadge(null)}
+              />
+            )}
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="p-name">Full Name *</Label>

@@ -34,6 +34,7 @@ import {
   Trash2,
   Truck,
   Tv,
+  UserCheck,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -73,7 +74,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { label: "OP Desk", shortLabel: "Desk", href: "/op", icon: ClipboardList, roles: ["op_staff"], section: "OP", exact: true },
   { label: "New Patient", shortLabel: "New", href: "/op/new", icon: UserPlus, roles: ["op_staff"], section: "OP", exact: true },
   { label: "Old Patients", shortLabel: "Patients", href: "/op/patients", icon: Users, roles: ["op_staff"], section: "OP", badgeTone: "teal" },
-  { label: "Token Queue", shortLabel: "Queue", href: "/op/queue", icon: ListOrdered, roles: ["op_staff"], section: "OP", badgeTone: "orange" },
+  { label: "MR Queue", shortLabel: "MR Queue", href: "/op/queue", icon: ListOrdered, roles: ["op_staff"], section: "OP", badgeTone: "orange" },
   { label: "Follow-Ups", shortLabel: "Follow-Up", href: "/op/followups", icon: PhoneCall, roles: ["op_staff"], section: "OP", badgeTone: "orange" },
   { label: "Appointments", shortLabel: "Appts", href: "/op/appointments", icon: CalendarClock, roles: ["op_staff"], section: "OP", badgeTone: "teal" },
   { label: "Doctor Schedules", shortLabel: "Timings", href: "/op/schedules", icon: Clock, roles: ["op_staff"], section: "OP", badgeTone: "teal" },
@@ -117,6 +118,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { label: "WhatsApp & Calls", shortLabel: "Outreach", href: "/admin/outreach", icon: MessageCircleHeart, roles: ["admin"], section: "ADMIN_OPS", badgeTone: "orange" },
   { label: "Import & Export", shortLabel: "CSV", href: "/admin/imports", icon: FileSpreadsheet, roles: ["admin"], section: "ADMIN_OPS" },
 
+  { label: "Staff & Attendance", shortLabel: "Attendance", href: "/admin/attendance", icon: UserCheck, roles: ["admin"], section: "ADMIN_GOV", badgeTone: "teal" },
   { label: "Staff & Access", shortLabel: "Staff", href: "/admin/staff", icon: Users, roles: ["admin"], section: "ADMIN_GOV", badgeTone: "teal" },
   { label: "Permissions", shortLabel: "Roles", href: "/admin/roles", icon: ShieldCheck, roles: ["admin"], section: "ADMIN_GOV" },
   { label: "Announcements", shortLabel: "Notices", href: "/admin/announcements", icon: Megaphone, roles: ["admin"], section: "ADMIN_GOV", badgeTone: "teal" },

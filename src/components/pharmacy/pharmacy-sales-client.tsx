@@ -107,7 +107,7 @@ export function PharmacySalesClient({ bills }: { bills: PharmacySaleBillRow[] })
             <li key={b.id} className="p-4 space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-mono text-xs font-semibold">{b.bill_number}</p>
+                  <Link href={`/print/bill/${b.id}`} className="font-mono text-xs font-semibold text-brand-teal hover:underline">{b.bill_number}</Link>
                   {b.patients && <p className="text-sm font-medium mt-0.5">#{b.patients.ref_no} · {b.patients.name}</p>}
                 </div>
                 <p className="text-sm font-semibold tabular-nums">{formatINRStrict(b.grand_total)}</p>
@@ -135,7 +135,7 @@ export function PharmacySalesClient({ bills }: { bills: PharmacySaleBillRow[] })
             <TableBody>
               {filtered.map((b) => (
                 <TableRow key={b.id}>
-                  <TableCell className="font-mono text-xs font-semibold">{b.bill_number}</TableCell>
+                  <TableCell><Link href={`/print/bill/${b.id}`} className="font-mono text-xs font-semibold text-brand-teal hover:underline">{b.bill_number}</Link></TableCell>
                   <TableCell>{b.patients && <div className="flex items-center gap-2"><RefNoPill refNo={b.patients.ref_no} /><span className="text-xs font-medium">{b.patients.name}</span></div>}</TableCell>
                   <TableCell className="text-xs text-muted-foreground tabular-nums">{formatDateTime(b.created_at)}</TableCell>
                   <TableCell><PaymentStatusBadge status={b.payment_status} /></TableCell>

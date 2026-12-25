@@ -125,7 +125,7 @@ async function computeRoleNavCounts(
       counts["/pharmacy/suppliers"] = supRes.count ?? 0;
       counts["/notifications"] = noticeCount + expAlerts;
     } else if (role === "admin") {
-      const [pendRes, billsRes, patRes, ipRes, schedRes, shiftRes, staffRes, voidRes] =
+      const [pendRes, billsRes, patRes, ipRes, schedRes, shiftRes, staffRes, rosterRes, voidRes] =
         await Promise.all([
           supabase
             .from("bills")
@@ -150,6 +150,11 @@ async function computeRoleNavCounts(
             .select("id", { count: "exact", head: true })
             .eq("is_active", true),
           supabase
+            .from("hospital_staff_roster")
+            .select("id", { count: "exact", head: true })
+            .eq("is_active", true)
+            .is("deleted_at", null),
+          supabase
             .from("bills")
             .select("id", { count: "exact", head: true })
             .eq("payment_status", "void"),
@@ -160,6 +165,7 @@ async function computeRoleNavCounts(
       counts["/admin/ip"] = ipRes.count ?? 0;
       counts["/admin/schedules"] = schedRes.count ?? 0;
       counts["/admin/shifts"] = shiftRes.count ?? 0;
+      counts["/admin/attendance"] = rosterRes.count ?? 0;
       counts["/admin/staff"] = staffRes.count ?? 0;
       counts["/admin/announcements"] = noticeCount;
       counts["/admin/recycle-bin"] = voidRes.count ?? 0;
