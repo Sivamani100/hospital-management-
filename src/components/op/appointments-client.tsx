@@ -161,13 +161,13 @@ export function AppointmentsClient({
     <div className="space-y-4">
       {/* ===================== MOBILE NATIVE APPOINTMENTS (< 1024px) ===================== */}
       <div className="lg:hidden space-y-4 pb-6">
-        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-3.5 pb-0 rounded-b-[26px] shadow-sm">
-          <div className="flex items-center justify-between gap-2 pb-3">
+        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-2 pb-0 rounded-b-[30px] shadow-sm">
+          <div className="flex items-center justify-between gap-2 pb-3.5">
             <div>
-              <p className="text-[11px] font-medium text-white/75 uppercase tracking-wider">
+              <p className="text-[12px] font-medium text-white/75 uppercase tracking-wider">
                 OP Scheduling
               </p>
-              <h2 className="text-lg font-bold tracking-tight">
+              <h2 className="text-[20px] font-bold tracking-tight leading-tight">
                 Appointments ({visible.length})
               </h2>
             </div>

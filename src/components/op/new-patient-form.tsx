@@ -475,13 +475,13 @@ export function NewPatientForm({
       {/* ===================== MOBILE NATIVE 3-STEP FLOW (< 1024px) ===================== */}
       <div className="lg:hidden space-y-5 pb-8">
         {/* Curved Brand Teal Header with Circular Stepper */}
-        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-3.5 pb-5 rounded-b-[28px] shadow-sm">
+        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-2 pb-6 rounded-b-[30px] shadow-sm">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <p className="text-[11px] font-medium text-white/75 uppercase tracking-wider">
+              <p className="text-[12px] font-medium text-white/75 uppercase tracking-wider">
                 OP Registration
               </p>
-              <h2 className="text-lg font-bold tracking-tight">
+              <h2 className="text-[20px] font-bold tracking-tight leading-tight">
                 {mobileStep === 1
                   ? "Patient Details"
                   : mobileStep === 2
@@ -597,8 +597,8 @@ export function NewPatientForm({
                       {entryMode === "manual" && <Check className="h-3 w-3" strokeWidth={2.5} />}
                     </span>
                   </div>
-                  <p className="text-sm font-bold text-foreground">Manual Entry</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">Quick name &amp; mobile</p>
+                  <p className="text-[15px] font-bold text-foreground">Manual Entry</p>
+                  <p className="text-[12px] text-muted-foreground mt-0.5">Quick name &amp; mobile</p>
                 </button>
 
                 <button
@@ -626,8 +626,8 @@ export function NewPatientForm({
                       {entryMode === "scan" && <Check className="h-3 w-3" strokeWidth={2.5} />}
                     </span>
                   </div>
-                  <p className="text-sm font-bold text-foreground">Scan Govt ID</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">Aadhaar, Voter, PAN</p>
+                  <p className="text-[15px] font-bold text-foreground">Scan Govt ID</p>
+                  <p className="text-[12px] text-muted-foreground mt-0.5">Aadhaar, Voter, PAN</p>
                 </button>
               </div>
             </div>
@@ -659,7 +659,7 @@ export function NewPatientForm({
             )}
 
             {/* Form Inputs Card */}
-            <div className="rounded-2xl border border-border bg-card p-4 space-y-3.5">
+            <div className="rounded-[22px] border border-border bg-card p-4 space-y-4 shadow-2xs">
               <div className="space-y-1.5">
                 <Label htmlFor="m-p-name" className="text-xs font-semibold">
                   Full Name <span className="text-brand-orange">*</span>

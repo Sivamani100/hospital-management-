@@ -64,12 +64,12 @@ export default async function OpSchedulesPage() {
     >
       {/* ===================== MOBILE NATIVE DOCTOR SCHEDULES (< 1024px) ===================== */}
       <div className="lg:hidden space-y-4 pb-6">
-        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-3.5 pb-5 rounded-b-[26px] shadow-sm flex items-center justify-between gap-2">
+        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-2 pb-5 rounded-b-[30px] shadow-sm flex items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-medium text-white/75 uppercase tracking-wider">
+            <p className="text-[12px] font-medium text-white/75 uppercase tracking-wider">
               {DAYS_OF_WEEK[todayDow]} Roster
             </p>
-            <h2 className="text-lg font-bold tracking-tight">Doctor OPD Timings</h2>
+            <h2 className="text-[20px] font-bold tracking-tight leading-tight">Doctor OPD Timings</h2>
           </div>
           <Link
             href="/op/appointments"

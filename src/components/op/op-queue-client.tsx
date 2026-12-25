@@ -198,13 +198,13 @@ export function OpQueueClient({
       {/* ===================== MOBILE NATIVE OP QUEUE (< 1024px) ===================== */}
       <div className="lg:hidden space-y-4 pb-6">
         {/* Curved Teal Header with Underlined Status Tabs */}
-        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-3.5 pb-0 rounded-b-[26px] shadow-sm">
-          <div className="flex items-center justify-between gap-2 pb-3">
+        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-2 pb-0 rounded-b-[30px] shadow-sm">
+          <div className="flex items-center justify-between gap-2 pb-3.5">
             <div>
-              <p className="text-[11px] font-medium text-white/75 uppercase tracking-wider">
+              <p className="text-[12px] font-medium text-white/75 uppercase tracking-wider">
                 Live Counter
               </p>
-              <h2 className="text-lg font-bold tracking-tight">
+              <h2 className="text-[20px] font-bold tracking-tight leading-tight">
                 Today&apos;s OP Queue ({filtered.length})
               </h2>
             </div>
@@ -308,7 +308,7 @@ export function OpQueueClient({
                 <div
                   key={v.id}
                   className={cn(
-                    "rounded-2xl border bg-card p-3.5 shadow-xs space-y-3",
+                    "rounded-[22px] border bg-card p-4 shadow-2xs space-y-3",
                     v.status === "reports_ready" ? "border-[#17504f]/50" : "border-border"
                   )}
                 >
@@ -318,7 +318,7 @@ export function OpQueueClient({
                         {v.token_no ? `MR-${v.token_no}` : "—"}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-foreground">
+                        <p className="truncate text-[15px] font-bold text-foreground">
                           {v.patients?.name ?? "—"}
                         </p>
                         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">

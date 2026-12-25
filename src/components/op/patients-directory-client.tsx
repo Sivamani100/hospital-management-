@@ -59,13 +59,13 @@ export function PatientsDirectoryClient({
     <div className="space-y-4">
       {/* ===================== MOBILE NATIVE DIRECTORY (< 1024px) ===================== */}
       <div className="lg:hidden space-y-4 pb-6">
-        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-3.5 pb-5 rounded-b-[26px] shadow-sm space-y-3">
+        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-2 pb-5 rounded-b-[30px] shadow-sm space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-medium text-white/75 uppercase tracking-wider">
+              <p className="text-[12px] font-medium text-white/75 uppercase tracking-wider">
                 OP Directory
               </p>
-              <h2 className="text-lg font-bold tracking-tight">
+              <h2 className="text-[20px] font-bold tracking-tight leading-tight">
                 Old Patients ({totalCount})
               </h2>
             </div>
@@ -134,26 +134,26 @@ export function PatientsDirectoryClient({
             />
           </div>
         ) : (
-          <div className="rounded-2xl border border-border bg-card overflow-hidden divide-y divide-border shadow-xs">
+          <div className="rounded-[22px] border border-border bg-card overflow-hidden divide-y divide-border shadow-2xs">
             {initialPatients.map((p) => (
               <Link
                 key={p.id}
                 href={`/op/patient/${p.ref_no}`}
-                className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-muted/40 transition-colors"
+                className="flex items-center justify-between gap-3 px-4 py-4 hover:bg-muted/40 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-teal-soft text-sm font-bold text-[#17504f] uppercase">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-teal-soft text-[15px] font-bold text-[#17504f] uppercase">
                     {p.name?.trim()?.charAt(0) || "P"}
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate text-sm font-bold text-foreground">{p.name}</p>
-                      <RefNoPill refNo={p.ref_no} className="text-[10px] px-1.5 py-0 rounded-full shrink-0" />
+                      <p className="truncate text-[15px] font-bold text-foreground">{p.name}</p>
+                      <RefNoPill refNo={p.ref_no} className="text-[11px] px-2 py-0 rounded-full shrink-0" />
                     </div>
-                    <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
+                    <p className="text-[12.5px] text-muted-foreground tabular-nums mt-0.5">
                       {GENDER_LABELS[p.gender] ?? p.gender} · {p.age} yrs · {p.phone}
                     </p>
-                    <p className="text-[10px] text-muted-foreground/80 tabular-nums mt-0.5">
+                    <p className="text-[11px] text-muted-foreground/80 tabular-nums mt-0.5">
                       Registered: {formatDate(p.created_at)}
                     </p>
                   </div>

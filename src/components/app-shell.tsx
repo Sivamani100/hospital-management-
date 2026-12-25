@@ -215,37 +215,66 @@ export function AppShell({
   const activeNotices = notices.filter((n) => !dismissedNoticeIds.includes(n.id));
 
   const renderSidebar = (isMobile = false) => (
-    <div className="flex h-full flex-col bg-card">
-      <div
-        className={cn(
-          "flex h-14 shrink-0 items-center border-b border-border px-3",
-          !isMobile && collapsed ? "justify-center gap-1" : "justify-between"
-        )}
-      >
-        {(!collapsed || isMobile) && (
+    <div className={cn("flex h-full flex-col bg-card", isMobile && "rounded-r-[28px] overflow-hidden")}>
+      {isMobile ? (
+        <div className="shrink-0 bg-[#17504f] text-white px-4 pt-4 pb-5 rounded-br-[24px] shadow-xs">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <Link
+              href={homeHref}
+              prefetch={true}
+              onClick={() => {
+                markNav(homeHref);
+                setMobileOpen(false);
+              }}
+              className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-2xs"
+            >
+              <img src="/brand/logo-horizontal.png" alt="Swetha Hospitals" className="h-5 w-auto object-contain" />
+            </Link>
+            <button
+              type="button"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 cursor-pointer"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close navigation"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
           <Link
-            href={homeHref}
+            href="/account"
             prefetch={true}
             onClick={() => {
-              markNav(homeHref);
-              if (isMobile) setMobileOpen(false);
+              markNav("/account");
+              setMobileOpen(false);
             }}
-            className="flex items-center overflow-hidden"
+            className="flex items-center gap-3 rounded-2xl bg-white/12 px-3 py-2.5 hover:bg-white/20 transition-colors"
           >
-            <img src="/brand/logo-horizontal.png" alt="Swetha Hospitals" className="h-7 w-auto object-contain" />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#17504f] text-sm font-bold">
+              {getInitials(staff.full_name)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-bold text-white leading-tight">{staff.full_name}</p>
+              <p className="truncate text-xs text-white/80 mt-0.5">{ROLE_LABELS[staff.role]}</p>
+            </div>
           </Link>
-        )}
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "flex h-14 shrink-0 items-center border-b border-border px-3",
+            collapsed ? "justify-center gap-1" : "justify-between"
+          )}
+        >
+          {!collapsed && (
+            <Link
+              href={homeHref}
+              prefetch={true}
+              onClick={() => markNav(homeHref)}
+              className="flex items-center overflow-hidden"
+            >
+              <img src="/brand/logo-horizontal.png" alt="Swetha Hospitals" className="h-7 w-auto object-contain" />
+            </Link>
+          )}
 
-        {isMobile ? (
-          <button
-            type="button"
-            className="rounded-md p-2 text-muted-foreground hover:bg-muted cursor-pointer"
-            onClick={() => setMobileOpen(false)}
-            aria-label="Close navigation"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        ) : (
           <button
             type="button"
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
@@ -255,20 +284,23 @@ export function AppShell({
           >
             {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3.5 space-y-5" aria-label="Main navigation">
+      <nav className={cn("flex-1 overflow-y-auto", isMobile ? "px-3.5 py-4 space-y-5" : "px-2.5 py-3.5 space-y-5")} aria-label="Main navigation">
         {sections.map((section) => {
           const items = visibleItems.filter((i) => i.section === section);
           return (
             <div key={section}>
               {(!collapsed || isMobile) && (
-                <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">
+                <p className={cn(
+                  "mb-2 uppercase tracking-[0.08em] text-muted-foreground/80",
+                  isMobile ? "px-3 text-[11px] font-bold" : "mb-1.5 px-2.5 text-[10px] font-semibold"
+                )}>
                   {t(lang, `section.${section}`, NAV_SECTIONS[section])}
                 </p>
               )}
-              <div className="space-y-0.5">
+              <div className={isMobile ? "space-y-1" : "space-y-0.5"}>
                 {items.map((item) => {
                   const active = isActive(item);
                   const Icon = item.icon;
@@ -286,21 +318,27 @@ export function AppShell({
                         if (isMobile) setMobileOpen(false);
                       }}
                       className={cn(
-                        "relative group flex items-center gap-2.5 rounded-md px-2.5 py-2.5 lg:py-1.5 text-[13px] font-medium transition-colors duration-150",
+                        "relative group flex items-center transition-colors duration-150",
+                        isMobile
+                          ? "gap-3 rounded-2xl px-3.5 py-3 text-[14px] font-semibold"
+                          : "gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium",
                         !isMobile && collapsed && "justify-center px-0",
                         active
-                          ? "bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0] border-l-2 border-l-brand-orange"
+                          ? isMobile
+                            ? "bg-brand-teal-soft text-[#17504f] dark:text-[#7ad1d0] font-bold"
+                            : "bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0] border-l-2 border-l-brand-orange"
                           : "text-brand-graphite hover:bg-muted hover:text-foreground"
                       )}
                     >
                       <Icon
                         className={cn(
-                          "h-4 w-4 shrink-0",
+                          "shrink-0",
+                          isMobile ? "h-[18px] w-[18px]" : "h-4 w-4",
                           active
                             ? "text-brand-teal dark:text-[#7ad1d0]"
                             : "text-muted-foreground group-hover:text-foreground"
                         )}
-                        strokeWidth={active ? 2 : 1.75}
+                        strokeWidth={active ? 2.1 : 1.75}
                       />
                       {(isMobile || !collapsed) ? (
                         <>
@@ -308,7 +346,8 @@ export function AppShell({
                           {showCount ? (
                             <span
                               className={cn(
-                                "ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full border px-1.5 py-0.2 text-[10px] font-semibold tabular-nums shrink-0",
+                                "ml-auto inline-flex min-w-[22px] items-center justify-center rounded-full border px-2 py-0.5 font-semibold tabular-nums shrink-0",
+                                isMobile ? "text-[11px]" : "text-[10px]",
                                 item.badgeTone === "orange"
                                   ? "border-brand-orange/35 bg-brand-orange-soft text-[#b53a07] dark:text-[#ff9e74]"
                                   : "border-brand-teal/25 bg-brand-teal-soft text-brand-teal dark:text-[#7ad1d0]"
@@ -317,7 +356,7 @@ export function AppShell({
                               {badgeCount > 999 ? "999+" : badgeCount}
                             </span>
                           ) : active ? (
-                            <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-orange shrink-0" />
+                            <span className="ml-auto h-2 w-2 rounded-full bg-brand-orange shrink-0" />
                           ) : null}
                         </>
                       ) : showCount ? (
@@ -337,68 +376,78 @@ export function AppShell({
         })}
       </nav>
 
-      {/* Mobile language switch inside drawer */}
-      {isMobile && (
-        <div className="border-t border-border px-3 py-2.5">
-          <button
-            type="button"
-            onClick={() => setLang(lang === "en" ? "te" : "en")}
-            className="flex w-full items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2 text-xs font-medium text-foreground cursor-pointer"
-          >
-            <span className="flex items-center gap-2">
-              <Languages className="h-3.5 w-3.5 text-brand-teal" />
-              {lang === "en" ? "Language: English" : "భాష: తెలుగు"}
-            </span>
-            <span className="font-semibold text-brand-teal">{lang === "en" ? "తెలుగు" : "EN"}</span>
-          </button>
-        </div>
-      )}
-
-      <div className="shrink-0 border-t border-border p-2.5">
-        <div
-          className={cn(
-            "flex items-center gap-2.5 rounded-md px-2 py-1.5",
-            !isMobile && collapsed && "flex-col justify-center px-0 gap-2"
-          )}
-        >
-          <Link
-            href="/account"
-            prefetch={true}
-            onClick={() => {
-              markNav("/account");
-              if (isMobile) setMobileOpen(false);
-            }}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-brand-teal/20 bg-brand-teal-soft text-xs font-semibold text-brand-teal dark:text-[#7ad1d0]"
-            title={t(lang, "my_account")}
-          >
-            {getInitials(staff.full_name)}
-          </Link>
-          {(isMobile || !collapsed) && (
-            <Link
-              href="/account"
-              prefetch={true}
-              onClick={() => {
-                markNav("/account");
-                if (isMobile) setMobileOpen(false);
-              }}
-              className="min-w-0 flex-1 hover:opacity-80"
+      {/* Mobile Theme + Language + Sign Out */}
+      {isMobile ? (
+        <div className="shrink-0 border-t border-border p-3.5 space-y-2.5 bg-muted/20">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setLang(lang === "en" ? "te" : "en")}
+              className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground cursor-pointer"
             >
-              <p className="truncate text-xs font-medium text-foreground">{staff.full_name}</p>
-              <p className="truncate text-[11px] text-muted-foreground">{ROLE_LABELS[staff.role]}</p>
-            </Link>
-          )}
+              <Languages className="h-3.5 w-3.5 text-brand-teal" />
+              <span>{lang === "en" ? "తెలుగు" : "English"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground cursor-pointer"
+            >
+              {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-brand-orange" /> : <Moon className="h-3.5 w-3.5 text-brand-teal" />}
+              <span>{theme === "dark" ? "Light" : "Dark"}</span>
+            </button>
+          </div>
           <form action="/auth/signout" method="post">
             <button
               type="submit"
-              title={t(lang, "sign_out")}
-              aria-label={t(lang, "sign_out")}
-              className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-brand-orange transition-colors cursor-pointer"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-full border border-destructive/25 bg-card text-xs font-semibold text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
             >
-              <LogOut className="h-4 w-4" strokeWidth={1.75} />
+              <LogOut className="h-3.5 w-3.5" />
+              {t(lang, "sign_out")}
             </button>
           </form>
         </div>
-      </div>
+      ) : (
+        <div className="shrink-0 border-t border-border p-2.5">
+          <div
+            className={cn(
+              "flex items-center gap-2.5 rounded-md px-2 py-1.5",
+              collapsed && "flex-col justify-center px-0 gap-2"
+            )}
+          >
+            <Link
+              href="/account"
+              prefetch={true}
+              onClick={() => markNav("/account")}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-brand-teal/20 bg-brand-teal-soft text-xs font-semibold text-brand-teal dark:text-[#7ad1d0]"
+              title={t(lang, "my_account")}
+            >
+              {getInitials(staff.full_name)}
+            </Link>
+            {!collapsed && (
+              <Link
+                href="/account"
+                prefetch={true}
+                onClick={() => markNav("/account")}
+                className="min-w-0 flex-1 hover:opacity-80"
+              >
+                <p className="truncate text-xs font-medium text-foreground">{staff.full_name}</p>
+                <p className="truncate text-[11px] text-muted-foreground">{ROLE_LABELS[staff.role]}</p>
+              </Link>
+            )}
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                title={t(lang, "sign_out")}
+                aria-label={t(lang, "sign_out")}
+                className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-brand-orange transition-colors cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -424,7 +473,7 @@ export function AppShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden no-print">
           <div className="fixed inset-0 bg-[#060606]/45 backdrop-blur-[1px]" onClick={() => setMobileOpen(false)} />
-          <aside className="relative z-10 w-[276px] max-w-[85vw] border-r border-border shadow-xl">
+          <aside className="relative z-10 w-[290px] max-w-[84vw] rounded-r-[28px] shadow-2xl overflow-hidden">
             {renderSidebar(true)}
           </aside>
         </div>
@@ -436,43 +485,72 @@ export function AppShell({
           collapsed ? "lg:pl-[68px]" : "lg:pl-[240px]"
         )}
       >
-        <header className="mobile-app-header lg:shadow-none sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/95 backdrop-blur-md px-3 sm:px-4 lg:px-6 no-print">
+        <header
+          className={cn(
+            "mobile-app-header lg:shadow-none sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 no-print",
+            staff.role === "op_staff"
+              ? "bg-[#17504f] text-white border-b-0 lg:border-b lg:border-border lg:bg-card/95 lg:text-foreground lg:backdrop-blur-md"
+              : "border-b border-border bg-card/95 backdrop-blur-md"
+          )}
+        >
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted lg:hidden cursor-pointer"
+              className={cn(
+                "inline-flex h-10 w-10 shrink-0 items-center justify-center lg:hidden cursor-pointer",
+                staff.role === "op_staff"
+                  ? "rounded-full text-white hover:bg-white/15"
+                  : "rounded-md border border-border text-muted-foreground hover:bg-muted"
+              )}
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-5 w-5" />
             </button>
             {backHref && (
               <Link
                 href={backHref}
                 prefetch={true}
                 onClick={() => markNav(backHref)}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                className={cn(
+                  "inline-flex h-9 w-9 shrink-0 items-center justify-center",
+                  staff.role === "op_staff"
+                    ? "rounded-full text-white hover:bg-white/15 lg:rounded-md lg:border lg:border-border lg:text-muted-foreground lg:hover:bg-muted lg:hover:text-foreground"
+                    : "rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
                 aria-label="Go back"
               >
                 <ArrowLeft className="h-4 w-4" />
               </Link>
             )}
             <Activity className="hidden lg:block h-3.5 w-3.5 text-brand-teal shrink-0" strokeWidth={2} />
-            <h1 className="truncate text-[14px] sm:text-[15px] font-semibold tracking-tight text-foreground">
+            <h1
+              className={cn(
+                "truncate tracking-tight",
+                staff.role === "op_staff"
+                  ? "text-[16px] font-bold text-white lg:text-[15px] lg:font-semibold lg:text-foreground"
+                  : "text-[14px] sm:text-[15px] font-semibold text-foreground"
+              )}
+            >
               {translateTitle(lang, title)}
             </h1>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             {staff.role !== "lab_tech" && (
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                className={cn(
+                  "inline-flex h-9 items-center gap-2 text-xs cursor-pointer",
+                  staff.role === "op_staff"
+                    ? "w-9 justify-center rounded-full text-white hover:bg-white/15 lg:w-auto lg:rounded-md lg:border lg:border-border lg:bg-muted/40 lg:px-2.5 lg:text-muted-foreground lg:hover:bg-muted lg:hover:text-foreground"
+                    : "rounded-md border border-border bg-muted/40 px-2.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
                 aria-label={t(lang, "quick_find")}
               >
-                <Search className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">{t(lang, "find")}</span>
+                <Search className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
+                <span className="hidden md:inline lg:inline">{t(lang, "find")}</span>
                 <kbd className="hidden xl:inline-flex rounded border border-border bg-card px-1 font-mono text-[10px]">
                   Ctrl K
                 </kbd>
@@ -482,18 +560,28 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setLang(lang === "en" ? "te" : "en")}
-              className="inline-flex h-9 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+              className={cn(
+                "inline-flex h-9 items-center gap-1 px-2 text-[11px] font-semibold cursor-pointer",
+                staff.role === "op_staff"
+                  ? "rounded-full bg-white/12 text-white hover:bg-white/20 lg:rounded-md lg:border lg:border-border lg:bg-transparent lg:text-muted-foreground lg:hover:bg-muted lg:hover:text-foreground"
+                  : "rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
               title={t(lang, "switch_lang")}
               aria-label={t(lang, "switch_lang")}
             >
-              <Languages className="h-3.5 w-3.5" />
+              <Languages className="h-3.5 w-3.5 hidden sm:inline" />
               <span>{lang === "en" ? "EN" : "తె"}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+              className={cn(
+                "inline-flex h-9 w-9 items-center justify-center cursor-pointer",
+                staff.role === "op_staff"
+                  ? "rounded-full text-white hover:bg-white/15 lg:rounded-md lg:border lg:border-border lg:text-muted-foreground lg:hover:bg-muted lg:hover:text-foreground"
+                  : "rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
               title={t(lang, "toggle_theme")}
               aria-label={t(lang, "toggle_theme")}
             >
@@ -504,7 +592,12 @@ export function AppShell({
               href="/notifications"
               prefetch={true}
               onClick={() => markNav("/notifications")}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+              className={cn(
+                "relative inline-flex h-9 w-9 items-center justify-center",
+                staff.role === "op_staff"
+                  ? "rounded-full text-white hover:bg-white/15 lg:rounded-md lg:border lg:border-border lg:text-muted-foreground lg:hover:bg-muted lg:hover:text-foreground"
+                  : "rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
               title={t(lang, "notifications")}
               aria-label={t(lang, "notifications")}
             >
@@ -518,7 +611,12 @@ export function AppShell({
               href="/account"
               prefetch={true}
               onClick={() => markNav("/account")}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+              className={cn(
+                "inline-flex h-9 w-9 items-center justify-center",
+                staff.role === "op_staff"
+                  ? "rounded-full text-white hover:bg-white/15 lg:rounded-md lg:border lg:border-border lg:text-muted-foreground lg:hover:bg-muted lg:hover:text-foreground"
+                  : "rounded-md border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
               title={t(lang, "my_account")}
               aria-label={t(lang, "my_account")}
             >
@@ -564,7 +662,9 @@ export function AppShell({
 
         <main className="flex-1 px-3 py-4 pb-24 sm:px-4 sm:py-5 lg:px-8 lg:py-6 lg:pb-8">
           <div className="mx-auto w-full max-w-[1440px]">
-            {actions && <div className="mb-4 flex flex-wrap items-center gap-2 md:hidden no-print">{actions}</div>}
+            {actions && staff.role !== "op_staff" && (
+              <div className="mb-4 flex flex-wrap items-center gap-2 md:hidden no-print">{actions}</div>
+            )}
             {children}
           </div>
         </main>

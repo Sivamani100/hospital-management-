@@ -529,7 +529,7 @@ export function PatientProfileClient({
 
       {/* ===================== MOBILE NATIVE PATIENT HEADER (< 1024px) ===================== */}
       <div className="lg:hidden space-y-3">
-        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-3.5 pb-5 rounded-b-[28px] shadow-sm space-y-3.5">
+        <div className="-mx-3 -mt-4 sm:-mx-4 sm:-mt-5 bg-[#17504f] text-white px-4 pt-2 pb-5 rounded-b-[30px] shadow-sm space-y-3.5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#17504f] text-lg font-bold uppercase shadow-xs">
@@ -546,10 +546,10 @@ export function PatientProfileClient({
                     </span>
                   )}
                 </div>
-                <h2 className="mt-1 truncate text-lg font-bold tracking-tight">
+                <h2 className="mt-1 truncate text-[20px] font-bold tracking-tight leading-tight">
                   {patient.name}
                 </h2>
-                <p className="text-xs text-white/80 tabular-nums">
+                <p className="text-[12.5px] text-white/80 tabular-nums">
                   {GENDER_LABELS[patient.gender] ?? patient.gender} · {patient.age} yrs · {patient.phone}
                 </p>
               </div>
