@@ -18,14 +18,12 @@ export function RefSearchBox({
   autoFocus = false,
   onSelect,
   className,
-  inputClassName,
 }: {
   targetBasePath?: string;
   placeholder?: string;
   autoFocus?: boolean;
   onSelect?: (patient: Patient) => void;
   className?: string;
-  inputClassName?: string;
 }) {
   const router = useRouter();
   const { lang } = usePrefs();
@@ -115,10 +113,7 @@ export function RefSearchBox({
           onKeyDown={handleKeyDown}
           placeholder={placeholder ?? t(lang, "search_ref")}
           autoFocus={autoFocus}
-          className={
-            inputClassName ??
-            "h-11 pl-9 pr-12 bg-card border-brand-teal/30 focus-visible:border-brand-teal"
-          }
+          className="h-11 pl-9 pr-12 bg-card border-brand-teal/30 focus-visible:border-brand-teal"
         />
         <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {loading ? (
