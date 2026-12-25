@@ -568,11 +568,11 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
                     </div>
                   )}
 
-                  {/* Authentic Printable Receipt Sheet */}
+                  {/* Authentic Classic Hospital Receipt Sheet */}
                   <div className="flex justify-center">
                     <article
                       className={cn(
-                        "print-surface w-full rounded-xl border border-border bg-white text-brand-ink shadow-xs",
+                        "print-surface w-full border border-neutral-300 bg-white text-neutral-900 shadow-xs",
                         isThermal
                           ? "print-thermal max-w-[80mm] p-3.5 text-[11px] leading-snug"
                           : format === "a5"
@@ -582,34 +582,36 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
                     >
                       <header
                         className={cn(
-                          "border-b border-brand-teal pb-3",
-                          isThermal ? "text-center" : "flex items-start justify-between gap-3"
+                          "pb-2.5",
+                          isThermal
+                            ? "border-b border-dashed border-neutral-400 text-center"
+                            : "flex items-start justify-between gap-3 border-b-2 border-[#17504f]"
                         )}
                       >
-                        <div className={cn(isThermal ? "flex flex-col items-center" : "flex items-start gap-2.5")}>
+                        <div className={cn(isThermal ? "flex flex-col items-center" : "flex items-center gap-2.5")}>
                           <img
                             src="/brand/logo-mark.png"
                             alt="Swetha Hospitals"
-                            className={cn("object-contain", isThermal ? "h-8 mb-1" : "h-9")}
+                            className={cn("object-contain", isThermal ? "h-7 mb-1" : "h-9")}
                           />
                           <div>
-                            <h3 className={cn("font-bold tracking-tight text-brand-teal leading-none", isThermal ? "text-sm" : "text-base")}>
-                              <span className="text-brand-orange">SWETHA</span> HOSPITALS
+                            <h3 className={cn("font-bold tracking-tight text-[#17504f] leading-none", isThermal ? "text-sm" : "text-base")}>
+                              <span className="text-[#e24b0e]">SWETHA</span> HOSPITALS
                             </h3>
-                            <p className="mt-1 text-[10px] text-brand-graphite">
+                            <p className="mt-1 text-[10px] text-neutral-600">
                               {settings?.address_line_1 ?? "Swetha Hospitals Campus"}
                             </p>
                             {!isThermal && settings?.address_line_2 && (
-                              <p className="text-[10px] text-brand-graphite">
+                              <p className="text-[10px] text-neutral-600">
                                 {settings.address_line_2}
                               </p>
                             )}
-                            <p className="text-[10px] text-brand-graphite">
-                              {settings?.phone ?? "+91 90000 00000"}
+                            <p className="text-[10px] text-neutral-600">
+                              Ph: {settings?.phone ?? "+91 90000 00000"}
                               {settings?.gstin ? ` · GSTIN: ${settings.gstin}` : ""}
                             </p>
                             {bill.bill_type === "pharmacy" && settings?.drug_license_no && (
-                              <p className="text-[10px] text-brand-graphite">
+                              <p className="text-[10px] text-neutral-600">
                                 DL No: {settings.drug_license_no}
                               </p>
                             )}
@@ -618,13 +620,13 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
 
                         {!isThermal && (
                           <div className="text-right shrink-0">
-                            <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-teal">
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-neutral-900">
                               {BILL_TITLES[bill.bill_type] ?? "Receipt"}
                             </p>
-                            <p className="mt-0.5 font-mono text-xs font-bold text-brand-ink">
+                            <p className="mt-0.5 font-mono text-xs font-bold text-neutral-900">
                               {bill.bill_number}
                             </p>
-                            <p className="mt-0.5 text-[10px] text-brand-graphite tabular-nums">
+                            <p className="mt-0.5 text-[10px] text-neutral-600 tabular-nums">
                               {formatDateTime(bill.created_at)}
                             </p>
                           </div>
@@ -632,12 +634,12 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
                       </header>
 
                       {isThermal && (
-                        <div className="border-b border-dashed border-border py-2 text-center">
-                          <p className="font-semibold uppercase tracking-wide text-[11px]">
+                        <div className="border-b border-dashed border-neutral-400 py-2 text-center">
+                          <p className="font-bold uppercase tracking-wide text-[11px]">
                             {BILL_TITLES[bill.bill_type] ?? "Receipt"}
                           </p>
                           <p className="font-mono font-bold mt-0.5">{bill.bill_number}</p>
-                          <p className="text-[10px] text-brand-graphite tabular-nums">
+                          <p className="text-[10px] text-neutral-600 tabular-nums">
                             {formatDateTime(bill.created_at)}
                           </p>
                         </div>
@@ -646,28 +648,28 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
                       {bill.patients && (
                         <section
                           className={cn(
-                            "border-b border-dashed border-border py-2",
+                            "py-2",
                             isThermal
-                              ? "space-y-0.5 text-[11px]"
-                              : "grid grid-cols-2 gap-2 text-xs bg-[#f7f9f9] px-3 mt-3 rounded border-b-0 border border-border"
+                              ? "border-b border-dashed border-neutral-400 space-y-0.5 text-[11px]"
+                              : "border-b border-neutral-300 grid grid-cols-2 gap-2 text-xs mt-1"
                           )}
                         >
                           <div>
-                            <span className="text-muted-foreground text-[10px] uppercase">Ref No: </span>
-                            <span className="font-mono font-bold tabular-nums">{bill.patients.ref_no}</span>
+                            <span className="text-neutral-500">Ref No: </span>
+                            <span className="font-mono font-bold tabular-nums">#{bill.patients.ref_no}</span>
                           </div>
                           <div>
-                            <span className="text-muted-foreground text-[10px] uppercase">Patient: </span>
+                            <span className="text-neutral-500">Patient: </span>
                             <span className="font-semibold">{bill.patients.name}</span>
                           </div>
                           <div>
-                            <span className="text-muted-foreground text-[10px] uppercase">Age/Sex: </span>
+                            <span className="text-neutral-500">Age/Sex: </span>
                             <span className="tabular-nums">
                               {bill.patients.age} / {GENDER_LABELS[bill.patients.gender] ?? bill.patients.gender}
                             </span>
                           </div>
                           <div>
-                            <span className="text-muted-foreground text-[10px] uppercase">Phone: </span>
+                            <span className="text-neutral-500">Phone: </span>
                             <span className="tabular-nums">{bill.patients.phone}</span>
                           </div>
                         </section>
@@ -675,35 +677,40 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
 
                       <table className={cn("w-full border-collapse", isThermal ? "mt-2 text-[11px]" : "mt-4 text-xs")}>
                         <thead>
-                          <tr className="border-b border-border text-left text-[10px] uppercase tracking-wider text-muted-foreground">
-                            <th className="py-1.5 font-medium">Item</th>
-                            {!isThermal && <th className="py-1.5 font-medium w-14">Code</th>}
-                            <th className="py-1.5 text-center font-medium w-9">Qty</th>
-                            <th className="py-1.5 text-right font-medium w-16">Rate</th>
-                            <th className="py-1.5 text-right font-medium w-16">Amt</th>
+                          <tr
+                            className={cn(
+                              "text-left text-[10px] uppercase tracking-wider text-neutral-600",
+                              isThermal ? "border-b border-dashed border-neutral-400" : "border-b border-neutral-400"
+                            )}
+                          >
+                            <th className="py-1.5 font-semibold">Item</th>
+                            {!isThermal && <th className="py-1.5 font-semibold w-14">Code</th>}
+                            <th className="py-1.5 text-center font-semibold w-9">Qty</th>
+                            <th className="py-1.5 text-right font-semibold w-16">Rate</th>
+                            <th className="py-1.5 text-right font-semibold w-16">Amt</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-border/60">
+                        <tbody className={cn(isThermal ? "divide-y divide-dashed divide-neutral-200" : "divide-y divide-neutral-200")}>
                           {bill.bill_items.map((it) => (
                             <tr key={it.id}>
-                              <td className="py-1.5 pr-2 font-medium text-brand-ink">
+                              <td className="py-1.5 pr-2 font-medium text-neutral-900">
                                 {it.description}
                                 {bill.bill_type === "pharmacy" && it.gst_percent > 0 && (
-                                  <span className="block text-[9px] font-normal text-muted-foreground">
-                                    incl. GST {it.gst_percent}%
+                                  <span className="block text-[9px] font-normal text-neutral-500">
+                                    GST {it.gst_percent}% incl.
                                   </span>
                                 )}
                               </td>
                               {!isThermal && (
-                                <td className="py-1.5 font-mono text-[10px] text-muted-foreground">
+                                <td className="py-1.5 font-mono text-[10px] text-neutral-500">
                                   {it.code ?? "—"}
                                 </td>
                               )}
                               <td className="py-1.5 text-center tabular-nums">{it.quantity}</td>
-                              <td className="py-1.5 text-right tabular-nums text-brand-graphite">
+                              <td className="py-1.5 text-right tabular-nums text-neutral-700">
                                 {formatINRStrict(it.unit_price)}
                               </td>
-                              <td className="py-1.5 text-right font-semibold tabular-nums">
+                              <td className="py-1.5 text-right font-semibold tabular-nums text-neutral-900">
                                 {formatINRStrict(it.line_total)}
                               </td>
                             </tr>
@@ -711,34 +718,41 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
                         </tbody>
                       </table>
 
-                      <div className={cn("mt-3 border-t border-border pt-2.5 space-y-1", isThermal ? "text-[11px]" : "ml-auto max-w-[230px] text-xs")}>
+                      <div
+                        className={cn(
+                          "mt-3 pt-2.5 space-y-1",
+                          isThermal
+                            ? "border-t border-dashed border-neutral-400 text-[11px]"
+                            : "border-t border-neutral-300 ml-auto max-w-[230px] text-xs"
+                        )}
+                      >
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Subtotal</span>
+                          <span className="text-neutral-600">Subtotal</span>
                           <span className="tabular-nums">{formatINRStrict(bill.subtotal)}</span>
                         </div>
                         {Number(bill.tax_total) > 0 && (
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">GST (included)</span>
+                            <span className="text-neutral-600">GST (included)</span>
                             <span className="tabular-nums">{formatINRStrict(bill.tax_total)}</span>
                           </div>
                         )}
                         {Number(bill.discount) > 0 && (
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">Discount</span>
+                            <span className="text-neutral-600">Discount</span>
                             <span className="tabular-nums">-{formatINRStrict(bill.discount)}</span>
                           </div>
                         )}
                         {Number(bill.refunded_amount) > 0 && (
-                          <div className="flex justify-between text-brand-orange">
+                          <div className="flex justify-between text-neutral-700">
                             <span>Refunded</span>
                             <span className="tabular-nums">-{formatINRStrict(bill.refunded_amount)}</span>
                           </div>
                         )}
-                        <div className="flex justify-between border-t border-brand-ink/20 pt-1.5 text-sm font-bold text-brand-ink">
-                          <span>Grand Total</span>
+                        <div className="flex justify-between border-t border-neutral-400 pt-1.5 text-sm font-bold text-neutral-900">
+                          <span>Net Total</span>
                           <span className="tabular-nums">{formatINRStrict(bill.grand_total)}</span>
                         </div>
-                        <div className="flex justify-between pt-1 text-[10px] uppercase tracking-wider text-brand-graphite">
+                        <div className="flex justify-between pt-1 text-[10px] uppercase tracking-wider text-neutral-600">
                           <span>Status: {bill.payment_status}</span>
                           <span>
                             {bill.payment_status === "paid" ? `Mode: ${bill.payment_method}` : ""}
@@ -747,12 +761,12 @@ export function BillDrawerProvider({ children }: { children: React.ReactNode }) 
                       </div>
 
                       {bill.payment_status === "void" && (
-                        <div className="mt-3 rounded border border-destructive/40 bg-[#fdf0eb] px-3 py-1.5 text-center text-[11px] font-semibold text-destructive">
+                        <div className="mt-3 border border-neutral-400 px-3 py-1.5 text-center text-[11px] font-semibold text-neutral-900">
                           VOIDED — {bill.void_reason}
                         </div>
                       )}
 
-                      <footer className="mt-4 border-t border-dashed border-border pt-2.5 text-center text-[10px] text-muted-foreground">
+                      <footer className="mt-4 border-t border-dashed border-neutral-300 pt-2.5 text-center text-[10px] text-neutral-600">
                         <p>{settings?.bill_footer ?? "Thank you for choosing Swetha Hospitals."}</p>
                       </footer>
                     </article>

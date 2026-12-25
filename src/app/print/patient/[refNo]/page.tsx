@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { PrintToolbar } from "@/components/print-toolbar";
-import { Badge } from "@/components/ui/badge";
 import { calcBmi } from "@/lib/constants";
 import { formatDate, formatDateTime, formatINRStrict, GENDER_LABELS } from "@/lib/utils";
 import type {
@@ -159,64 +158,64 @@ export default async function PrintPatientDossierPage({
           : `/op/patient/${p.ref_no}`;
 
   return (
-    <div className="min-h-screen bg-[#f2f4f4] print:bg-white">
-      <PrintToolbar title={`Patient Case Dossier — #${p.ref_no} ${p.name}`} backHref={backHref} />
+    <div className="min-h-screen bg-[#eef0f0] print:bg-white">
+      <PrintToolbar title={`Patient Case Record — #${p.ref_no} ${p.name}`} backHref={backHref} />
 
       <div className="mx-auto my-5 max-w-[210mm] px-3 sm:px-4 print:my-0 print:px-0">
-        <article className="print-surface flex min-h-[275mm] w-full flex-col justify-between rounded-lg border border-border bg-white p-8 sm:p-[12mm] print:p-0 shadow-sm text-brand-ink">
+        <article className="print-surface flex min-h-[275mm] w-full flex-col justify-between border border-neutral-300 bg-white p-8 sm:p-[12mm] print:p-0 shadow-sm text-neutral-900">
           <div className="space-y-5">
-          {/* Header */}
-          <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand-teal pb-4">
+          {/* Clean Letterhead */}
+          <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#17504f] pb-3.5">
             <div className="flex items-center gap-3">
-              <img src="/brand/logo-mark.png" alt="Swetha Hospitals" className="h-12 w-auto object-contain" />
+              <img src="/brand/logo-mark.png" alt="Swetha Hospitals" className="h-11 w-auto object-contain" />
               <div>
-                <h1 className="text-lg font-bold text-brand-teal leading-none">
-                  <span className="text-brand-orange">SWETHA</span> HOSPITALS
+                <h1 className="text-lg font-bold text-[#17504f] leading-none">
+                  <span className="text-[#e24b0e]">SWETHA</span> HOSPITALS
                 </h1>
-                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-brand-graphite">
-                  Complete Patient Case File &amp; Activity History
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-700">
+                  Patient Case File &amp; Complete History
                 </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {settings.address_line_1} · {settings.phone}
+                <p className="text-[11px] text-neutral-600">
+                  {settings.address_line_1} · Ph: {settings.phone}
                 </p>
               </div>
             </div>
             <div className="text-right text-xs tabular-nums">
-              <p className="font-mono text-base font-bold text-brand-teal">Ref #{p.ref_no}</p>
-              <p className="text-[11px] text-muted-foreground">Registered: {formatDate(p.created_at)}</p>
-              <p className="text-[11px] text-muted-foreground">Generated: {formatDateTime(new Date().toISOString())}</p>
+              <p className="font-mono text-base font-bold text-neutral-900">Ref #{p.ref_no}</p>
+              <p className="text-[11px] text-neutral-600">Registered: {formatDate(p.created_at)}</p>
+              <p className="text-[11px] text-neutral-600">Printed: {formatDateTime(new Date().toISOString())}</p>
             </div>
           </header>
 
-          {/* Bio + Financial Summary */}
-          <section className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-md border border-border bg-[#f7f9f9] p-3.5 text-xs">
+          {/* Clean Ruled Bio & Totals Strip */}
+          <section className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-neutral-300 pb-3 text-xs">
             <div>
-              <span className="text-[10px] uppercase text-muted-foreground block">Patient</span>
-              <strong className="text-sm">{p.name}</strong>
-              <span className="block text-[11px] text-muted-foreground">
+              <span className="text-neutral-500 block">Patient</span>
+              <strong className="text-sm text-neutral-900">{p.name}</strong>
+              <span className="block text-[11px] text-neutral-600">
                 {p.age} yrs · {GENDER_LABELS[p.gender] ?? p.gender}
               </span>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-muted-foreground block">Contact</span>
-              <strong className="font-mono tabular-nums">{p.phone}</strong>
-              <span className="block text-[11px] text-muted-foreground">{p.address || "—"}</span>
+              <span className="text-neutral-500 block">Contact</span>
+              <strong className="font-mono tabular-nums text-neutral-900">{p.phone}</strong>
+              <span className="block text-[11px] text-neutral-600">{p.address || "—"}</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-muted-foreground block">Net Paid</span>
-              <strong className="text-sm text-brand-teal tabular-nums">{formatINRStrict(totalPaid)}</strong>
-              <span className="block text-[11px] text-muted-foreground">{bills.length} total bills</span>
+              <span className="text-neutral-500 block">Net Paid</span>
+              <strong className="text-sm text-neutral-900 tabular-nums">{formatINRStrict(totalPaid)}</strong>
+              <span className="block text-[11px] text-neutral-600">{bills.length} total bills</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-muted-foreground block">Pending Due</span>
-              <strong className="text-sm text-brand-orange tabular-nums">{formatINRStrict(totalPending)}</strong>
-              <span className="block text-[11px] text-muted-foreground">{visits.length} visits · {reports.length} reports</span>
+              <span className="text-neutral-500 block">Pending Due</span>
+              <strong className="text-sm text-neutral-900 tabular-nums">{formatINRStrict(totalPending)}</strong>
+              <span className="block text-[11px] text-neutral-600">{visits.length} visits · {reports.length} reports</span>
             </div>
           </section>
 
           {/* Allergies */}
           {allergies.length > 0 && (
-            <section className="rounded border border-brand-orange/40 bg-brand-orange-soft px-3.5 py-2 text-xs text-[#9a2e06] print-avoid-break">
+            <section className="border-b border-neutral-300 pb-2 text-xs text-neutral-900 print-avoid-break">
               <strong>Recorded Allergies:</strong>{" "}
               {allergies.map((a) => `${a.allergen} (${a.allergy_type}, ${a.severity}${a.reaction ? `: ${a.reaction}` : ""})`).join(" · ")}
             </section>
@@ -225,12 +224,12 @@ export default async function PrintPatientDossierPage({
           {/* Vitals */}
           {vitals.length > 0 && (
             <section className="space-y-2 print-avoid-break">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-brand-teal border-b border-border pb-1">
+              <h2 className="text-xs font-bold uppercase tracking-wide text-neutral-900 border-b border-neutral-400 pb-1">
                 Clinical Vitals ({vitals.length})
               </h2>
               <table className="w-full text-[11px] border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-left text-muted-foreground">
+                  <tr className="border-b border-neutral-300 text-left text-neutral-600">
                     <th className="py-1">Recorded</th>
                     <th className="py-1">BP</th>
                     <th className="py-1">Pulse</th>
@@ -240,7 +239,7 @@ export default async function PrintPatientDossierPage({
                     <th className="py-1">Sugar</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/60 tabular-nums">
+                <tbody className="divide-y divide-neutral-200 tabular-nums">
                   {vitals.map((v) => (
                     <tr key={v.id}>
                       <td className="py-1">{formatDateTime(v.recorded_at)}</td>
@@ -260,23 +259,23 @@ export default async function PrintPatientDossierPage({
           {/* Prescriptions */}
           {prescriptions.length > 0 && (
             <section className="space-y-2 print-avoid-break">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-brand-teal border-b border-border pb-1">
+              <h2 className="text-xs font-bold uppercase tracking-wide text-neutral-900 border-b border-neutral-400 pb-1">
                 Doctor Prescriptions ({prescriptions.length})
               </h2>
-              <div className="space-y-2">
+              <div className="divide-y divide-neutral-200">
                 {prescriptions.map((rx) => (
-                  <div key={rx.id} className="rounded border border-border px-3 py-2 text-[11px] space-y-1 print-avoid-break">
+                  <div key={rx.id} className="py-2 text-xs space-y-1 print-avoid-break">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <strong className="font-mono text-brand-teal">
+                      <strong className="text-neutral-900">
                         {rx.rx_number}
                         {rx.diagnosis ? ` — ${rx.diagnosis}` : ""}
                       </strong>
-                      <span className="text-muted-foreground tabular-nums">
+                      <span className="text-[11px] text-neutral-600 tabular-nums">
                         {formatDateTime(rx.created_at)} · {rx.doctors?.name ?? "Doctor"}
                       </span>
                     </div>
                     {rx.prescription_items?.length > 0 && (
-                      <p className="text-brand-ink">
+                      <p className="text-neutral-800">
                         {rx.prescription_items
                           .map((m, i) => `${i + 1}. ${m.medicine_name} (${m.dose_regimen}, ${m.duration_days}d, Qty ${m.quantity})`)
                           .join(" · ")}
@@ -290,15 +289,15 @@ export default async function PrintPatientDossierPage({
 
           {/* Bills & Items */}
           <section className="space-y-2">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-teal border-b border-border pb-1">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-neutral-900 border-b border-neutral-400 pb-1">
               Billing &amp; Payment History ({bills.length})
             </h2>
             {bills.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No bills recorded.</p>
+              <p className="text-xs text-neutral-500">No bills recorded.</p>
             ) : (
               <table className="w-full text-[11px] border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-left text-muted-foreground">
+                  <tr className="border-b border-neutral-300 text-left text-neutral-600">
                     <th className="py-1">Bill No</th>
                     <th className="py-1">Dept</th>
                     <th className="py-1">Items</th>
@@ -306,7 +305,7 @@ export default async function PrintPatientDossierPage({
                     <th className="py-1 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/60">
+                <tbody className="divide-y divide-neutral-200">
                   {bills.map((b) => (
                     <tr key={b.id}>
                       <td className="py-1.5 font-mono font-semibold whitespace-nowrap">{b.bill_number}</td>
@@ -321,31 +320,42 @@ export default async function PrintPatientDossierPage({
             )}
           </section>
 
-          {/* Complete Chronological Activity Log */}
+          {/* Complete Chronological Record */}
           <section className="space-y-2">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-orange border-b border-border pb-1">
-              Complete Chronological Action Timeline ({timeline.length} events)
+            <h2 className="text-xs font-bold uppercase tracking-wide text-neutral-900 border-b border-neutral-400 pb-1">
+              Chronological Case Log ({timeline.length} entries)
             </h2>
-            <div className="divide-y divide-border/60 text-[11px]">
-              {timeline.map((ev, i) => (
-                <div key={i} className="py-1.5 grid grid-cols-1 sm:grid-cols-[120px_96px_1fr] gap-1.5 sm:gap-2 items-start print-avoid-break">
-                  <span className="text-muted-foreground tabular-nums">{formatDateTime(ev.time)}</span>
-                  <Badge variant="outline" className="w-fit text-[9px] font-mono bg-white text-brand-teal">
-                    {ev.category}
-                  </Badge>
-                  <div>
-                    <p className="font-semibold text-brand-ink">{ev.title}</p>
-                    {ev.detail && <p className="text-muted-foreground">{ev.detail}</p>}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <table className="w-full text-[11px] border-collapse">
+              <thead>
+                <tr className="border-b border-neutral-300 text-left text-neutral-600">
+                  <th className="py-1 w-32">Date &amp; Time</th>
+                  <th className="py-1 w-24">Section</th>
+                  <th className="py-1">Details</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-200">
+                {timeline.map((ev, i) => (
+                  <tr key={i} className="print-avoid-break">
+                    <td className="py-1.5 pr-2 text-neutral-600 tabular-nums align-top whitespace-nowrap">
+                      {formatDateTime(ev.time)}
+                    </td>
+                    <td className="py-1.5 pr-2 font-mono text-[10px] font-semibold text-neutral-700 align-top">
+                      {ev.category}
+                    </td>
+                    <td className="py-1.5 align-top">
+                      <p className="font-semibold text-neutral-900">{ev.title}</p>
+                      {ev.detail && <p className="text-neutral-600">{ev.detail}</p>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </section>
           </div>
 
-          <footer className="mt-6 border-t border-border pt-3 flex items-center justify-between text-[10px] text-muted-foreground">
-            <span>Swetha Hospitals Electronic Case Record · Printed by {staff.full_name}</span>
-            <span>Confidential A4 Medical Record</span>
+          <footer className="mt-6 border-t border-neutral-300 pt-3 flex items-center justify-between text-[10px] text-neutral-600">
+            <span>{settings.hospital_name} · Printed by {staff.full_name}</span>
+            <span>Confidential Medical Record</span>
           </footer>
         </article>
       </div>

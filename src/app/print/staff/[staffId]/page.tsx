@@ -2,7 +2,6 @@ import { notFound, redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { PrintToolbar } from "@/components/print-toolbar";
-import { Badge } from "@/components/ui/badge";
 import { formatDateTime, formatINRStrict, ROLE_LABELS } from "@/lib/utils";
 import type { AuditLog, CashShift, StaffProfile } from "@/types/hospital";
 
@@ -87,58 +86,58 @@ export default async function PrintStaffActivityPage({
       />
 
       <div className="mx-auto my-5 max-w-[210mm] px-3 sm:px-4 print:my-0 print:px-0">
-        <article className="print-surface flex min-h-[275mm] w-full flex-col justify-between rounded-lg border border-border bg-white p-8 sm:p-[12mm] print:p-0 shadow-sm text-brand-ink">
+        <article className="print-surface flex min-h-[275mm] w-full flex-col justify-between border border-neutral-300 bg-white p-8 sm:p-[12mm] print:p-0 shadow-sm text-neutral-900">
           <div className="space-y-5">
-          <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand-teal pb-4">
+          <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#17504f] pb-3.5">
             <div className="flex items-center gap-3">
-              <img src="/brand/logo-mark.png" alt="Swetha Hospitals" className="h-12 w-auto object-contain" />
+              <img src="/brand/logo-mark.png" alt="Swetha Hospitals" className="h-11 w-auto object-contain" />
               <div>
-                <h1 className="text-lg font-bold text-brand-teal leading-none">
-                  <span className="text-brand-orange">SWETHA</span> HOSPITALS
+                <h1 className="text-lg font-bold text-[#17504f] leading-none">
+                  <span className="text-[#e24b0e]">SWETHA</span> HOSPITALS
                 </h1>
-                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-brand-graphite">
-                  Staff Profile, Counter Shifts &amp; Complete Action Audit
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-700">
+                  Staff Profile, Counter Shifts &amp; Action Log
                 </p>
-                <p className="text-[10px] text-muted-foreground">{settings.address_line_1} · {settings.phone}</p>
+                <p className="text-[11px] text-neutral-600">{settings.address_line_1} · Ph: {settings.phone}</p>
               </div>
             </div>
             <div className="text-right text-xs tabular-nums">
-              <p className="font-semibold text-brand-teal">{ROLE_LABELS[target.role]}</p>
-              <p className="text-[11px] text-muted-foreground">Status: {target.is_active ? "Active" : "Inactive"}</p>
-              <p className="text-[11px] text-muted-foreground">Generated: {formatDateTime(new Date().toISOString())}</p>
+              <p className="font-semibold text-neutral-900">{ROLE_LABELS[target.role]}</p>
+              <p className="text-[11px] text-neutral-600">Status: {target.is_active ? "Active" : "Inactive"}</p>
+              <p className="text-[11px] text-neutral-600">Printed: {formatDateTime(new Date().toISOString())}</p>
             </div>
           </header>
 
-          <section className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-md border border-border bg-[#f7f9f9] p-3.5 text-xs">
+          <section className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-neutral-300 pb-3 text-xs">
             <div>
-              <span className="text-[10px] uppercase text-muted-foreground block">Staff Name</span>
-              <strong className="text-sm">{target.full_name}</strong>
-              <span className="block text-[11px] text-muted-foreground">{target.email}</span>
+              <span className="text-neutral-500 block">Staff Name</span>
+              <strong className="text-sm text-neutral-900">{target.full_name}</strong>
+              <span className="block text-[11px] text-neutral-600">{target.email}</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-muted-foreground block">Phone</span>
-              <strong className="font-mono tabular-nums">{target.phone || "—"}</strong>
+              <span className="text-neutral-500 block">Phone</span>
+              <strong className="font-mono tabular-nums text-neutral-900">{target.phone || "—"}</strong>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-muted-foreground block">Bills &amp; Payments</span>
-              <strong className="text-sm text-brand-teal tabular-nums">{formatINRStrict(totalCollected)}</strong>
-              <span className="block text-[11px] text-muted-foreground">{bills.length} bills · {payments.length} txns</span>
+              <span className="text-neutral-500 block">Bills &amp; Payments</span>
+              <strong className="text-sm text-neutral-900 tabular-nums">{formatINRStrict(totalCollected)}</strong>
+              <span className="block text-[11px] text-neutral-600">{bills.length} bills · {payments.length} txns</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase text-muted-foreground block">Shifts &amp; Audit</span>
-              <strong className="text-sm text-brand-orange tabular-nums">{audits.length} audit events</strong>
-              <span className="block text-[11px] text-muted-foreground">{shifts.length} shifts</span>
+              <span className="text-neutral-500 block">Shifts &amp; Audit</span>
+              <strong className="text-sm text-neutral-900 tabular-nums">{audits.length} events</strong>
+              <span className="block text-[11px] text-neutral-600">{shifts.length} shifts</span>
             </div>
           </section>
 
           {shifts.length > 0 && (
             <section className="space-y-2 print-avoid-break">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-brand-teal border-b border-border pb-1">
+              <h2 className="text-xs font-bold uppercase tracking-wide text-neutral-900 border-b border-neutral-400 pb-1">
                 Counter Shifts ({shifts.length})
               </h2>
               <table className="w-full text-[11px] border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-left text-muted-foreground">
+                  <tr className="border-b border-neutral-300 text-left text-neutral-600">
                     <th className="py-1">Dept</th>
                     <th className="py-1">Opened</th>
                     <th className="py-1">Closed</th>
@@ -147,7 +146,7 @@ export default async function PrintStaffActivityPage({
                     <th className="py-1 text-right">Variance</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/60 tabular-nums">
+                <tbody className="divide-y divide-neutral-200 tabular-nums">
                   {shifts.map((s) => (
                     <tr key={s.id}>
                       <td className="py-1 uppercase">{s.department}</td>
@@ -164,15 +163,15 @@ export default async function PrintStaffActivityPage({
           )}
 
           <section className="space-y-2">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-teal border-b border-border pb-1">
+            <h2 className="text-xs font-bold uppercase tracking-wide text-neutral-900 border-b border-neutral-400 pb-1">
               Bills Created ({bills.length})
             </h2>
             {bills.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No bills created by this staff account.</p>
+              <p className="text-xs text-neutral-500">No bills created by this staff account.</p>
             ) : (
               <table className="w-full text-[11px] border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-left text-muted-foreground">
+                  <tr className="border-b border-neutral-300 text-left text-neutral-600">
                     <th className="py-1">Bill No</th>
                     <th className="py-1">Patient</th>
                     <th className="py-1">Dept</th>
@@ -181,7 +180,7 @@ export default async function PrintStaffActivityPage({
                     <th className="py-1 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/60">
+                <tbody className="divide-y divide-neutral-200">
                   {bills.map((b) => (
                     <tr key={b.id}>
                       <td className="py-1 font-mono font-semibold">{b.bill_number}</td>
@@ -198,31 +197,42 @@ export default async function PrintStaffActivityPage({
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-brand-orange border-b border-border pb-1">
-              All System Actions / Audit Log ({audits.length})
+            <h2 className="text-xs font-bold uppercase tracking-wide text-neutral-900 border-b border-neutral-400 pb-1">
+              Audit Log ({audits.length})
             </h2>
             {audits.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No audit actions recorded for this staff member.</p>
+              <p className="text-xs text-neutral-500">No audit actions recorded for this staff member.</p>
             ) : (
-              <div className="divide-y divide-border/60 text-[11px]">
-                {audits.map((a) => (
-                  <div key={a.id} className="py-1.5 grid grid-cols-1 sm:grid-cols-[120px_130px_1fr] gap-1.5 sm:gap-2 items-start print-avoid-break">
-                    <span className="text-muted-foreground tabular-nums">{formatDateTime(a.created_at)}</span>
-                    <Badge variant="outline" className="w-fit font-mono text-[9px] bg-white text-brand-teal">
-                      {a.action}
-                    </Badge>
-                    <span className="font-mono text-[10px] text-brand-graphite break-all">
-                      {a.entity_type} · {JSON.stringify(a.details)}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <table className="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr className="border-b border-neutral-300 text-left text-neutral-600">
+                    <th className="py-1 w-32">Time</th>
+                    <th className="py-1 w-36">Action</th>
+                    <th className="py-1">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-200">
+                  {audits.map((a) => (
+                    <tr key={a.id} className="print-avoid-break">
+                      <td className="py-1.5 pr-2 text-neutral-600 tabular-nums align-top whitespace-nowrap">
+                        {formatDateTime(a.created_at)}
+                      </td>
+                      <td className="py-1.5 pr-2 font-mono text-[10px] font-semibold text-neutral-800 align-top">
+                        {a.action}
+                      </td>
+                      <td className="py-1.5 font-mono text-[10px] text-neutral-600 break-all align-top">
+                        {a.entity_type} · {JSON.stringify(a.details)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </section>
           </div>
 
-          <footer className="mt-6 border-t border-border pt-3 flex items-center justify-between text-[10px] text-muted-foreground">
-            <span>Swetha Hospitals Governance &amp; Audit Export</span>
+          <footer className="mt-6 border-t border-neutral-300 pt-3 flex items-center justify-between text-[10px] text-neutral-600">
+            <span>{settings.hospital_name} Audit Export</span>
             <span>Printed by {staff.full_name}</span>
           </footer>
         </article>
